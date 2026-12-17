@@ -418,7 +418,7 @@ const RIVALS = ['dwarf', 'orc', 'wizard', 'barb'];
 
 // ---------- the Humans (player clan) ----------
 const HUMAN_B = {
-  hq:       {name: 'Castle', size: 4, hp: 2400, cost: {}, time: 120, found: 1, pop: 10, depot: 'all', trains: ['worker', 'king'], power: 2, sight: 12, w: {dmg: 8, range: 210, cd: 1.4, proj: 'arrow'}, desc: 'Seat of your rule. Trains villagers, stores every resource and holds the yearly vote.'},
+  hq:       {name: 'Castle', size: 4, hp: 2400, cost: {}, time: 120, found: 1, pop: 10, depot: 'all', trains: ['worker', 'king', 'slayer'], power: 2, sight: 12, w: {dmg: 8, range: 210, cd: 1.4, proj: 'arrow'}, desc: 'Seat of your rule. Trains villagers, stores every resource and holds the yearly vote.'},
   house:    {name: 'Cottage', size: 2, hp: 350, cost: {wood: 50}, time: 18, pop: 5, sight: 4, desc: 'Homes for 5 more people. In winter each cottage burns a little firewood.'},
   farm:     {name: 'Farm', size: 3, hp: 300, cost: {wood: 70}, time: 22, food: 0.45, place: 'farm', sight: 4, desc: 'Grows food in spring, summer and autumn. The soil tires over the years unless you research Crop Rotation.'},
   lumber:   {name: 'Lumber Camp', size: 2, hp: 400, cost: {wood: 60}, time: 20, depot: ['tree'], sight: 6, desc: 'Drop-off point for wood. Build it beside a forest. With Forestry it replants saplings nearby.'},
@@ -431,11 +431,13 @@ const HUMAN_B = {
   library:  {name: 'Library', size: 3, hp: 700, cost: {wood: 120, stone: 80}, time: 40, use: 2, know: 0.5, seats: 12, sight: 6, desc: 'Produces knowledge and educates 12 people. Needs 2 power.'},
   lab:      {name: 'Research Lab', size: 3, hp: 650, cost: {wood: 100, stone: 100, gold: 60}, time: 45, use: 4, req: 'library', sight: 6, lab: 1, desc: 'Spends knowledge and gold on discoveries that help your kingdom live with the land. Needs 4 power.'},
   smith:    {name: 'Blacksmith', size: 3, hp: 700, cost: {wood: 120, stone: 60}, time: 40, use: 3, sight: 6, smith: 1, desc: 'Forges better weapons and armor (uses coal and gold). Needs 3 power.'},
-  barracks: {name: 'Barracks', size: 3, hp: 900, cost: {wood: 150, stone: 40}, time: 40, trains: ['sword', 'archer'], sight: 6, desc: 'Trains swordsmen and archers.'},
+  barracks: {name: 'Barracks', size: 3, hp: 900, cost: {wood: 150, stone: 40}, time: 40, trains: ['sword', 'archer', 'xbowman'], sight: 6, desc: 'Trains swordsmen and archers.'},
   stable:   {name: 'Stables', size: 3, hp: 800, cost: {wood: 150, gold: 50}, time: 45, trains: ['knight'], req: 'smith', sight: 6, desc: 'Trains knights. Horses eat a lot.'},
   workshop: {name: 'Siege Workshop', size: 3, hp: 800, cost: {wood: 180, stone: 60, gold: 60}, time: 50, trains: ['catapult', 'ram', 'stower'], req: 'lab', use: 3, sight: 6, desc: 'Builds catapults for breaking castles. Needs 3 power.'},
   tower:    {name: 'Watchtower', size: 2, hp: 900, cost: {stone: 90, wood: 30}, time: 35, sight: 9, w: {dmg: 11, range: 230, cd: 1.1, proj: 'arrow'}, desc: 'Archers shoot at anything that comes close. Makes your people feel safe.'},
   wall:     {name: 'Stone Wall', size: 1, hp: 500, cost: {stone: 6}, time: 4, wall: 1, sight: 2, desc: 'Drag a line of wall. Your own people pass through the gates; enemies must break through.'},
+  ballista: {name: 'Ballista Tower', size: 2, hp: 1000, cost: {stone: 100, wood: 60, gold: 30}, time: 38, sight: 10, ch: 3, w: {dmg: 26, range: 300, cd: 2.2, proj: 'bolt', aa: 3}, desc: 'A giant crossbow on a tower. Shoots far and hits flying beasts very hard: the best weapon against the Dragon.'},
+  well:     {name: 'Well', size: 2, hp: 300, cost: {stone: 40, wood: 20}, time: 15, sight: 5, ch: 3, well: 1, desc: 'Villagers douse fires: puts out burning buildings and trees close by.'},
   gatehouse: {name: 'Gatehouse', size: 2, hp: 1500, cost: {stone: 110, wood: 40}, time: 35, gate: 1, sight: 8, ch: 2, w: {dmg: 9, range: 200, cd: 1.2, proj: 'arrow'}, desc: 'A fortified gate with archers. Your people walk through; enemies must batter it down. Place it in a gap in your walls.'}
 };
 const HUMAN_U = {
@@ -446,12 +448,14 @@ const HUMAN_U = {
   knight:   {name: 'Knight', hp: 230, armor: 3, dmg: 17, range: 22, cd: 1.1, speed: 95, sight: 7, cost: {food: 100, gold: 70}, time: 28, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09, desc: 'Fast heavy cavalry.'},
   catapult: {name: 'Catapult', hp: 160, armor: 1, dmg: 48, range: 270, cd: 4, speed: 38, sight: 8, cost: {wood: 160, gold: 80}, time: 35, pop: 2, r: 12, proj: 'rock', splash: 30, vsB: 2.5, eat: 0.02, desc: 'Hurls boulders. Devastating against buildings.'},
   ram:      {name: 'Battering Ram', hp: 420, armor: 6, dmg: 40, range: 22, cd: 2.2, speed: 40, sight: 5, cost: {wood: 150, gold: 40}, time: 30, pop: 2, r: 13, proj: 'melee', vsB: 3, bOnly: 1, eat: 0, ch: 2, desc: 'Smashes walls and gates. Arrows barely scratch it, but it cannot fight soldiers.'},
+  xbowman:  {name: 'Crossbowman', hp: 95, armor: 1, dmg: 13, range: 175, cd: 1.6, speed: 58, sight: 8, cost: {food: 50, wood: 30, gold: 20}, time: 20, pop: 1, r: 7, proj: 'bolt', aa: 2.2, eat: EAT.mil, ch: 3, desc: 'Heavy bolts that punch through dragon scales: double damage to flying beasts.'},
+  slayer:   {name: 'Sir Aldric', title: 'the Dragonslayer', hp: 650, armor: 4, dmg: 26, range: 26, cd: 1, speed: 74, sight: 9, cost: {food: 100, gold: 250}, time: 45, pop: 2, r: 10, proj: 'melee', hero: 1, aa: 1, vsDr: 4, eat: EAT.mil, ch: 3, quest: 1, desc: 'The last of the old dragonslayers. Four times the damage to the Dragon and its brood, and his spear can reach it in the air.'},
   stower:   {name: 'Siege Tower', hp: 520, armor: 4, dmg: 10, range: 210, cd: 0.8, speed: 34, sight: 9, cost: {wood: 220, stone: 40, gold: 60}, time: 40, pop: 3, r: 14, proj: 'arrow', eat: 0.03, ch: 2, desc: 'A rolling tower of archers that shoots over walls. Slow but tough.'}
 };
 const BUILD_CATS = [
-  {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'farm', 'lumber', 'mine', 'dock', 'lodge']},
+  {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'farm', 'lumber', 'mine', 'dock', 'lodge', 'well']},
   {k: 'pow', n: 'Power & Learning', g: '⚙', list: ['wheel', 'windmill', 'furnace', 'library', 'lab', 'smith']},
-  {k: 'mil', n: 'Military', g: '🛡', list: ['barracks', 'stable', 'workshop', 'tower', 'wall', 'gatehouse']}
+  {k: 'mil', n: 'Military', g: '🛡', list: ['barracks', 'stable', 'workshop', 'tower', 'wall', 'gatehouse', 'ballista']}
 ];
 
 // ---------- rival clans (computer) ----------
@@ -522,12 +526,24 @@ const CLANS = {
     b: {
       village: {name: 'Free Village', size: 3, hp: 1100, cost: {}, time: 1, site: 1, depot: 'all', sight: 7, desc: 'Pays its lord 7 gold a minute and stores any goods.'},
       wtower:  {name: 'Old Watchtower', size: 2, hp: 1300, cost: {}, time: 1, site: 1, sight: 11, w: {dmg: 11, range: 240, cd: 1.1, proj: 'arrow'}, desc: 'Sees far and shoots at its lord\'s enemies.'},
-      camp:    {name: 'Sellsword Camp', size: 3, hp: 1000, cost: {}, time: 1, site: 1, sight: 7, camp: 1, desc: 'Hire mercenary bands for gold. They serve for a few minutes, then leave.'}
+      camp:    {name: 'Sellsword Camp', size: 3, hp: 1000, cost: {}, time: 1, site: 1, sight: 7, camp: 1, desc: 'Hire mercenary bands for gold. They serve for a few minutes, then leave.'},
+      hermit:  {name: 'Dragonslayer\'s Hut', size: 2, hp: 900, cost: {}, time: 1, site: 1, sight: 7, hermit: 1, desc: 'Old Sir Aldric lives here. Hold this hut and he will ride with you against the Dragon.'}
     },
     units: {
       sellsword: {name: 'Sellsword', hp: 150, armor: 2, dmg: 13, range: 20, cd: 1, speed: 62, sight: 6, cost: {}, time: 1, pop: 0, r: 8, proj: 'melee', eat: 0, merc: 1, desc: 'A hired blade. Paid in gold, gone when the contract ends.'},
       xbow:      {name: 'Hired Crossbow', hp: 85, armor: 1, dmg: 13, range: 170, cd: 1.7, speed: 58, sight: 8, cost: {}, time: 1, pop: 0, r: 7, proj: 'bolt', eat: 0, merc: 1, desc: 'A hired crossbowman. Paid in gold, gone when the contract ends.'},
       ogre:      {name: 'Hill Ogre', hp: 520, armor: 3, dmg: 34, range: 24, cd: 1.6, speed: 50, sight: 6, cost: {}, time: 1, pop: 0, r: 13, proj: 'melee', splash: 20, vsB: 1.6, eat: 0, merc: 1, desc: 'A huge hired brute that smashes walls and men alike.'}
+    }},
+  drake: {name: 'The Dragon\'s Brood', short: 'Brood', col: '#e8501c', skin: '#6a8a3a', style: 'brood',
+    b: {
+      lair: {name: 'Dragon\'s Lair', size: 5, hp: 6000, cost: {}, time: 1, sight: 10, inv: 1, desc: 'A smoking crater in the old volcano, littered with bones. The Dragon sleeps here, and only here can it be slain.'},
+      nest: {name: 'Lizard Nest', size: 2, hp: 420, cost: {}, time: 1, sight: 6, nest: 1, desc: 'A clutch of glowing eggs that keeps hatching lizards. Left alone, it spreads new nests.'}
+    },
+    units: {
+      dragon:  {name: 'Ignarok', title: 'the Ash Dragon', hp: 9000, armor: 4, dmg: 46, range: 150, cd: 2.4, speed: 150, sight: 13, cost: {}, time: 1, pop: 0, r: 26, proj: 'fire', splash: 46, vsB: 1.6, eat: 0, boss: 1, beast: 1},
+      biter:   {name: 'Lizardling', hp: 70, armor: 0, dmg: 8, range: 18, cd: 0.8, speed: 94, sight: 7, cost: {}, time: 1, pop: 0, r: 7, proj: 'melee', eat: 0, beast: 1},
+      spitter: {name: 'Acid Spitter', hp: 85, armor: 0, dmg: 10, range: 140, cd: 1.6, speed: 66, sight: 8, cost: {}, time: 1, pop: 0, r: 8, proj: 'acid', eat: 0, beast: 1},
+      wyrm:    {name: 'Armoured Drake', hp: 380, armor: 5, dmg: 22, range: 22, cd: 1.4, speed: 52, sight: 7, cost: {}, time: 1, pop: 0, r: 13, proj: 'melee', vsB: 1.5, eat: 0, beast: 1}
     }},
   wild: {name: 'Wildlife', short: 'Wild', col: '#a07a48', b: {},
     units: {
@@ -549,6 +565,8 @@ const TECHS = {
   press:    {name: 'Printing Press', g: '📖', cost: {know: 120, gold: 80}, time: 60, desc: 'Libraries make twice the knowledge and seat twice the readers.'},
   medicine: {name: 'Herbal Medicine', g: '🌿', cost: {know: 100, gold: 50}, time: 55, desc: 'Better health, and smoke does half the harm.'},
   masonry:  {name: 'Masonry', g: '🧱', cost: {know: 80, gold: 50}, time: 50, desc: 'Buildings and walls get 30% more health.'},
+  wethide:  {name: 'Wet Hides', g: '💧', cost: {know: 70, gold: 40}, time: 45, ch: 3, desc: 'Soaked hides on every roof: buildings take 40% less fire damage, and fires burn out twice as fast.'},
+  dscale:   {name: 'Dragonscale Shields', g: '🛡', cost: {know: 90, gold: 70}, time: 50, ch: 3, desc: 'Shields faced with shed dragon scales: your soldiers take 40% less fire and acid damage.'},
   oil:      {name: 'Boiling Oil', g: '🔥', cost: {know: 70, gold: 60}, time: 45, ch: 2, desc: 'Walls and gatehouses pour boiling oil: enemies who hack at them get burned.'}
 };
 const SMITH_UP = {w: {name: 'Weapons', g: '⚔'}, a: {name: 'Armor', g: '🛡'}};
@@ -568,6 +586,7 @@ const LESSONS = {
   winter: {t: 'Winter is coming', m: 'Nothing grows in winter: farms stop, animals do not breed and fish regrow slowly. Your people eat more and every cottage burns firewood. Stock food and wood during autumn.'},
   vote: {t: 'The people\'s vote', m: 'At the end of every winter your people vote on your rule. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose a vote and an uprising begins: fix things within one season, or lose the crown.'},
   warburn: {t: 'War scars the land', m: 'Fire from war spreads into the forest. Burned trees are gone, and the deer that sheltered there lose their home. Armies also eat a lot, so a long war empties the stores and the land. Fight where it matters, and leave the forests standing.'},
+  dragonfire: {t: 'Dragonfire', m: 'Dragonfire sets roofs and forests alight, and fire spreads from tree to tree. Every burned forest is a home lost for deer and birds, and it takes many years to grow back. Build <b>Wells</b> to put fires out, and research <b>Wet Hides</b>.'},
   power: {t: 'Power', m: 'Libraries, the Research Lab, the Blacksmith and the Siege Workshop need power. Water wheels (on a river) and windmills (best on hills) are clean. Coal furnaces are strong but smoky. Without enough power those buildings work slower.'}
 };
 
@@ -581,13 +600,17 @@ const AI_ORDER = ['house', 'barracks', 'depot', 'house', 'tower', 'range', 'hous
 const LEVELS_INFO = [
   {n: 'Age of Kings', d: 'Chapter 1 · 1100–1300 AD', ch: 1},
   {n: 'The Dark Kings', d: 'Chapter 2 · the war years', ch: 2},
+  {n: 'Birth of the Dragon', d: 'Chapter 3 · the dragon wakes', ch: 3},
   {n: 'Age of Sail', d: 'Coming soon', ch: 0}
 ];
 // ---------- Chapter 2: the Dark Kings ----------
-const chap = () => G && G.set && G.set.ch === 2 ? 2 : 1;
+const chap = () => G && G.set && G.set.ch || 1;
+const warCh = () => chap() >= 2; // exile, Free Folk sites, mercenaries, spies, champions and siege
 // One-time grandfathering: the first version never recorded a Chapter 1 win, so anyone this browser saw play before the update gets Chapter 2.
 try { if (!localStorage.getItem('blw_v2')) { if (['blw_prefs', 'blw_setup', 'blw_trained', 'blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'].some(k => localStorage.getItem(k) != null)) localStorage.setItem('blw_ch2', '1'); localStorage.setItem('blw_v2', '1'); } } catch (e) {}
 const ch2Unlocked = () => { try { return localStorage.getItem('blw_ch2') === '1'; } catch (e) { return false; } };
+const ch3Unlocked = () => { try { return localStorage.getItem('blw_ch3') === '1'; } catch (e) { return false; } };
+const chOpen = ch => ch === 1 || (ch === 2 && ch2Unlocked()) || (ch === 3 && ch3Unlocked());
 const POWER = {
   slam: {n: 'Earthshaker', cd: 14},
   drums: {n: 'War Drums', cd: 20},
@@ -619,6 +642,27 @@ const BRIEF = {
   merc: 'The sellswords serve you now. Select the camp to <b>hire mercenaries</b> for gold. They need no food or homes, but they leave when their contract ends.',
   morale: 'Morale is falling. War weariness comes from hunger, losses, smoke and sickness. Below 40% your workers slow down; below 20% soldiers start to desert.',
   boss: 'Beware the <b>Dark King</b>. He leads the strongest clan, his castle is the hardest to break, and his champion is the deadliest. When he falls, the other clans will lose heart.'
+};
+// ---------- Chapter 3: Birth of the Dragon ----------
+// each clan but the Orcs will sign a treaty for gold and a favour
+const QUESTS = {
+  dwarf: {cost: {gold: 150, stone: 150}, task: 'nests', n: 2, d: 'Destroy 2 lizard nests'},
+  wizard: {cost: {gold: 200, know: 40}, task: 'liz', n: 15, d: 'Slay 15 of the Dragon\'s lizards'},
+  barb: {cost: {gold: 250}, task: 'orcs', n: 10, d: 'Kill 10 Orc warriors'}
+};
+const DRAGON = {firstRaid: 330, raid: [200, 260], banCd: 300, fear: 0.25, regen: 7};
+const BRIEF3 = {
+  exile: 'Your Majesty, the Dragon burned everything. We are all that is left. We have reached the <b>Dragonlands</b>: found a new castle quickly. Tap <b>Found Castle</b>.',
+  rule: 'The Dragon <b>Ignarok</b> sleeps in the volcano at the heart of the realm. Its hide is too thick for our army alone: win over <b>two clans</b> with Envoys, then <b>Call the Banners</b> and slay it in its lair. The <b>Orcs</b> worship the Dragon and will never make peace.',
+  dragon: 'The Dragon is in the air! While it flies, only <b>archers, crossbowmen, towers</b> and <b>ballistas</b> can hit it, and it cannot be killed away from its lair. Build <b>Ballista Towers</b> and <b>Wells</b>.',
+  nest: 'A <b>lizard nest</b>. It hatches lizards that raid every clan but the Orcs, and if it is left alone it <b>spreads</b> new nests. Burn it out early.',
+  lair: 'There it is: the <b>Dragon\'s Lair</b>. On the ground the Dragon can be hit by anyone, but until <b>two clans</b> stand with us, our soldiers are too afraid to wound it (Dragonfear). Win allies with Envoys first.',
+  hermit: 'An old hut. They say <b>Sir Aldric the Dragonslayer</b> lives here. Stand soldiers beside it to win him to our side.',
+  slayer: '<b>Sir Aldric the Dragonslayer</b> rides with us! He does four times the damage to the Dragon and its lizards, and his spear reaches it in the air. If he falls, we can call him back at the Castle.',
+  orcs: 'The Orcs bring the Dragon <b>tribute</b>: while their clan stands, the Dragon heals in its lair and burns hotter. Destroy the Orcs and it will grow weaker.',
+  allies: 'Two clans stand with us! The Dragonfear is broken. Select the Castle or open <b>The Dragon</b> page and <b>Call the Banners</b>: our allies march on the lair with us.',
+  phase: 'The Dragon takes to the air and calls its brood! Hold your ground around the lair: when it lands again, strike.',
+  quests: 'In this land the clans may still listen to envoys, but each wants a <b>favour</b> as well as gold. Open <b>Envoys</b> to see what they ask.'
 };
 const US = e => CLANS[e.race].units[e.type];
 const BS = e => CLANS[e.race].b[e.type];
@@ -714,23 +758,46 @@ function genMap(seed, size, nClans, ch) {
     }
   });
   for (const st of starts) clearDisc(st.tx, st.ty, 5, 0);
-  // chapter 2: the Free Folk's villages, watchtowers and sellsword camps between the clans
+  // chapter 3: the Dragon's volcano rises in the middle of the realm
+  let lair = null; const nests = [];
+  if (ch === 3) {
+    const lx = N >> 1, ly = N >> 1; lair = {x: lx, y: ly};
+    for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) {
+      const xx = lx + x, yy = ly + y, d = Math.hypot(x, y); if (!inb(xx, yy)) continue;
+      const t = TERR[I(xx, yy)];
+      if (d < 9) TERR[I(xx, yy)] = isWater(t) || t === 6 ? 6 : d > 6.5 && hash2(xx, yy, s + 60) < 0.3 ? 5 : 0;
+      else if (d < 12 && t === 2 && hash2(xx, yy, s + 61) < 0.6) TERR[I(xx, yy)] = 5;
+    }
+  }
+  // chapters 2 and 3: the Free Folk's villages, watchtowers and sellsword camps between the clans
   const sites = [];
-  if (ch === 2) {
+  if (ch >= 2) {
     const okSpot = (x, y, s) => { for (let yy = y - 2; yy < y + s + 2; yy++) for (let xx = x - 2; xx < x + s + 2; xx++) { if (!inb(xx, yy)) return false; const t = TERR[I(xx, yy)]; if (isWater(t) || t === 6) return false; } return true; };
-    const farOk = (x, y, minS) => starts.every((st, i) => Math.hypot(st.tx - x, st.ty - y) >= (i === 0 ? minS : 17)) && sites.every(q => Math.hypot(q.tx - x, q.ty - y) >= 13) && ponds.every(pd => Math.hypot(pd.x - x, pd.y - y) >= 6);
+    const farOk = (x, y, minS) => starts.every((st, i) => Math.hypot(st.tx - x, st.ty - y) >= (i === 0 ? minS : 17)) && sites.every(q => Math.hypot(q.tx - x, q.ty - y) >= 13) && ponds.every(pd => Math.hypot(pd.x - x, pd.y - y) >= 6) && (!lair || Math.hypot(lair.x - x, lair.y - y) >= 15);
     const place = (type, x, y) => {
-      const sz = type === 'wtower' ? 2 : 3;
+      const sz = type === 'wtower' || type === 'hermit' ? 2 : 3;
       for (let yy = y - 2; yy < y + sz + 2; yy++) for (let xx = x - 2; xx < x + sz + 2; xx++) if (inb(xx, yy) && TERR[I(xx, yy)] === 2) TERR[I(xx, yy)] = 0;
       sites.push({type, tx: x, ty: y});
     };
     // a sellsword camp a short march from where the exiles arrive
     const p0 = starts[0], a0 = Math.atan2(N / 2 - p0.ty, N / 2 - p0.tx);
     for (let k = 0; k < 200; k++) { const a = a0 + (R() - 0.5) * 1.4, d = 15 + R() * 5, x = Math.round(p0.tx + Math.cos(a) * d) - 1, y = Math.round(p0.ty + Math.sin(a) * d) - 1; if (x > 4 && y > 4 && x < N - 7 && y < N - 7 && okSpot(x, y, 3) && farOk(x, y, 13)) { place('camp', x, y); break; } }
-    const want = N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village', 'wtower', 'village', 'camp'] : ['village', 'wtower', 'village', 'camp', 'wtower', 'village'];
+    if (ch === 3) for (let k = 0; k < 300; k++) { const a = a0 + (R() - 0.5) * 2, d = 22 + R() * 10, x = Math.round(p0.tx + Math.cos(a) * d) - 1, y = Math.round(p0.ty + Math.sin(a) * d) - 1; if (x > 4 && y > 4 && x < N - 6 && y < N - 6 && okSpot(x, y, 2) && farOk(x, y, 18)) { place('hermit', x, y); break; } }
+    const want = ch === 3 ? (N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village'] : ['village', 'wtower', 'village', 'wtower']) : N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village', 'wtower', 'village', 'camp'] : ['village', 'wtower', 'village', 'camp', 'wtower', 'village'];
     for (const type of want) for (let k = 0; k < 400; k++) { const x = 6 + (R() * (N - 14) | 0), y = 6 + (R() * (N - 14) | 0); if (okSpot(x, y, type === 'wtower' ? 2 : 3) && farOk(x, y, 18)) { place(type, x, y); break; } }
+    // lizard nests scattered between the clans
+    if (ch === 3) {
+      const nn = N >= 120 ? 9 : 6;
+      for (let j = 0; j < nn; j++) for (let k = 0; k < 400; k++) {
+        const x = 5 + (R() * (N - 12) | 0), y = 5 + (R() * (N - 12) | 0);
+        if (!okSpot(x, y, 2) || !starts.every(st => Math.hypot(st.tx - x, st.ty - y) >= 17) || Math.hypot(lair.x - x, lair.y - y) < 11 || nests.some(q => Math.hypot(q.tx - x, q.ty - y) < 10) || sites.some(q => Math.hypot(q.tx - x, q.ty - y) < 7)) continue;
+        for (let yy = y - 1; yy < y + 3; yy++) for (let xx = x - 1; xx < x + 3; xx++) if (inb(xx, yy) && TERR[I(xx, yy)] === 2) TERR[I(xx, yy)] = 0;
+        nests.push({tx: x, ty: y}); break;
+      }
+    }
   }
-  const inSite = (x, y) => sites.some(q => x >= q.tx - 2 && y >= q.ty - 2 && x <= q.tx + (q.type === 'wtower' ? 3 : 4) && y <= q.ty + (q.type === 'wtower' ? 3 : 4));
+  const inSite = (x, y) => sites.some(q => x >= q.tx - 2 && y >= q.ty - 2 && x <= q.tx + (q.type === 'wtower' || q.type === 'hermit' ? 3 : 4) && y <= q.ty + (q.type === 'wtower' || q.type === 'hermit' ? 3 : 4)) ||
+    (lair && Math.hypot(x - lair.x, y - lair.y) < 10) || nests.some(q => x >= q.tx - 1 && y >= q.ty - 1 && x <= q.tx + 2 && y <= q.ty + 2);
   // beaches around still water
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
     const t = TERR[I(x, y)]; if (t !== 0 && t !== 1) continue;
@@ -827,7 +894,7 @@ function genMap(seed, size, nClans, ch) {
     }
     if (ok) break;
   }
-  return {starts, res, herds, sites};
+  return {starts, res, herds, sites, lair, nests};
 }
 /* ============================== STATE / ENTITIES ============================== */
 let G = null;
@@ -996,17 +1063,25 @@ function edgeDist(x, y, e) {
 }
 const peaceKey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
 const atPeace = (a, b) => !!(G.peace && G.peace[peaceKey(a, b)]);
-const isEnemy = (a, b) => b.k !== 'r' && a.owner !== b.owner && b.owner >= 0 && b.race !== 'wild' && a.race !== 'wild' && a.owner !== G.neutral && b.owner !== G.neutral && !atPeace(a.owner, b.owner);
+const isEnemy = (a, b) => b.k !== 'r' && a.owner !== b.owner && b.owner >= 0 && b.race !== 'wild' && a.race !== 'wild' && a.owner !== G.neutral && b.owner !== G.neutral && !atPeace(a.owner, b.owner) && !broodPact(a.owner, b.owner);
+// the Orcs worship the Dragon: its brood and the Orcs never fight
+const broodPact = (a, b) => G.drake >= 0 && G.orcId >= 0 && ((a === G.drake && b === G.orcId) || (b === G.drake && a === G.orcId));
+// can this unit or building hit a beast in the air?
+const canAA = u => u.k === 'b' ? !!BS(u).w : !US(u).bOnly && (!!US(u).aa || US(u).range >= 60);
+const airborne = e => e.k === 'u' && (e.alt || 0) > 20;
 function findTarget(u, range, rangeFromEdge) {
   let best = null, bs = 1e9;
   const bOnly = u.k === 'u' && US(u).bOnly;
   query(u.x, u.y, range + 70, e => {
     if (e.dead || !isEnemy(u, e) || (bOnly && e.k !== 'b')) return;
+    if (airborne(e) && !canAA(u)) return;
+    if (e.k === 'b' && BS(e).inv) return;
     const d = edgeDist(u.x, u.y, e) - (rangeFromEdge ? u.r || 0 : 0);
     if (d > range) return;
     let score = d;
     if (e.k === 'b') score += bOnly ? (BS(e).wall || BS(e).gate ? -40 : 0) : BS(e).w ? 60 : BS(e).wall ? 200 : 260;
     else if (US(e).worker) score += 120;
+    else if (e.type === 'dragon' && (u.k === 'b' || US(u).aa)) score -= 120;
     if (score < bs) { bs = score; best = e; }
   });
   return best;
@@ -1139,11 +1214,11 @@ function placeWhy(owner, type, tx, ty, ignoreFog) {
 }
 const canPlace = (owner, type, tx, ty, ignoreFog) => !placeWhy(owner, type, tx, ty, ignoreFog);
 // chapter 2: siege engines only need a Blacksmith
-const reqOf = (race, type) => race === 'human' && type === 'workshop' && chap() === 2 ? 'smith' : CLANS[race].b[type].req;
+const reqOf = (race, type) => race === 'human' && type === 'workshop' && warCh() ? 'smith' : CLANS[race].b[type].req;
 const chOk = st => (st.ch || 1) <= chap();
 function trainsOf(b) {
-  const st = BS(b), list = (st.trains || []).filter(u => chOk(CLANS[b.race].units[u] || {}));
-  if (chap() === 2 && b.type === 'hq' && b.race !== 'human' && CLANS[b.race].units.hero) list.push('hero');
+  const st = BS(b), list = (st.trains || []).filter(u => chOk(CLANS[b.race].units[u] || {}) && !(CLANS[b.race].units[u].quest && !G.slayerOK));
+  if (warCh() && b.type === 'hq' && b.race !== 'human' && CLANS[b.race].units.hero) list.push('hero');
   return list;
 }
 function reqMet(owner, type) {
@@ -1181,6 +1256,7 @@ function canTrain(b, utype) {
   if (!st || !trainsOf(b).includes(utype)) return 'Cannot train that here';
   if (!b.built) return 'Still under construction';
   if (st.hero && b.race !== 'human' && G.ents.some(e => e.k === 'u' && !e.dead && e.owner === b.owner && e.type === 'hero')) return 'The champion still lives';
+  if (st.quest && G.ents.some(e => (e.k === 'u' && !e.dead && e.owner === b.owner && e.type === utype) || (e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === utype)))) return st.name + ' already rides with you';
   if (utype === 'king' && (kingOf(b.owner) || G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === 'king')))) return 'The King still reigns';
   if (b.q.length >= QMAX) return 'Queue is full (' + QMAX + ' max)';
   return notEnough(st.cost, p);
@@ -1302,7 +1378,7 @@ function economy(dt) {
         if (G.hungerAcc > 9) { G.hungerAcc = 0; starveOne(p); }
       }
     } else if (!p.ai) G.hungerAcc = Math.max(0, G.hungerAcc - dt);
-    if (chap() === 2) { let v = 0; for (const b of G.ents) if (b.k === 'b' && !b.dead && b.owner === p.id && b.type === 'village') v++; p.vgold = v * 0.12; p.res.gold += p.vgold * dt; }
+    if (warCh()) { let v = 0; for (const b of G.ents) if (b.k === 'b' && !b.dead && b.owner === p.id && b.type === 'village') v++; p.vgold = v * 0.12; p.res.gold += p.vgold * dt; }
     if (p.ai) {
       const C = CLANS[p.race];
       p.res.food += ((C.farmFood || 0) + 0.3 + 0.05 * (p.ai.houses || 0)) * dt * (win ? 0.4 : 1) * aiD().mult;
@@ -1465,7 +1541,7 @@ function endSeason() {
   if (!G.demo) {
     toast(SEASONS[si].g + ' ' + SEASONS[si].n + ' of Year ' + yearNo() + ' begins', si === 3 ? 'bad' : 'good');
     if (si === 2) lesson('winter') || toast('Autumn: stock food and firewood before winter', '');
-    if (chap() === 2) return;
+    if (chap() === 2 || (chap() === 3 && !G.founded)) return;
     if (si === 3 && G.approval < 55) stewardSay('votewarn', 'Winter has come and the vote is at the end of it. Approval is only <b>' + Math.round(G.approval) + '%</b>. Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()]);
     if (G.uprising && G.season >= G.uprising.deadline) holdVote(true);
     else if (si === 0) holdVote(false);
@@ -1519,7 +1595,8 @@ function update(dt) {
       else { if (e.merc && e.owner === 0 && G.time - (G.mercT || -99) > 3) { G.mercT = G.time; toast('A mercenary contract has ended. The sellswords march away.', ''); } if (e.merc && inView(e.x, e.y)) floatText(e.x, e.y - 16, 'contract over', '#ffe08a'); if (e.merc) { e.dead = 1; G.dirty = true; G.byId.delete(e.id); const si = G.sel.indexOf(e.id); if (si >= 0) { G.sel.splice(si, 1); uiDirty(); } } else kill(e, -1); }
     }
   }
-  if (chap() === 2) sitesTick(dt);
+  if (warCh()) sitesTick(dt);
+  if (chap() === 3) dragonFrame(dt);
   updateProjectiles(dt);
   updateFx(dt);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
@@ -1530,7 +1607,8 @@ function update(dt) {
     for (const e of G.ents) if (e.k === 'u' && !e.dead && e.o.t === 'mine' && e.o.rid) G.resLoad[e.o.rid] = (G.resLoad[e.o.rid] || 0) + 1;
     ecologyTick();
     if (!G.demo) { updateApproval(); stewardTick(); checkObjectives(); checkEnd(); staffSites(0); }
-    if (chap() === 2) warTick();
+    if (warCh()) warTick();
+    if (chap() === 3) dragonTick();
   }
   G.seasonT += dt; if (G.seasonT >= SEASON_LEN) endSeason();
   for (const p of G.players) if (p.ai && p.alive) { p.ai.t -= dt; if (p.ai.t <= 0) { p.ai.t = aiD().tick; aiTick(p); } }
@@ -1625,6 +1703,7 @@ function separate(u, dt) {
 }
 function updateUnit(u, dt) {
   if (u.race === 'wild') { updateAnimal(u, dt); return; }
+  if (u.type === 'dragon') { dragonUnit(u, dt); return; }
   const st = US(u), o = u.o;
   u.cd -= dt;
   if (st.regen && u.hp < maxHP(u)) u.hp = Math.min(maxHP(u), u.hp + st.regen * dt);
@@ -1804,11 +1883,16 @@ function completeBuilding(b) {
     if (!BS(b).wall || !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && !e.built && BS(e).wall)) { toast(BS(b).name + ' complete' + (b.type === 'windmill' ? (b.hill ? ' (windy hill: 6 power)' : ' (4 power: hills give 6)') : ''), 'good'); sfx('build'); }
     G.stats.built++;
     if (BS(b).use && !G.lessons.power) lesson('power');
-    if (b.type === 'hq' && chap() === 2 && !G.founded) { G.founded = 1; G.foundT = G.time; G.grace = Math.max(G.grace || 0, G.time + 150); setTimeout(() => { if (G && !G.over) stewardSay('br_rule', BRIEF.rule, null, null, 1e9); }, 1500); }
+    if (b.type === 'hq' && warCh() && !G.founded) { G.founded = 1; G.foundT = G.time; G.grace = Math.max(G.grace || 0, G.time + 150); setTimeout(() => { if (G && !G.over) { stewardSay('br_rule', chap() === 3 ? BRIEF3.rule : BRIEF.rule, null, null, 1e9); if (chap() === 3) stewardSay('br3_quests', BRIEF3.quests, null, null, 1e9); } }, 1500); }
   }
 }
 function updateBuilding(b, dt) {
   const st = BS(b), p = G.players[b.owner];
+  if (b.burnT > G.time) { // a roof on fire
+    b.hp -= (hasTech(b.owner, 'wethide') ? 4 : 7) * dt;
+    if (inView(b.x, b.y) && Math.random() < dt * 14) G.parts.push({x: b.x + rnd(-0.4, 0.4) * b.sz * T, y: b.y + rnd(-0.5, 0.1) * b.sz * T, vx: rnd(-8, 8), vy: rnd(-50, -25), life: 0.8, max: 0.8, s: rnd(3, 6), c: Math.random() < 0.5 ? '#ffb040' : '#ff5a10', add: 1});
+    if (b.hp <= 0) { kill(b, G.drake >= 0 ? G.drake : -1); return; }
+  }
   if (!b.built) return;
   if (st.w) {
     b.scanT -= dt; b.cd -= dt;
@@ -1854,12 +1938,13 @@ function updateBuilding(b, dt) {
   }
 }
 /* ============================== COMBAT ============================== */
-const PSPEED = {arrow: 720, bolt: 820, spear: 520, axe: 460, orb: 420, rock: 300};
+const PSPEED = {arrow: 720, bolt: 820, spear: 520, axe: 460, orb: 420, rock: 300, fire: 380, acid: 420};
 function fire(src, tgt, w) {
   let mult = 1 + 0.1 * upLv(src.owner, 'w');
   if (src.k === 'u' && src.owner === 0 && src.type !== 'king' && G.kingPos && dist(src.x, src.y, G.kingPos.x, G.kingPos.y) < 5 * T) mult *= 1.2;
   if (src.buffT > G.time) mult *= src.buffM || 1;
   if (src.k === 'u' && US(src).bOnly && tgt.k !== 'b') return;
+  if (tgt.race === 'drake') { if (tgt.type === 'dragon' && w.aa) mult *= w.aa; if (w.vsDr) mult *= w.vsDr; }
   const a = src.aim, rr = src.k === 'u' ? src.r : src.sz * 10;
   const sx = src.x + Math.cos(a) * rr * 0.8, sy = src.y + Math.sin(a) * rr * 0.8 - (src.k === 'b' ? src.sz * 8 : 0);
   const dmg = w.dmg * mult, view = inView(sx, sy);
@@ -1869,16 +1954,26 @@ function fire(src, tgt, w) {
     if (view) { for (let i = 0; i < 3; i++) spark(tgt.x + rnd(-6, 6), tgt.y + rnd(-6, 6), '#ffe8b0', 2); sfx('clang', sx, sy); }
     return;
   }
-  G.proj.push({x: sx, y: sy, sx, sy, tid: tgt.id, tx: tgt.x, ty: tgt.y, sp: PSPEED[w.proj] || 500, kind: w.proj, c: CLANS[src.race].col, dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: w.proj !== 'rock', life: 3, srcId: src.id, rot: 0});
+  if (src.alt) { G.proj.push({x: src.x, y: src.y - src.alt, sx: src.x, sy: src.y - src.alt, tid: tgt.id, tx: tgt.x, ty: tgt.y, sp: PSPEED.fire, kind: 'fire', c: '#ff7a20', dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: false, life: 3, srcId: src.id, rot: 0}); if (view || inView(tgt.x, tgt.y)) sfx('roar', tgt.x, tgt.y); return; }
+  G.proj.push({x: sx, y: sy, sx, sy, tid: tgt.id, tx: tgt.x, ty: tgt.y - (tgt.alt || 0), sp: PSPEED[w.proj] || 500, kind: w.proj, c: CLANS[src.race].col, dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: w.proj !== 'rock', life: 3, srcId: src.id, rot: 0});
   if (view) sfx(w.proj === 'rock' ? 'catapult' : w.proj === 'orb' ? 'magic' : w.proj === 'bolt' ? 'bolt' : 'twang', sx, sy);
 }
 function damage(t, amt, src, w) {
   if (!t || t.dead || t.k === 'r') return;
   const st = S(t);
   let a = amt * (t.k === 'b' ? ((w && w.vsB) || 1) : 1);
+  const owner = src ? src.owner : -1;
+  if (t.k === 'b' && st.inv) return;
+  if (t.k === 'b' && t.owner > 0 && owner > 0 && t.owner !== owner && owner !== G.drake && chap() === 3 && !G.players[t.owner].wild) a *= 0.35; // clan strongholds stand long against each other
+  if (w && (w.fire || w.acid)) {
+    if (t.k === 'b' && w.fire && hasTech(t.owner, 'wethide')) a *= 0.6;
+    if (t.k === 'u' && hasTech(t.owner, 'dscale')) a *= 0.6;
+    if (t.k === 'b' && w.fire && !st.wall && !st.inv) t.burnT = G.time + (hasTech(t.owner, 'wethide') ? 6 : 12);
+  }
+  if (t.type === 'dragon') a = dragonHurt(t, a, owner);
   a = Math.max(a * 0.3, a - (st.armor || 0) - (t.k === 'u' ? upLv(t.owner, 'a') : 0));
   t.hp -= a; t.hitT = G.time;
-  const owner = src ? src.owner : -1;
+  if (t.type === 'dragon' && t.hp < 1 && !dragonCanDie(t)) t.hp = 1;
   if (t.race === 'wild') {
     if (owner === 0) { const h = G.herds.find(q => q.id === t.herd); if (h) h.byP = 1; }
     if (US(t).flee) { t.fleeT = G.time + 6; t.fleeA = src ? Math.atan2(t.y - src.y, t.x - src.x) : Math.random() * TAU; t.path = null; }
@@ -1913,12 +2008,12 @@ function damage(t, amt, src, w) {
   }
   if (t.hp <= 0) { if (t.k === 'b' && BS(t).site) neutralize(t, owner); else kill(t, owner, src); }
 }
-function splash(x, y, rad, dmg, owner, vsB, skipId) {
+function splash(x, y, rad, dmg, owner, vsB, skipId, fire) {
   query(x, y, rad + 40, e => {
     if (e.dead || e.owner === owner || e.id === skipId || e.race === 'wild') return;
-    if (owner >= 0 && atPeace(owner, e.owner)) return;
+    if (owner >= 0 && (atPeace(owner, e.owner) || broodPact(owner, e.owner))) return;
     const d = edgeDist(x, y, e); if (d > rad) return;
-    damage(e, dmg * (1 - d / rad * 0.5), {owner, dead: 0, k: 'fx'}, {vsB});
+    damage(e, dmg * (1 - d / rad * 0.5), {owner, dead: 0, k: 'fx'}, {vsB, fire});
   });
 }
 function kill(e, by, src) {
@@ -1930,7 +2025,8 @@ function kill(e, by, src) {
     if (vis) { explode(e.x, e.y, e.sz * 14, true, 'dust'); G.decals.push({x: e.x, y: e.y, r: e.sz * 16, t: G.time}); sfx('collapse', e.x, e.y); shake(e.sz * 2.5); }
     if (by === 0) G.stats.razed++;
     if (e.owner === 0 && by > 0) { G.stats.blost++; G.lossT = G.time; }
-    if (chap() === 2) { if (!BS(e).wall) igniteNear(e.x, e.y, e.sz * T / 2 + 2 * T, 0.35); warLog(by, e.owner, 'b'); }
+    if (warCh()) { if (!BS(e).wall) igniteNear(e.x, e.y, e.sz * T / 2 + 2 * T, 0.35); warLog(by, e.owner, 'b'); }
+    if (chap() === 3) broodKilled(e, by);
     if (e.type === 'hq') checkElim(e.owner, by);
   } else {
     if (e.race === 'wild') {
@@ -1944,7 +2040,8 @@ function kill(e, by, src) {
     } else {
       if (vis) { explode(e.x, e.y, e.r * 1.2, false, 'blood'); G.decals.push({x: e.x, y: e.y, r: e.r, t: G.time}); sfx('fall', e.x, e.y); }
       if (by === 0) { G.stats.kills++; const vp = G.players[e.owner]; if (vp.ai) vp.ai.losses++; }
-      if (chap() === 2) { warLog(by, e.owner, 'u'); if (US(e).hero && e.race !== 'human') heroFell(e, by); }
+      if (warCh()) { warLog(by, e.owner, 'u'); if (US(e).hero && e.race !== 'human') heroFell(e, by); }
+      if (chap() === 3) broodKilled(e, by);
       if (e.owner === 0) { G.stats.lost++; if (by > 0) G.lossT = G.time; }
       if (e.owner === 0 && e.type === 'king') { G.mood -= 25; toast('👑 The King has fallen! Your people are in despair. Train a new heir at the Castle.', 'bad'); sfx('horn'); }
     }
@@ -1960,7 +2057,8 @@ function checkElim(owner, by) {
   if (!G.demo) {
     const killer = by > 0 && G.players[by] && !G.players[by].wild ? CLANS[G.players[by].race].short : null;
     toast('The ' + CLANS[p.race].name + ' have been ' + (killer ? 'destroyed by the ' + killer : 'defeated') + '!', 'good'); sfx('fanfare'); G.mood += 8;
-    if (chap() === 2) {
+    if (chap() === 3 && owner === G.orcId) orcsFell();
+    if (warCh()) {
       news('🔥 The castle of the ' + CLANS[p.race].short + ' has fallen' + (killer ? ' to the ' + killer : by === 0 ? ' to your army' : '') + '!', '#ffb070');
       for (const k of Object.keys(G.peace)) if (k.split('-').includes(String(owner))) delete G.peace[k];
       if (owner === G.boss) { news('👑 The Dark King is dead! The other clans lose heart.', '#ffd27a'); for (const q of G.players) if (q.ai && q.alive) { q.ai.wave = Math.max(3, q.ai.wave - 3); q.ai.nextAtk += 60; } }
@@ -1978,12 +2076,14 @@ function updateProjectiles(dt) {
     if (d <= s || p.life <= 0) {
       const tt = get(p.tid), src = get(p.srcId) || {owner: p.owner, dead: 0, k: 'fx'};
       if (p.splash) {
-        if (tt && (p.home || edgeDist(p.tx, p.ty, tt) < 14)) damage(tt, p.dmg, src, {vsB: p.vsB});
-        splash(p.tx, p.ty, p.splash, p.dmg * 0.6, p.owner, p.vsB, p.tid);
-        if (chap() === 2 && !G.demo) igniteNear(p.tx, p.ty, p.splash + 8, p.kind === 'rock' ? 0.18 : 0.08);
-        if (inView(p.tx, p.ty)) { explode(p.tx, p.ty, p.splash * 0.5, false, p.kind === 'orb' ? 'magic' : 'dust'); sfx(p.kind === 'orb' ? 'magic' : 'thud', p.tx, p.ty); }
+        const fw = {vsB: p.vsB, fire: p.kind === 'fire'};
+        if (tt && (p.home || edgeDist(p.tx, p.ty, tt) < 14)) damage(tt, p.dmg, src, fw);
+        splash(p.tx, p.ty, p.splash, p.dmg * 0.6, p.owner, p.vsB, p.tid, fw.fire);
+        if (warCh() && !G.demo) igniteNear(p.tx, p.ty, p.splash + 8, p.kind === 'fire' ? 0.45 : p.kind === 'rock' ? 0.18 : 0.08);
+        if (p.kind === 'fire') { G.decals.push({x: p.tx, y: p.ty, r: p.splash * 0.8, t: G.time}); if (inView(p.tx, p.ty)) { for (let k = 0; k < 10; k++) G.parts.push({x: p.tx + rnd(-p.splash, p.splash) * 0.6, y: p.ty + rnd(-p.splash, p.splash) * 0.4, vx: rnd(-20, 20), vy: rnd(-60, -20), life: 0.9, max: 0.9, s: rnd(3, 7), c: k % 2 ? '#ffb040' : '#ff5a10', add: 1}); shake(4); } }
+        else if (inView(p.tx, p.ty)) { explode(p.tx, p.ty, p.splash * 0.5, false, p.kind === 'orb' ? 'magic' : 'dust'); sfx(p.kind === 'orb' ? 'magic' : 'thud', p.tx, p.ty); }
       } else {
-        if (tt) damage(tt, p.dmg, src, {vsB: p.vsB});
+        if (tt) damage(tt, p.dmg, src, {vsB: p.vsB, acid: p.kind === 'acid'});
         if (inView(p.tx, p.ty)) spark(p.tx, p.ty, '#ffe0a0', 2);
       }
       G.proj.splice(i, 1); continue;
@@ -1993,7 +2093,7 @@ function updateProjectiles(dt) {
 }
 
 /* ============================== AI ============================== */
-function newAI(i) { const D = aiD(), w = chap() === 2; return {t: 1 + i * 0.4, step: 0, nextAtk: (w ? D.first * 0.75 : D.first) + rnd(0, 60), wave: D.wave, rival: -1, provoked: -1, hit: null, defT: 0, anger: 0, losses: 0, hungry: 0, foe: -1, foeT: 0, heroT: 0, siteT: 60 + i * 9}; }
+function newAI(i) { const D = aiD(), w = warCh(), orc = G.players[i] && G.players[i].race === 'orc'; return {t: 1 + i * 0.4, step: 0, nextAtk: (chap() === 3 ? D.first * (orc ? 0.8 : 1.15) : w ? D.first * 0.75 : D.first) + rnd(0, 60), wave: D.wave, rival: -1, provoked: -1, hit: null, defT: 0, anger: 0, losses: 0, hungry: 0, foe: -1, foeT: 0, heroT: 0, siteT: 60 + i * 9}; }
 function aiBuilder(workers, x, y) {
   let best = null, bd = 1e9;
   for (const w of workers) { if (isBuilding(w)) continue; const d = dist(w.x, w.y, x, y) + (w.carry ? 100 : 0); if (d < bd) { bd = d; best = w; } }
@@ -2074,8 +2174,8 @@ function aiTick(p) {
   else if (sites.length < 2 && a.step < AI_ORDER.length) { if (aiBuild(p, AI_ORDER[a.step], hq, workers)) a.step++; else if (!reqMet(p.id, AI_ORDER[a.step])) a.step++; }
   else if (sites.length < 1 && p.res.wood > 400 && Math.random() < 0.15) aiBuild(p, Math.random() < 0.5 ? 'tower' : 'house', hq, workers);
   // army
-  const amax = chap() === 2 ? Math.round(D.max * (p.id === G.boss ? 1.5 : 1.25)) : D.max;
-  if (chap() === 2) aiWar(p, a, hq, army, workers);
+  const amax = warCh() ? Math.round(D.max * (p.id === G.boss ? 1.5 : 1.25)) : D.max;
+  if (warCh()) aiWar(p, a, hq, army, workers);
   for (const b of mine) {
     if (b.k !== 'b' || !b.built || b.type === 'hq' || !BS(b).trains) continue;
     if (b.q.length >= 1 || army.length >= amax || p.sup + 2 > p.cap || G.time < (b.aiGap || 0)) continue;
@@ -2095,23 +2195,23 @@ function aiTick(p) {
     if (tgt != null) {
       const hq2 = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === tgt && e.type === 'hq');
       if (hq2) {
-        let party = army.filter(u => !u.capT || G.time > u.capT);
+        let party = army.filter(u => (!u.capT || G.time > u.capT) && !(u.banner > G.time));
         if (tgt === 0) { // raids on the player grow over time; the rest guard home
-          const n = chap() === 2 ? D.wave + 3 * (a.pRaids || 0) + (p.id === G.boss ? 2 : 0) : Math.max(3, D.wave - 2) + 2 * (a.pRaids || 0);
+          const n = chap() === 2 || (chap() === 3 && p.id === G.orcId) ? D.wave + 3 * (a.pRaids || 0) + (p.id === G.boss ? 2 : 0) : Math.max(3, D.wave - 2) + 2 * (a.pRaids || 0);
           party = party.filter(u => u.type !== 'hero' || (a.pRaids || 0) >= 1).sort((x, y) => dist(x.x, x.y, hq.x, hq.y) - dist(y.x, y.y, hq.x, hq.y)).slice(0, n);
           a.pRaids = (a.pRaids || 0) + 1;
         }
         orderUnits(party, 'amove', hq2.x, hq2.y);
-        if (chap() === 2 && tgt !== 0 && !G.demo && Math.random() < 0.7) news('⚔ The ' + CLANS[p.race].short + ' march to war against the ' + CLANS[G.players[tgt].race].short + '.', '#e8c8a0');
+        if (warCh() && tgt !== 0 && !G.demo && Math.random() < 0.7) news('⚔ The ' + CLANS[p.race].short + ' march to war against the ' + CLANS[G.players[tgt].race].short + '.', '#e8c8a0');
         if (tgt === 0 && !G.demo) { G.raidPos = {x: hq.x, y: hq.y}; toast('⚔ A ' + CLANS[p.race].short + ' war party is marching on your lands! (tap)', 'bad', () => { const u = party[0]; if (u && !u.dead) { cam.x = u.x; cam.y = u.y; } }); sfx('horn'); }
       }
     }
-    a.nextAtk = G.time + D.interval / (C.aggro || 1) * rnd(0.85, 1.15) * (chap() === 2 ? 0.75 : 1); a.wave += D.grow + (chap() === 2 && p.id === G.boss ? 1 : 0);
+    a.nextAtk = G.time + D.interval / (C.aggro || 1) * rnd(0.85, 1.15) * (chap() === 2 ? 0.75 : chap() === 3 ? (p.id === G.orcId ? 0.8 : 1.1) : 1); a.wave += D.grow + (chap() === 2 && p.id === G.boss ? 1 : 0);
   }
   // defend home
   if (a.hit && G.time - a.hit.t < 5 && dist(a.hit.x, a.hit.y, hq.x, hq.y) < 20 * T && G.time > a.defT) {
     a.defT = G.time + 6;
-    orderUnits(army.filter(u => u.o.t !== 'attack' && dist(u.x, u.y, hq.x, hq.y) < 30 * T), 'amove', a.hit.x, a.hit.y);
+    orderUnits(army.filter(u => u.o.t !== 'attack' && !(u.banner > G.time) && dist(u.x, u.y, hq.x, hq.y) < 30 * T), 'amove', a.hit.x, a.hit.y);
   }
 }
 const aiHuntable = hq => G.ents.some(e => e.k === 'u' && !e.dead && e.race === 'wild' && dist(e.x, e.y, hq.x, hq.y) < 24 * T);
@@ -2127,6 +2227,7 @@ function aiTarget(p) {
     rv.sort((x, y) => { const hx = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === x.id && e.type === 'hq'), hy = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === y.id && e.type === 'hq'); return dist(hq.x, hq.y, hx.x, hx.y) - dist(hq.x, hq.y, hy.x, hy.y); });
     return (Math.random() < 0.7 ? rv[0] : rv[Math.random() * rv.length | 0]).id;
   }
+  if (chap() === 3 && !G.demo) return aiTarget3(p, opts);
   // Chapter 1: gentle raids on the player. None in the tutorial; none before 1.5x the usual first-attack time
   // (10 min on Normal) or within 5 min of finishing the tutorial, unless the player struck first.
   // Rival-vs-rival raids keep their old rate (about 1 attempt in 5).
@@ -2140,6 +2241,7 @@ function aiTarget(p) {
 // diplomacy: what a clan wants before it will sign a treaty with you
 const armyPower = o => G.ents.reduce((s, e) => s + (e.k === 'u' && !e.dead && e.owner === o && !US(e).worker ? US(e).pop : 0), 0);
 function peaceTerms(q) {
+  if (chap() === 3) return questTerms(q);
   const base = PEACE[q.race], mine = armyPower(0), theirs = armyPower(q.id);
   const price = Math.round(base * (1 + theirs / Math.max(4, mine + 4)) / 10) * 10;
   let why = '';
@@ -2152,11 +2254,13 @@ function peaceTerms(q) {
 function makePeace(q) {
   const t = peaceTerms(q), me = G.players[0];
   if (t.why) return t.why;
-  if (me.res.gold < t.price) return 'Not enough gold (' + t.price + ' needed)';
-  me.res.gold -= t.price; G.peace[peaceKey(0, q.id)] = 1; q.ai.provoked = -1;
+  if (t.cost) { const why = notEnough(t.cost, me); if (why) return why; pay(me, t.cost); }
+  else { if (me.res.gold < t.price) return 'Not enough gold (' + t.price + ' needed)'; me.res.gold -= t.price; }
+  G.peace[peaceKey(0, q.id)] = 1; q.ai.provoked = -1;
   for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === q.id && (e.o.t === 'amove' || e.o.t === 'attack')) { const t2 = get(e.o.id || 0); if (!t2 || t2.owner === 0 || e.o.t === 'amove') { e.o = {t: 'idle'}; e.path = null; } }
   for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === 0 && e.o.t === 'attack') { const t2 = get(e.o.id); if (t2 && t2.owner === q.id) { e.o = {t: 'idle'}; e.path = null; } }
   G.mood += 6; G.stats.treaties++;
+  if (chap() === 3) pactMade(q);
   return '';
 }
 
@@ -2210,7 +2314,7 @@ function advisorAnswer(k) {
 }
 function stewardTick() {
   if (STW.cur && STW.cur.kind === 'say' && performance.now() > STW.hideT) nextAdvice();
-  if (chap() === 2) warSteward();
+  if (warCh()) warSteward();
   const p = G.players[0], cons = p.cons || 0;
   if (cons > 0.25 && p.res.food / cons < 50 && G.time - G.lastHunger > 20) stewardSay('food', 'Our food stores will run out in about <b>' + Math.max(1, Math.round(p.res.food / cons)) + ' seconds</b>! Send villagers to fish, hunt or farm, or the people will starve.', null, null, 60);
   if (G.eco.fr < 0.65) lesson('deforest');
@@ -2253,11 +2357,14 @@ function updateFog() {
   FOGX.putImageData(FOGD, 0, 0);
   for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner !== 0 && !e.seen && isVisible(e)) {
     e.seen = 1;
-    if (chap() === 2) {
+    if (chap() === 3 && e.owner === G.drake) { stewardSay(e.type === 'lair' ? 'br3_lair' : 'br3_nest', e.type === 'lair' ? BRIEF3.lair : BRIEF3.nest, e.x, e.y, 1e9); continue; }
+    if (chap() === 3 && e.type === 'hermit' && e.owner === G.neutral) stewardSay('br3_hermit', BRIEF3.hermit, e.x, e.y, 1e9);
+    if (warCh()) {
       if (BS(e).site) { stewardSay('br_sites', BRIEF.sites, e.x, e.y, 1e9); continue; }
       if (BS(e).wall) stewardSay('br_walls', BRIEF.walls, e.x, e.y, 1e9);
     }
     if (e.owner === G.neutral) continue;
+    if (!G.found[e.owner] && chap() === 3) { G.found[e.owner] = 1; const q = G.players[e.owner], C = CLANS[q.race], Q = QUESTS[q.race]; toast('Discovered the lands of the ' + C.name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + C.name + '</b>: ' + C.mil + ' ' + (q.id === G.orcId ? 'They worship the Dragon and <b>will never make peace</b>.' : 'For peace they ask gold and a favour: <b>' + Q.d + '</b>. Open <b>Envoys</b>.'), e.x, e.y, 1); }
     if (!G.found[e.owner] && chap() === 2) { G.found[e.owner] = 1; const q = G.players[e.owner], C = CLANS[q.race]; toast('Discovered the lands of the ' + C.name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + C.name + '</b>' + (q.id === G.boss ? ', led by the <b>Dark King</b>' : '') + ': ' + C.mil + ' Their champion is <b>' + C.units.hero.name + '</b>, the ' + C.units.hero.title + '. ' + C.econ, e.x, e.y, 1); continue; }
     if (!G.found[e.owner]) { G.found[e.owner] = 1; const q = G.players[e.owner]; toast('Discovered the lands of the ' + CLANS[q.race].name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + CLANS[q.race].name + '</b>: ' + CLANS[q.race].econ + ' ' + CLANS[q.race].weak + ' You can offer them peace from the Castle (Envoys).', e.x, e.y, 1); }
   }
@@ -2355,7 +2462,7 @@ function warTick() {
     const [a, b] = k.split('-').map(Number);
     if (G.players[a].alive && G.players[b].alive) news('⌛ The pact between the ' + clanShort(a) + ' and the ' + clanShort(b) + ' has ended.', '#d8c8a8');
   }
-  if (G.time > (G.alliT || 0)) { G.alliT = G.time + rnd(70, 120); if (G.time > 120) allianceEvent(); }
+  if (chap() === 2 && G.time > (G.alliT || 0)) { G.alliT = G.time + rnd(70, 120); if (G.time > 120) allianceEvent(); }
 }
 function allianceEvent() {
   const rv = G.players.filter(q => q.ai && q.alive);
@@ -2388,7 +2495,7 @@ function sitesTick(dt) {
     if (b.owner !== G.neutral) { b.cap = 0; continue; }
     const cnt = {};
     query(b.x, b.y, b.sz * T / 2 + 3 * T, e => {
-      if (e.k !== 'u' || e.dead || e.race === 'wild' || US(e).worker || US(e).bOnly) return;
+      if (e.k !== 'u' || e.dead || e.race === 'wild' || e.race === 'drake' || US(e).worker || US(e).bOnly) return;
       if (edgeDist(e.x, e.y, b) > 2.5 * T) return;
       cnt[e.owner] = (cnt[e.owner] || 0) + 1;
     });
@@ -2407,6 +2514,7 @@ function captureSite(b, o) {
   if (o === 0) {
     G.stats.sites++; toast('🏳 You captured the ' + nm + '!', 'good'); sfx('fanfare'); G.mood += 2;
     if (b.type === 'camp') stewardSay('br_merc', BRIEF.merc, b.x, b.y, 1e9);
+    if (b.type === 'hermit') slayerJoins(b);
   } else if (b.seen || isVisible(b)) news('🏴 The ' + clanShort(o) + ' have taken the ' + nm + '.', '#e8c8a0');
   uiDirty();
 }
@@ -2492,6 +2600,7 @@ function aiWar(p, a, hq, army, workers) {
   }
 }
 function warSteward() {
+  if (chap() !== 2) { if (!G.stw.br_hero) for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner !== 0 && e.race !== 'wild' && e.race !== 'drake' && US(e).hero && isVisible(e)) { stewardSay('br_hero', BRIEF.hero, e.x, e.y, 1e9); break; } return; }
   if (G.found[G.boss] && G.founded) stewardSay('br_boss', BRIEF.boss, null, null, 1e9);
   if (G.founded && G.time - (G.foundT || 0) > 75) stewardSay('br_spies', BRIEF.spies, null, null, 1e9);
   if (!G.stw.br_hero) for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner !== 0 && e.race !== 'wild' && US(e).hero && isVisible(e)) { stewardSay('br_hero', BRIEF.hero, e.x, e.y, 1e9); break; }
@@ -2570,6 +2679,272 @@ function hireMercs(b, k) {
   sfx('ready');
   return '';
 }
+
+/* ============================== CHAPTER 3: BIRTH OF THE DRAGON ============================== */
+// The Dragon sleeps in the volcano at the heart of the realm. It wakes to burn a town, flies home, and can
+// only be slain on the ground at its lair. Lizard nests hatch raiders and spread if left alone. The Orcs
+// worship it; the other clans can be won over with gold and a favour, then called to a grand assault.
+const lairOf = () => G.ents.find(e => e.k === 'b' && !e.dead && e.type === 'lair') || null;
+const dragonOf = () => (G.dr && !G.dr.dead && get(G.dr.id)) || null;
+const allies = () => G.players.filter(q => q.ai && q.alive && atPeace(0, q.id));
+const diffK = () => ({easy: 1.25, normal: 1, hard: 0.8})[G.set.diff] || 1;
+
+// how much of a blow lands on the Dragon
+function dragonHurt(t, a, owner) {
+  if (airborne(t)) a *= 0.6;
+  if (owner === 0 && (G.pact || 0) < 2) {
+    a *= DRAGON.fear;
+    if (G.time - (G.fearT || -99) > 20) { G.fearT = G.time; floatText(t.x, t.y - 40, 'Dragonfear!', '#ffb08a'); stewardSay('fear', 'Our soldiers are struck by <b>Dragonfear</b> and barely scratch it. We need <b>two clans</b> on our side (Envoys) before we can truly wound the Dragon.', t.x, t.y, 120); }
+  }
+  return a;
+}
+// the Dragon can only die on the ground, at its lair
+function dragonCanDie(t) { const L = lairOf(); return !airborne(t) && (!L || dist(t.x, t.y, L.x, L.y) < 9 * T); }
+
+// favours the clans ask in exchange for peace
+function questTerms(q) {
+  const Q = QUESTS[q.race], cost = Q ? Q.cost : {};
+  let why = '';
+  if (!G.found[q.id]) why = 'Find their lands first';
+  else if (q.id === G.orcId || !Q) why = 'The Orcs serve the Dragon. They will never make peace.';
+  else if (G.exile) why = 'Found your castle first';
+  else if ((G.q3[Q.task] || 0) < Q.n) why = 'Favour: ' + Q.d + ' (' + Math.min(Q.n, G.q3[Q.task] || 0) + '/' + Q.n + ')';
+  return {price: 0, cost, why};
+}
+function pactMade(q) {
+  const al = allies(); G.pact = al.length;
+  news('🕊 The ' + CLANS[q.race].short + ' have sworn to stand with you against the Dragon!', '#a8e8a0');
+  toast('🕊 The ' + CLANS[q.race].short + ' are now your allies (' + Math.min(2, G.pact) + '/2 against the Dragon)', 'good');
+  if (G.pact >= 2) {
+    for (const a of al) for (const b of al) if (a.id < b.id) G.peace[peaceKey(a.id, b.id)] = 1;
+    stewardSay('br3_allies', BRIEF3.allies, null, null, 1e9); sfx('fanfare');
+  }
+}
+// who a clan sends its war parties against in chapter 3
+function aiTarget3(p, opts) {
+  const a = p.ai, canP = opts.some(q => q.id === 0) && G.founded && G.time > (G.grace || 0);
+  if (a.foe >= 0 && G.time < a.foeT && opts.some(q => q.id === a.foe) && (a.foe !== 0 || canP)) return a.foe;
+  const rv = opts.filter(q => q.id !== 0);
+  const orcs = rv.find(q => q.id === G.orcId);
+  if (p.id === G.orcId) { // the Dragon's servants hate everyone, and you most of all
+    if (canP && (a.provoked === 0 || Math.random() < 0.6)) return 0;
+    return rv.length ? rv[Math.random() * rv.length | 0].id : canP ? 0 : null;
+  }
+  if (canP && a.provoked === 0) return 0;
+  if (canP && G.time > aiD().first * 1.3 && Math.random() < 0.3) return 0; // a cold rival raids you now and then
+  if (orcs && Math.random() < (atPeace(0, p.id) ? 0.85 : 0.55)) return orcs.id;
+  return null; // the free clans do not war on each other while the Dragon lives
+}
+function broodKilled(e, by) {
+  if (e.owner === G.drake) {
+    if (e.k === 'u' && e.type === 'dragon') { dragonSlain(by); return; }
+    if (by === 0) { if (e.k === 'u') G.q3.liz++; else if (e.type === 'nest') { G.q3.nests++; toast('🔥 Lizard nest destroyed!', 'good'); } }
+    else if (e.type === 'nest' && by > 0 && G.players[by] && !G.players[by].wild && (e.seen || isVisible(e))) news('🔥 The ' + CLANS[G.players[by].race].short + ' burned out a lizard nest.', '#e8c8a0');
+  } else if (by === 0 && e.owner === G.orcId && e.k === 'u' && !US(e).worker) G.q3.orcs++;
+}
+function orcsFell() {
+  G.tribute = 0;
+  news('🐉 The Orcs are destroyed! Their tribute no longer feeds the Dragon.', '#ffd27a');
+  stewardSay('orcsfell', 'The Orcs are gone! Without their tribute the Dragon no longer heals in its lair, and its fire burns less hot.', null, null, 1e9);
+}
+function dragonSlain(by) {
+  G.dr.dead = 1; G.stats.dragon = 1;
+  const d = G.byId.get(G.dr.id) || {x: MW * T / 2, y: MH * T / 2};
+  news('🐉 Ignarok the Ash Dragon is slain' + (by === 0 ? ' by your army!' : '!'), '#ffd27a');
+  explode(d.x, d.y, 60, true, 'dust'); shake(14); sfx('collapse'); sfx('fanfare');
+  for (let k = 0; k < 60; k++) G.parts.push({x: d.x + rnd(-40, 40), y: d.y + rnd(-30, 10), vx: rnd(-60, 60), vy: rnd(-120, -30), life: 1.6, max: 1.6, s: rnd(3, 8), c: k % 2 ? '#ffb040' : '#ff5a10', add: 1});
+  // without their mother the lizards scatter
+  for (const e of G.ents) if (!e.dead && e.owner === G.drake && e.k === 'u') e.doom = G.time + rnd(2, 12);
+}
+function slayerJoins(b) {
+  if (G.slayerOK) return;
+  G.slayerOK = 1;
+  const u = mkUnit(0, 'slayer', b.x, b.y + b.sz * T / 2 + 14);
+  stewardSay('br3_slayer', BRIEF3.slayer, u.x, u.y, 1e9); sfx('fanfare');
+}
+function callBanners() {
+  const L = lairOf(), d = dragonOf();
+  if (!L || !d) return 'The Dragon is already dead';
+  if ((G.pact || 0) < 2) return 'You need two allied clans (' + (G.pact || 0) + '/2)';
+  if (G.time < (G.banT || 0)) return 'The banners gather again in ' + Math.ceil(G.banT - G.time) + 's';
+  G.banT = G.time + DRAGON.banCd;
+  let n = 0;
+  for (const q of allies()) {
+    const hq = hqOf(q.id), army = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === q.id && !US(e).worker);
+    // each ally raises a fresh host for the assault, on top of its standing army
+    if (hq) { const lv = Math.round(8 / diffK()); for (let k = 0; k < lv; k++) { const a = k / lv * TAU; army.push(mkUnit(q.id, k % 3 === 2 ? 'u2' : 'u1', hq.x + Math.cos(a) * 4 * T, hq.y + Math.sin(a) * 4 * T)); } }
+    for (const u of army) u.banner = G.time + 180;
+    orderUnits(army, 'amove', L.x + rnd(-2, 2) * T, L.y + 3 * T); n += army.length;
+    q.ai.nextAtk = Math.max(q.ai.nextAtk, G.time + 150);
+  }
+  news('📯 The banners are called! ' + n + ' allied warriors march on the Dragon\'s lair.', '#ffd27a');
+  sfx('horn'); setTimeout(() => sfx('horn'), 600);
+  return '';
+}
+// one second of the Dragon's world
+function dragonTick() {
+  if (G.demo || !G.dr) return;
+  G.pact = allies().length;
+  // wells: villagers douse fires close by
+  for (const w of G.ents) {
+    if (w.k !== 'b' || w.dead || !w.built || !BS(w).well) continue;
+    query(w.x, w.y, 7 * T, e => { if (e.k === 'b' && e.burnT > G.time && dist(e.x, e.y, w.x, w.y) < 7 * T) { e.burnT = 0; if (inView(e.x, e.y)) smoke(e.x, e.y - 10, 5, 'rgba(200,210,220,'); } });
+    for (const id of G.fires) { const r = G.byId.get(id); if (r && !r.dead && r.burn && dist(r.x, r.y, w.x, w.y) < 7 * T) { r.burn = 0; if (inView(r.x, r.y)) smoke(r.x, r.y - 8, 4, 'rgba(200,210,220,'); } }
+    G.fires = G.fires.filter(id => { const r = G.byId.get(id); return r && r.burn; });
+  }
+  if (G.fires.length > 6) lesson('dragonfire');
+  if (G.tribute && G.found[G.orcId]) stewardSay('br3_orcs', BRIEF3.orcs, null, null, 1e9);
+  const d = dragonOf(), L = lairOf();
+  nestsTick(L);
+  if (!d || !L) return;
+  // lair guards
+  if (G.time > (G.guardT || 0)) {
+    G.guardT = G.time + 40;
+    const guards = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === G.drake && e.guard).length;
+    if (guards < 3) { const sp = [L.x + rnd(-2, 2) * T, L.y + 3.4 * T]; const g = mkUnit(G.drake, 'wyrm', sp[0], sp[1]); g.guard = 1; }
+  }
+  const D = G.dr;
+  if (D.st === 'sleep') {
+    if (d.hp < maxHP(d)) d.hp = Math.min(maxHP(d), d.hp + (G.tribute ? DRAGON.regen : 1.5));
+    const f = d.hp / maxHP(d);
+    if (D.phase < 2 && f < (D.phase === 0 ? 0.66 : 0.33)) { D.phase++; dragonState('phase', 18); return; }
+    if (G.time > D.next) {
+      const t = raidTarget();
+      if (t) { D.tgt = {x: t.x, y: t.y, o: t.owner}; dragonState('fly');
+        if (t.owner === 0) { toast('🐉 The Dragon has woken and is flying toward your lands!', 'bad', () => { cam.x = d.x; cam.y = d.y; }); sfx('horn'); }
+        else news('🐉 The Dragon takes wing toward the lands of the ' + CLANS[G.players[t.owner].race].short + '.', '#ffb070');
+      } else D.next = G.time + 60;
+    }
+  } else if (D.st === 'raid' && G.time > D.until) dragonState('home');
+  else if (D.st === 'phase' && G.time > D.until) dragonState('sleep');
+  if (airborne(d) && isVisible(d)) stewardSay('br3_dragon', BRIEF3.dragon, d.x, d.y, 1e9);
+}
+function dragonState(st, dur) {
+  const D = G.dr; D.st = st; D.t = G.time;
+  if (st === 'raid') D.until = G.time + 14;
+  if (st === 'phase') {
+    D.until = G.time + (dur || 18);
+    news('🐉 The Dragon roars and calls its brood to the lair!', '#ff9a6a');
+    stewardSay('br3_phase', BRIEF3.phase, null, null, 1e9);
+    const L = lairOf(); if (L) for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === G.drake && e.type !== 'dragon' && !e.guard) orderUnits([e], 'amove', L.x + rnd(-3, 3) * T, L.y + rnd(2, 5) * T);
+    sfx('roar');
+  }
+  if (st === 'sleep') D.next = G.time + rnd(DRAGON.raid[0], DRAGON.raid[1]) * diffK() / (1 + 0.15 * D.phase);
+}
+function raidTarget() {
+  const c = [];
+  for (const q of G.players) {
+    if (!q.alive || q.id === G.orcId || q.id === G.drake || q.wild) continue;
+    if (q.id === 0 && !(G.founded && G.time > (G.grace || 0))) continue;
+    const hq = hqOf(q.id); if (hq) c.push({e: hq, w: q.id === 0 ? 1.4 : 1});
+  }
+  if (!c.length) return null;
+  let s = c.reduce((a, b) => a + b.w, 0) * Math.random();
+  for (const x of c) { s -= x.w; if (s <= 0) return x.e; }
+  return c[0].e;
+}
+// the Dragon moves itself: it flies straight over everything
+function dragonUnit(u, dt) {
+  const st = US(u), D = G.dr, L = lairOf();
+  if (!D || !L) return;
+  u.cd -= dt; u.anim += dt * 60;
+  const roost = D.roost, rage = 1 + 0.25 * D.phase + (G.tribute ? 0.2 : 0);
+  const fly = (x, y, spd) => { const dx = x - u.x, dy = y - u.y, dd = Math.hypot(dx, dy); if (dd < 4) return true; const s = Math.min(dd, spd * dt); u.x += dx / dd * s; u.y += dy / dd * s; u.ang = angLerp(u.ang, Math.atan2(dy, dx), dt * 4); u.aim = u.ang; return dd < 12; };
+  const wantAlt = D.st === 'sleep' ? 0 : 70;
+  u.alt = (u.alt || 0) + clamp(wantAlt - (u.alt || 0), -60 * dt, 60 * dt);
+  const breathe = (x, y, rad) => {
+    if (u.cd > 0) return;
+    let best = null, bs = 1e9;
+    query(x, y, rad + 40, e => { if (e.dead || e.k === 'r' || !isEnemy(u, e) || (e.k === 'b' && BS(e).wall)) return; const dd = dist(e.x, e.y, x, y); if (dd > rad) return; const sc = dd + (e.k === 'b' ? -60 : 0) + (e.k === 'u' && US(e).worker ? -20 : 0); if (sc < bs) { bs = sc; best = e; } });
+    if (best) { u.aim = Math.atan2(best.y - u.y, best.x - u.x); fire(u, best, Object.assign({}, st, {dmg: st.dmg * rage})); u.cd = st.cd / (1 + 0.15 * D.phase); }
+  };
+  if (D.st === 'sleep') {
+    fly(roost.x, roost.y, 90);
+    if (u.scanT <= 0) { u.scanT = 0.4; breathe(u.x, u.y, st.range + 20); }
+    u.scanT -= dt;
+  } else if (D.st === 'fly') {
+    if (fly(D.tgt.x, D.tgt.y, st.speed)) dragonState('raid');
+  } else if (D.st === 'raid') {
+    const a = (G.time - D.t) * 0.9, cx = D.tgt.x + Math.cos(a) * 3 * T, cy = D.tgt.y + Math.sin(a) * 2.2 * T;
+    fly(cx, cy, st.speed * 0.8); breathe(D.tgt.x, D.tgt.y, 7 * T);
+    if (u.hp < maxHP(u) * 0.25) dragonState('home');
+  } else if (D.st === 'home') {
+    if (fly(roost.x, roost.y, st.speed)) dragonState('sleep');
+  } else if (D.st === 'phase') {
+    const a = (G.time - D.t) * 0.7, cx = L.x + Math.cos(a) * 4 * T, cy = L.y + Math.sin(a) * 3 * T;
+    fly(cx, cy, st.speed * 0.7); breathe(L.x, L.y + 2 * T, 9 * T);
+  }
+  if (airborne(u) && Math.random() < dt * 3) { const w = Math.sin(u.anim * 0.08); if (w > 0.95) sfx('flap', u.x, u.y); }
+}
+// lizard nests: hatch, raid and spread
+function nestsTick(L) {
+  const nests = G.ents.filter(e => e.k === 'b' && !e.dead && e.owner === G.drake && e.type === 'nest');
+  const brood = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === G.drake && e.type !== 'dragon');
+  const cap = MW >= 120 ? 16 : 12, age = G.time / 60;
+  for (const n of nests) {
+    if (G.time > (n.spawnT || 0)) {
+      n.spawnT = G.time + rnd(32, 48) * diffK();
+      const kids = brood.filter(u => u.nest === n.id).length;
+      if (kids < 4 && brood.length < 70) {
+        const r = Math.random(), type = r < 0.08 + Math.min(0.17, age * 0.008) ? 'wyrm' : r < 0.45 ? 'spitter' : 'biter';
+        const u = mkUnit(G.drake, type, n.x + rnd(-1, 1) * T, n.y + n.sz * T / 2 + 10); u.nest = n.id;
+        if (inView(n.x, n.y)) spark(n.x, n.y, '#c8ff6a', 5);
+      }
+    }
+    if (G.time > (n.spreadT || 0)) {
+      const first = !n.spreadT; n.spreadT = G.time + rnd(220, 300) * diffK();
+      if (first || G.time < 360 || G.time - (n.hitT || -999) < 50 || nests.length >= cap || Math.random() > 0.35) continue;
+      const spot = nestSpot(n.tx, n.ty, L);
+      if (spot) {
+        const nb = mkBuilding(G.drake, 'nest', spot[0], spot[1], true); nb.spawnT = G.time + 20; nb.spreadT = G.time + rnd(220, 300);
+        nests.push(nb);
+        if (EXP[spot[1] * MW + spot[0]]) { news('🦎 A new lizard nest has hatched. Untouched nests spread!', '#c8e88a'); stewardSay('nestspread', 'A lizard nest has <b>spread</b>. Nests that nobody attacks seed new ones every few minutes. Burn them out before they cover the land.', nb.x, nb.y, 600); }
+      }
+    }
+  }
+  // the brood raids the nearest town (never the Orcs)
+  if (G.time > (G.broodT || 0)) {
+    G.broodT = G.time + rnd(95, 130) * diffK();
+    const n = nests[Math.random() * nests.length | 0]; if (!n) return;
+    const kids = brood.filter(u => u.nest === n.id && u.o.t === 'idle');
+    if (kids.length < 3) return;
+    let best = null, bd = 44 * T;
+    for (const q of G.players) {
+      if (!q.alive || q.id === G.orcId || q.id === G.drake || q.wild) continue;
+      if (q.id === 0 && !(G.founded && G.time > (G.grace || 0))) continue;
+      const hq = hqOf(q.id); if (!hq) continue;
+      const dd = dist(hq.x, hq.y, n.x, n.y); if (dd < bd) { bd = dd; best = hq; }
+    }
+    if (!best) return;
+    if (best.owner === 0) kids.length = Math.min(kids.length, 3 + Math.floor((G.time - (G.grace || 0)) / 240));
+    orderUnits(kids, 'amove', best.x, best.y);
+    if (best.owner === 0) { toast('🦎 Lizards from a nest are raiding your lands! (tap)', 'bad', () => { cam.x = kids[0].x; cam.y = kids[0].y; }); sfx('alert'); }
+  }
+}
+function nestSpot(tx, ty, L) {
+  for (let k = 0; k < 30; k++) {
+    const a = Math.random() * TAU, d = rnd(7, 13), x = Math.round(tx + Math.cos(a) * d), y = Math.round(ty + Math.sin(a) * d);
+    if (x < 3 || y < 3 || x > MW - 5 || y > MH - 5) continue;
+    let ok = true;
+    for (let yy = y; yy < y + 2 && ok; yy++) for (let xx = x; xx < x + 2; xx++) { const i = yy * MW + xx; if (BLOCK[i] !== 0 || !BUILDABLE[TERR[i]]) { ok = false; break; } }
+    if (!ok) continue;
+    if (G.ents.some(e => e.k === 'b' && !e.dead && (e.type === 'hq' || e.type === 'lair') && dist(e.x, e.y, (x + 1) * T, (y + 1) * T) < 13 * T)) continue;
+    return [x, y];
+  }
+  return null;
+}
+function dragonFrame(dt) {
+  // embers rising from the volcano
+  const L = G.lairAt; if (!L || G.demo) return;
+  const x = (L.x + 0.5) * T, y = (L.y + 0.5) * T;
+  if (inView(x, y, 300) && Math.random() < dt * 10) G.parts.push({x: x + rnd(-1.5, 1.5) * T, y: y + rnd(-1.5, 0.5) * T, vx: rnd(-10, 10), vy: rnd(-45, -20), life: 2, max: 2, s: rnd(1.5, 3), c: Math.random() < 0.5 ? '#ff8a20' : '#ffd040', add: 1});
+}
+function dragonText() {
+  const d = dragonOf(), D = G.dr;
+  if (!D || D.dead || !d) return 'The Dragon is dead.';
+  const where = D.st === 'sleep' ? 'Sleeping in its lair' : D.st === 'phase' ? 'Circling its lair, calling the brood' : D.st === 'home' ? 'Flying home' : 'Raiding the ' + (D.tgt && G.players[D.tgt.o] ? (D.tgt.o === 0 ? 'your lands' : CLANS[G.players[D.tgt.o].race].short) : 'realm');
+  return where + (D.st === 'sleep' && G.time < D.next ? ' · wakes in about ' + fmtTime(D.next - G.time) : '');
+}
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
 function ell(c, x, y, rx, ry, f, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -2594,6 +2969,9 @@ const SEASON_PAL = [
 ];
 // chapter 2: the same realm, darker and ash-grey
 function dimCol(hex, k) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, l = (r + g + b) / 3; const f = (v, t) => Math.round(v + (t - v) * k); return '#' + [f(r, l * 0.62 + 10), f(g, l * 0.58 + 6), f(b, l * 0.55 + 4)].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join(''); }
+// chapter 3: the dragonlands, warm and smoky
+function warmCol(hex, k) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, l = (r + g + b) / 3; const f = (v, t) => Math.round(v + (t - v) * k); return '#' + [f(r, l * 0.86 + 16), f(g, l * 0.64 + 4), f(b, l * 0.46)].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join(''); }
+const VOLC_PAL = SEASON_PAL.map(P => { const o = {}; for (const k in P) o[k] = typeof P[k] === 'string' ? warmCol(P[k], k === 'w' || k === 'w2' ? 0.3 : 0.66) : P[k]; o.flower = 0; return o; });
 const DARK_PAL = SEASON_PAL.map(P => { const o = {}; for (const k in P) o[k] = typeof P[k] === 'string' ? dimCol(P[k], k === 'w' || k === 'w2' ? 0.45 : 0.72) : P[k]; o.flower = 0; return o; });
 function chunk(cx, cy) {
   const key = cx + ',' + cy;
@@ -2601,7 +2979,7 @@ function chunk(cx, cy) {
   if (cv) { CHUNKS.delete(key); CHUNKS.set(key, cv); return cv; }
   cv = document.createElement('canvas'); cv.width = cv.height = CHP;
   const c = cv.getContext('2d'); c.translate(-cx * CHP, -cy * CHP);
-  const P = (G && G.set.ch === 2 ? DARK_PAL : SEASON_PAL)[G ? sIdx() : 0];
+  const P = (G && G.set.ch === 2 ? DARK_PAL : G && G.set.ch === 3 ? VOLC_PAL : SEASON_PAL)[G ? sIdx() : 0];
   const x0 = cx * CH - 1, y0 = cy * CH - 1, x1 = cx * CH + CH, y1 = cy * CH + CH;
   const tt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 2 : TERR[y * MW + x];
   c.fillStyle = P.g; c.fillRect(cx * CHP, cy * CHP, CHP, CHP);
@@ -2657,9 +3035,22 @@ function chunk(cx, cy) {
     if (h < 0.3) { const px = (x + hash2(x, y, 23)) * T, py = (y + hash2(x, y, 24)) * T; c.strokeStyle = P.ice ? 'rgba(150,160,170,.5)' : 'rgba(30,60,20,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px - 3, py); c.lineTo(px - 4, py - 5); c.moveTo(px, py); c.lineTo(px, py - 6); c.moveTo(px + 3, py); c.lineTo(px + 4, py - 5); c.stroke(); }
     else if (P.flower && h > 0.93) { const px = (x + hash2(x, y, 25)) * T, py = (y + hash2(x, y, 26)) * T; circ(c, px, py, 2, ['#ffe86a', '#ff8ab0', '#ffffff', '#b8a0ff'][(h * 400 | 0) % 4]); }
   }
-  if (G && G.set.ch === 2) warScars(c, x0, y0, x1, y1, tt, P);
+  if (G && G.set.ch >= 2) warScars(c, x0, y0, x1, y1, tt, P);
+  if (G && G.set.ch === 3) volcano(c, x0, y0, x1, y1, tt);
   CHUNKS.set(key, cv); if (CHUNKS.size > 100) CHUNKS.delete(CHUNKS.keys().next().value);
   return cv;
+}
+// chapter 3: basalt and glowing lava around the Dragon's volcano, and scorched trails where it has flown
+function volcano(c, x0, y0, x1, y1, tt) {
+  const L = G.lairAt; if (!L) return;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const d = Math.hypot(x + 0.5 - L.x, y + 0.5 - L.y) + (hash2(x, y, 51) - 0.5) * 2;
+    if (d > 11) continue;
+    const px = (x + 0.5) * T, py = (y + 0.5) * T, h = hash2(x, y, 52);
+    c.globalAlpha = clamp((11 - d) / 4, 0, 1) * 0.85; circ(c, px, py, 22, d < 7 ? '#2e2420' : '#4a3a2e'); c.globalAlpha = 1;
+    if (d < 9.5 && h < 0.22 && tt(x, y) !== 2) { c.strokeStyle = '#ff6a18'; c.lineWidth = 2; c.beginPath(); c.moveTo(px - 10, py - 3); c.lineTo(px - 2, py + 2); c.lineTo(px + 4, py - 1); c.lineTo(px + 11, py + 4); c.stroke(); c.strokeStyle = 'rgba(255,200,80,.6)'; c.lineWidth = 0.8; c.stroke(); }
+    else if (h > 0.93) { line(c, px - 5, py, px + 5, py - 2, '#e8e0cc', 1.6); circ(c, px - 6, py, 1.6, '#e8e0cc'); }
+  }
 }
 // old battlefields: scorched earth, bones, broken blades and the rubble of fallen towers
 function warScars(c, x0, y0, x1, y1, tt, P) {
@@ -2683,7 +3074,7 @@ function sprite(key, w, h, fn) {
 }
 const TREE_COLS = [['#3e7a2c', '#5a9a3a', '#2c5a20'], ['#3a7428', '#4e8a30', '#28501a'], ['#c8782a', '#e0a038', '#9a4a1e'], ['#6a5a48', '#8a7a68', '#4a3e32']];
 function treeSprite(v, si, light) {
-  const pine = v < 0.42, dark = !light && G && G.set.ch === 2, k = (dark ? 'd' : '') + (pine ? 'p' : 'o') + si + ((v * 3) | 0);
+  const pine = v < 0.42, dark = !light && G && G.set.ch >= 2, k = (dark ? 'd' : '') + (pine ? 'p' : 'o') + si + ((v * 3) | 0);
   return sprite('t' + k, 44, 56, (c) => {
     if (dark) { c.drawImage(treeSprite(v, si, 1), 0, 0, 44, 56); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(52,46,40,.42)'; c.fillRect(0, 0, 44, 56); c.globalCompositeOperation = 'source-over'; return; }
     ell(c, 24, 50, 14, 5, 'rgba(0,0,0,.25)');
@@ -2739,8 +3130,10 @@ function drawFish(c, r, tm) {
 function drawUnit(c, u, col, tm) {
   const st = US(u), rc = u.race, C = CLANS[rc], r = u.r, step = Math.sin(u.anim * 0.35) * 2;
   const face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1;
+  if (rc === 'drake') { drawBeast(c, u, col, tm); return; }
   ell(c, 0, r * 0.75, r * 0.95, r * 0.4, 'rgba(0,0,0,.3)');
   if (rc === 'wild') { drawAnimal(c, u, tm); return; }
+  if (u.type === 'slayer') { glow(c, 0, -r * 0.3, r * 2, '#ffd27a', 0.25); poly(c, [-r * 0.55, -r * 0.4, r * 0.55, -r * 0.4, r * 0.85, r * 0.8, -r * 0.85, r * 0.8], '#2a5a3a'); }
   if (u.type === 'catapult') { drawCatapult(c, u, col, tm); return; }
   if (u.type === 'ram') { drawRam(c, u, col, tm); return; }
   if (u.type === 'stower') { drawSiegeTower(c, u, col, tm); return; }
@@ -2906,8 +3299,9 @@ function tower(c, x, y, r, h, S, col, tm, flag) {
 }
 function drawBuilding(c, race, type, s, col, tm, b) {
   const S = STYLE[race] || STYLE.human, h = s / 2, st = CLANS[race].b[type];
+  if (race === 'drake') { drawBrood(c, type, s, tm, b); return; }
   if (st.wall) { drawWall(c, s, S, b, CLANS[race].style); return; }
-  if (race === 'free') { drawSite(c, type, s, col, tm, b); return; }
+  if (race === 'free') { if (type === 'hermit') { drawHermit(c, s, col, tm, b); if (b && b.cap > 0 && b.owner === G.neutral) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-h + 4, h + 2, s - 8, 5); c.fillStyle = TEAM[b.capO] || '#fff'; c.fillRect(-h + 5, h + 3, (s - 10) * clamp(b.cap / 12, 0, 1), 3); } return; } drawSite(c, type, s, col, tm, b); return; }
   const style = CLANS[race].style;
   if (race === 'human') {
     switch (type) {
@@ -2945,6 +3339,8 @@ function drawBuilding(c, race, type, s, col, tm, b) {
       case 'stable': hut(c, -h + 4, -h + 8, s - 8, s - 14, S, 'gable', '#b89a70', '#6a4a2a'); for (let i = 0; i < 3; i++) { const x = -h + 14 + i * (s - 26) / 2; rrf(c, x - 5, h - 18, 10, 12, 2, '#2a1a10'); ell(c, x, h - 14, 3, 4, '#7a5232'); } ell(c, h - 10, -h + 10, 7, 5, '#d8b860'); break;
       case 'workshop': hut(c, -h + 4, -h + 6, s - 18, s - 14, S, 'gable', '#b8a080', '#5a4a3a'); line(c, h - 20, h - 6, h - 6, -h + 8, '#7a5a34', 3.5); line(c, h - 22, h - 6, h - 4, h - 6, '#5a3a20', 3); for (let i = 0; i < 3; i++) rrf(c, -h + 6 + i * 8, h - 8, 7, 5, 2, '#8a5a2a'); break;
       case 'tower': tower(c, 0, h - 4, h - 6, s - 8, S, col, tm, true); break;
+      case 'ballista': drawBallista(c, s, S, col, tm, b); break;
+      case 'well': drawWell(c, s, tm); break;
       case 'gatehouse': {
         rrf(c, -h + 2, -h + 10, s - 4, s - 12, 3, S.stone); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(4, -h + 10, h - 6, s - 12);
         rrf(c, -10, -2, 20, h + 2, 9, '#2a1c10'); c.strokeStyle = '#6a6a70'; c.lineWidth = 1.2; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 6, -2); c.lineTo(i * 6, h); c.stroke(); }
@@ -3017,6 +3413,95 @@ function drawWall(c, s, S, b, style) {
   c.fillStyle = shade(S.stone, 0.15); c.fillRect(-h + 5, -h + 5, s - 10, 5);
   c.fillStyle = shade(S.stone, -0.25); for (let i = 0; i < 3; i++) c.fillRect(-h + 7 + i * 7, -h + 3, 4, 4);
 }
+
+/* ============================== DRAGON & BROOD ART ============================== */
+function drawBeast(c, u, col, tm) {
+  const r = u.r, face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1, step = Math.sin((u.anim || 0) * 0.35);
+  if (u.type === 'dragon') { drawDragon(c, u, tm); return; }
+  ell(c, 0, r * 0.7, r * 1.05, r * 0.38, 'rgba(0,0,0,.3)');
+  c.save(); c.scale(face, 1);
+  const body = u.type === 'wyrm' ? '#5a4a3a' : u.type === 'spitter' ? '#4a7a3a' : '#7a8a3a', belly = u.type === 'wyrm' ? '#8a7a5a' : '#b8c870';
+  // tail, legs, body, head
+  c.strokeStyle = body; c.lineWidth = r * 0.35; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.5, r * 0.1); c.quadraticCurveTo(-r * 1.2, r * 0.1 + step * 2, -r * 1.6, -r * 0.3 + step * 3); c.stroke(); c.lineCap = 'butt';
+  for (const [x, ph] of [[-r * 0.35, 0], [r * 0.35, Math.PI]]) line(c, x, r * 0.2, x + Math.sin((u.anim || 0) * 0.35 + ph) * 3, r * 0.65, shade(body, -0.25), 2.4);
+  ell(c, 0, 0, r * 0.85, r * 0.45, body); ell(c, 0, r * 0.15, r * 0.6, r * 0.22, belly);
+  if (u.type === 'wyrm') for (let i = -2; i <= 2; i++) poly(c, [i * r * 0.28 - 3, -r * 0.35, i * r * 0.28, -r * 0.75, i * r * 0.28 + 3, -r * 0.35], '#3a2e24');
+  else for (let i = -1; i <= 1; i++) poly(c, [i * r * 0.3 - 2, -r * 0.3, i * r * 0.3, -r * 0.55, i * r * 0.3 + 2, -r * 0.3], shade(body, -0.3));
+  ell(c, r * 0.85, -r * 0.2, r * 0.45, r * 0.3, body); circ(c, r * 1.0, -r * 0.3, 1.5, u.type === 'spitter' ? '#d0ff40' : '#ffcc30');
+  if (u.type === 'spitter') { ell(c, r * 0.4, -r * 0.1, r * 0.3, r * 0.25, '#9ad050'); if (u.cd > US(u).cd * 0.7) glow(c, r * 1.25, -r * 0.2, 6, '#c8ff40', 0.8); }
+  if (u.type === 'biter' && u.cd > 0) line(c, r * 1.2, -r * 0.1, r * 1.35, r * 0.05, '#fff', 1.2);
+  c.restore();
+}
+function drawDragon(c, u, tm) {
+  const r = u.r, alt = u.alt || 0, face = Math.cos(u.ang || 0) < 0 ? -1 : 1, flap = alt > 8 ? Math.sin(tm * 6) : Math.sin(tm * 1.2) * 0.15 - 0.7;
+  const ph = G && G.dr ? G.dr.phase : 0, hide = ph >= 2 ? '#6a1a10' : ph === 1 ? '#7a2a14' : '#4a2a1e', wing = ph >= 2 ? '#8a2a16' : '#6a3420';
+  // shadow on the ground
+  ell(c, 0, r * 0.5, r * (alt > 8 ? 1.9 : 1.4) * (1 - alt / 300), r * 0.5, 'rgba(0,0,0,' + (alt > 8 ? 0.22 : 0.35) + ')');
+  c.save(); c.translate(0, -alt); c.scale(face, 1);
+  if (G && (G.tribute || ph)) glow(c, 0, -r * 0.2, r * 2.4, '#ff4a10', 0.18 + 0.06 * Math.sin(tm * 3));
+  // far wing
+  c.save(); c.translate(-r * 0.1, -r * 0.35); c.rotate(-0.3 - flap * 0.5);
+  poly(c, [0, 0, -r * 0.6, -r * 1.7, -r * 1.3, -r * 1.3, -r * 2.0, -r * 0.6, -r * 0.4, r * 0.1], shade(wing, -0.25)); c.restore();
+  // tail
+  c.strokeStyle = hide; c.lineWidth = r * 0.32; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.6, 0); c.quadraticCurveTo(-r * 1.5, r * 0.3 + Math.sin(tm * 2) * 4, -r * 2.2, -r * 0.2 + Math.sin(tm * 2 + 1) * 6); c.stroke(); c.lineCap = 'butt';
+  poly(c, [-r * 2.2, -r * 0.45, -r * 2.55, -r * 0.1, -r * 2.15, r * 0.05], '#2a120a');
+  // legs when landed
+  if (alt < 8) for (const x of [-r * 0.45, r * 0.4]) { line(c, x, r * 0.1, x - 2, r * 0.6, shade(hide, -0.3), 5); line(c, x - 4, r * 0.6, x + 4, r * 0.62, '#1a0a06', 2); }
+  // body and belly plates
+  ell(c, 0, 0, r * 0.95, r * 0.55, hide); ell(c, r * 0.1, r * 0.2, r * 0.7, r * 0.25, '#b8803a');
+  for (let i = -3; i <= 3; i++) poly(c, [i * r * 0.22 - 3, -r * 0.45, i * r * 0.22, -r * 0.8, i * r * 0.22 + 3, -r * 0.45], '#2a120a');
+  // neck and horned head
+  c.strokeStyle = hide; c.lineWidth = r * 0.34; c.lineCap = 'round'; c.beginPath(); c.moveTo(r * 0.55, -r * 0.2); c.quadraticCurveTo(r * 1.0, -r * 0.9, r * 1.35, -r * 0.75); c.stroke(); c.lineCap = 'butt';
+  ell(c, r * 1.5, -r * 0.72, r * 0.42, r * 0.26, hide, 0.15); poly(c, [r * 1.3, -r * 0.9, r * 1.05, -r * 1.35, r * 1.42, -r * 0.95], '#e8dcc0'); poly(c, [r * 1.5, -r * 0.92, r * 1.4, -r * 1.3, r * 1.62, -r * 0.94], '#e8dcc0');
+  circ(c, r * 1.6, -r * 0.78, 2.2, '#ffd040'); glow(c, r * 1.6, -r * 0.78, 7, '#ffb020', 0.7);
+  if (u.cd > US(u).cd * 0.75) { glow(c, r * 1.95, -r * 0.65, r * 0.9, '#ff7a20', 0.85); circ(c, r * 1.9, -r * 0.65, 4, '#ffe08a'); }
+  // near wing
+  c.save(); c.translate(r * 0.1, -r * 0.35); c.rotate(-0.15 - flap * 0.6);
+  poly(c, [0, 0, -r * 0.4, -r * 1.9, -r * 1.1, -r * 1.5, -r * 1.9, -r * 0.8, -r * 0.3, r * 0.15], wing, '#2a120a', 1.2);
+  line(c, 0, 0, -r * 0.4, -r * 1.9, '#2a120a', 1.5); line(c, 0, 0, -r * 1.1, -r * 1.5, '#2a120a', 1); line(c, 0, 0, -r * 1.9, -r * 0.8, '#2a120a', 1); c.restore();
+  c.restore();
+}
+function drawBrood(c, type, s, tm, b) {
+  const h = s / 2;
+  if (type === 'lair') {
+    ell(c, 0, h * 0.2, h + 6, h * 0.8, '#2a1e1a'); ell(c, 0, 0, h - 2, h * 0.7, '#3a2a24'); ell(c, 0, -h * 0.1, h * 0.75, h * 0.48, '#4a362c');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = Math.cos(a) * h * 0.85, y = Math.sin(a) * h * 0.6; poly(c, [x - 7, y + 6, x - 2, y - 16 - (i % 3) * 5, x + 6, y + 6], i % 2 ? '#2a1e18' : '#36281e'); }
+    ell(c, 0, -h * 0.15, h * 0.45, h * 0.26, '#1a0a06'); glow(c, 0, -h * 0.18, h * 0.6, '#ff5a10', 0.55 + 0.15 * Math.sin(tm * 2)); ell(c, 0, -h * 0.15, h * 0.32, h * 0.16, '#ff7a20');
+    for (let i = 0; i < 5; i++) { const x = -h * 0.6 + i * h * 0.3, y = h * 0.45 + (i % 2) * 6; line(c, x - 5, y, x + 5, y - 2, '#e8e0cc', 2); circ(c, x + 6, y - 3, 2.5, '#e8e0cc'); }
+    return;
+  }
+  // a lizard nest: a mound of earth with glowing eggs
+  ell(c, 0, 6, h - 2, h * 0.6, '#5a4a30'); ell(c, 0, 2, h - 6, h * 0.45, '#6a5a3a');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, x = Math.cos(a) * (h - 14), y = Math.sin(a) * (h - 18) + 2; ell(c, x, y, 5, 6.5, '#c8d8a0'); glow(c, x, y, 9, '#c8ff6a', 0.25 + 0.2 * Math.sin(tm * 3 + i)); }
+  ell(c, 0, 0, 6, 7.5, '#d8e8b0');
+  if (b && b.hp < maxHP(b) * 0.5) for (let i = 0; i < 3; i++) line(c, -8 + i * 8, -2, -4 + i * 8, 4, '#3a2a1a', 1.2);
+}
+function drawHermit(c, s, col, tm, b) {
+  const h = s / 2, S = {wall: '#b8a888', roof: '#5a6a3a'};
+  hut(c, -h + 6, -h + 8, s - 16, s - 14, S, 'gable', '#a8987a', '#4a5a34');
+  line(c, h - 6, h - 2, h - 10, -h - 10, '#7a5a34', 2); poly(c, [h - 10, -h - 10, h - 12, -h - 18, h - 8, -h - 11], '#ccc');
+  circ(c, -h + 10, h - 6, 4, '#3a2a1a'); glow(c, -h + 10, h - 8, 7, '#ff9a30', 0.4 + 0.15 * Math.sin(tm * 6));
+  // a dragon skull by the door
+  ell(c, 4, h - 6, 7, 4, '#e8e0cc'); circ(c, 7, h - 7, 1.4, '#3a2a1a'); poly(c, [-1, h - 9, -5, h - 15, 1, h - 10], '#e8e0cc');
+}
+function drawBallista(c, s, S, col, tm, b) {
+  const h = s / 2;
+  tower(c, 0, h - 4, h - 7, s - 18, S, col, tm, false);
+  const a = b ? b.aim : 0, top = -h + 10;
+  c.save(); c.translate(0, top); c.rotate(a);
+  rrf(c, -4, -3, 22, 6, 2, '#6a4a2a'); c.strokeStyle = '#4a3020'; c.lineWidth = 2.5; c.beginPath(); c.arc(12, 0, 11, -1.3, 1.3); c.stroke();
+  line(c, 12 + Math.cos(-1.3) * 11, Math.sin(-1.3) * 11, 4, 0, '#ddd', 0.8); line(c, 12 + Math.cos(1.3) * 11, Math.sin(1.3) * 11, 4, 0, '#ddd', 0.8);
+  line(c, 4, 0, 24, 0, '#c8ccd2', 2);
+  c.restore();
+  banner(c, -h + 10, -h + 18, col, tm);
+}
+function drawWell(c, s, tm) {
+  const h = s / 2;
+  ell(c, 0, 6, h - 8, h * 0.45, '#8a847a'); ell(c, 0, 4, h - 12, h * 0.32, '#2a4a6a'); ell(c, -2, 2, h - 18, h * 0.16, 'rgba(160,200,230,.5)');
+  for (const x of [-h + 10, h - 10]) line(c, x, 6, x, -h + 6, '#6a4a2a', 3);
+  poly(c, [-h + 6, -h + 8, 0, -h - 4, h - 6, -h + 8], '#8a4a2a'); line(c, -h + 10, -h + 12, h - 10, -h + 12, '#5a3a20', 2);
+  rrf(c, -4, -h + 14, 8, 8, 2, '#7a5a34');
+}
 /* ============================== RENDER ============================== */
 let CW = 0, CHh = 0, DPR = 1, TEAM = [];
 const inView = (x, y, m) => { m = m || 60; const hw = CW / 2 / cam.z, hh = CHh / 2 / cam.z; return x > cam.x - hw - m && x < cam.x + hw + m && y > cam.y - hh - m && y < cam.y + hh + m; };
@@ -3037,7 +3522,7 @@ function render() {
   const cx0 = Math.max(0, Math.floor(vx0 / CHP)), cy0 = Math.max(0, Math.floor(vy0 / CHP)), cx1 = Math.min(Math.ceil(MW / CH) - 1, Math.floor(vx1 / CHP)), cy1 = Math.min(Math.ceil(MH / CH) - 1, Math.floor(vy1 / CHP));
   for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) c.drawImage(chunk(x, y), x * CHP, y * CHP);
   for (const d of G.decals) { if (!inView(d.x, d.y, d.r)) continue; const a = Math.max(0, 1 - (G.time - d.t) / 90); if (a <= 0) continue; c.globalAlpha = a * 0.45; ell(c, d.x, d.y, d.r, d.r * 0.7, '#2a1a0c'); c.globalAlpha = 1; }
-  const selSet = new Set(G.sel);
+  const selSet = new Set(G.sel), sky = [];
   // flat things first: fish, carcasses
   const list = [];
   for (const e of G.ents) {
@@ -3048,7 +3533,7 @@ function render() {
       else if (e.kind === 'meat') { drawRes(c, e, tm); if (selSet.has(e.id)) selRing(c, e.x, e.y, 12, '#ffd27a'); }
       else list.push(e);
     } else if (e.k === 'b') { if (inView(e.x, e.y, e.sz * T) && (isVisible(e) || e.seen)) list.push(e); }
-    else if (inView(e.x, e.y) && (e.owner === 0 || isVisible(e))) list.push(e);
+    else if (inView(e.x, e.y, e.alt ? 120 : 60) && (e.owner === 0 || isVisible(e))) (airborne(e) ? sky : list).push(e);
   }
   const by = e => e.k === 'b' ? (e.ty + e.sz) * T - 4 : e.k === 'r' ? e.y + 10 : e.y + e.r * 0.6;
   list.sort((a, b) => by(a) - by(b));
@@ -3061,6 +3546,8 @@ function render() {
     drawUnit(c, e, TEAM[e.owner], tm);
     c.restore();
   }
+  // beasts in the air fly over everything
+  for (const e of sky) { c.save(); c.translate(e.x, e.y); drawUnit(c, e, TEAM[e.owner], tm); c.restore(); if (selSet.has(e.id)) selRing(c, e.x, e.y + e.r * 0.5, e.r + 6, '#ff6a5a'); }
   // projectiles
   for (const p of G.proj) {
     if (!inView(p.x, p.y)) continue;
@@ -3069,6 +3556,8 @@ function render() {
     else if (p.kind === 'spear') line(c, p.x, p.y, p.x - Math.cos(a) * 14, p.y - Math.sin(a) * 14, '#8a6a3a', 1.8);
     else if (p.kind === 'axe') { c.save(); c.translate(p.x, p.y); c.rotate(p.rot); line(c, -4, 0, 4, 0, '#6a4a2a', 2); poly(c, [4, 0, 7, -3, 7, 3], '#ccc'); c.restore(); }
     else if (p.kind === 'orb') { glow(c, p.x, p.y, 10, '#c8a0ff', 0.9); circ(c, p.x, p.y, 3, '#fff'); }
+    else if (p.kind === 'fire') { glow(c, p.x, p.y, 20, '#ff6a10', 0.9); circ(c, p.x, p.y, 7, '#ffb040'); circ(c, p.x, p.y, 3.5, '#fff0b0'); if (Math.random() < 0.6) G.parts.push({x: p.x, y: p.y, vx: rnd(-15, 15), vy: rnd(-25, 5), life: 0.4, max: 0.4, s: rnd(3, 6), c: '#ff7a20', add: 1}); }
+    else if (p.kind === 'acid') { glow(c, p.x, p.y, 8, '#b8ff30', 0.7); circ(c, p.x, p.y, 2.6, '#d8ff70'); }
     else if (p.kind === 'rock') { const f = clamp(1 - dist(p.x, p.y, p.tx, p.ty) / (dist(p.sx, p.sy, p.tx, p.ty) || 1), 0, 1), h = Math.sin(f * Math.PI) * 40; ell(c, p.x, p.y, 4, 2, 'rgba(0,0,0,.3)'); circ(c, p.x, p.y - h, 4.5, '#7a7268'); circ(c, p.x - 1.2, p.y - h - 1.2, 1.8, '#a8a098'); }
   }
   // particles
@@ -3088,7 +3577,7 @@ function render() {
   for (const e of G.ents) {
     if (e.dead || e.k === 'r' || !inView(e.x, e.y, 80)) continue;
     const mh = maxHP(e), f = e.hp / mh, sel = selSet.has(e.id), recent = G.time - (e.hitT || -99) < 3;
-    if (e.k === 'u') { if (!(sel || recent || f < 1) || (e.owner !== 0 && !isVisible(e))) continue; bar(e.x, e.y - e.r * 1.9 - 4, Math.max(16, e.r * 2.2), f); }
+    if (e.k === 'u') { if (!(sel || recent || f < 1) || (e.owner !== 0 && !isVisible(e))) continue; bar(e.x, e.y - e.r * 1.9 - 4 - (e.alt || 0), Math.max(16, e.r * 2.2), f, e.type === 'dragon' ? '#ff6a3a' : null); }
     else {
       if (e.owner !== 0 && !isVisible(e)) continue;
       const s = e.sz * T;
@@ -3107,11 +3596,17 @@ function render() {
   // screen space: smoke haze, falling snow, drag box
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (G.smoke > 6) { const a = Math.min(0.38, G.smoke / 260); const g = c.createLinearGradient(0, 0, 0, CHh); g.addColorStop(0, 'rgba(70,60,48,' + a + ')'); g.addColorStop(1, 'rgba(90,80,60,' + a * 0.6 + ')'); c.fillStyle = g; c.fillRect(0, 0, CW, CHh); }
-  const war = G.set.ch === 2;
+  const war = G.set.ch === 2, dragon = G.set.ch === 3;
+  if (dragon) { const g = c.createRadialGradient(CW / 2, CHh / 2, Math.min(CW, CHh) * 0.35, CW / 2, CHh / 2, Math.max(CW, CHh) * 0.75); g.addColorStop(0, 'rgba(60,20,0,0)'); g.addColorStop(1, 'rgba(50,14,4,0.3)'); c.fillStyle = g; c.fillRect(0, 0, CW, CHh); }
   if (war) { const g = c.createRadialGradient(CW / 2, CHh / 2, Math.min(CW, CHh) * 0.3, CW / 2, CHh / 2, Math.max(CW, CHh) * 0.75); g.addColorStop(0, 'rgba(40,20,20,0.05)'); g.addColorStop(1, 'rgba(30,10,8,0.42)'); c.fillStyle = g; c.fillRect(0, 0, CW, CHh); }
   if (isWinter() || (sIdx() === 2 && G.seasonT > SEASON_LEN * 0.85)) {
     c.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of FLAKES) { const x = ((f[0] * CW + Math.sin(tm + f[3]) * 14 + tm * 10 * f[2]) % CW + CW) % CW, y = (f[1] * CHh + tm * 28 * f[2]) % CHh; c.beginPath(); c.arc(x, y, f[2], 0, TAU); c.fill(); }
+  } else if (dragon) {
+    // embers on the wind
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) { const f = FLAKES[i], x = ((f[0] * CW + Math.sin(tm * 0.9 + f[3]) * 24 + tm * 12 * f[2]) % CW + CW) % CW, y = ((f[1] * CHh - tm * 16 * f[2]) % CHh + CHh) % CHh; c.fillStyle = i % 3 ? 'rgba(255,140,40,.5)' : 'rgba(255,210,90,.6)'; c.fillRect(x, y, f[2] * 1.2, f[2] * 1.2); }
+    c.globalCompositeOperation = 'source-over';
   } else if (war) {
     // drifting ash
     c.fillStyle = 'rgba(150,140,130,.55)';
@@ -3157,7 +3652,7 @@ const MMCOL = [[[93, 143, 60], [138, 168, 72], [119, 113, 106], [45, 102, 144], 
 function minimapBase() {
   if (!MMB) { MMB = document.createElement('canvas'); }
   MMB.width = MW; MMB.height = MH;
-  const c = MMB.getContext('2d'), img = c.createImageData(MW, MH), cols = MMCOL[sIdx() === 3 ? 3 : 0], dk = G && G.set.ch === 2 ? 0.72 : 1;
+  const c = MMB.getContext('2d'), img = c.createImageData(MW, MH), cols = MMCOL[sIdx() === 3 ? 3 : 0], dk = G && G.set.ch === 2 ? 0.72 : G && G.set.ch === 3 ? 0.78 : 1;
   for (let i = 0; i < MW * MH; i++) {
     let k = cols[TERR[i]];
     if (TREEAT[i]) k = sIdx() === 2 ? [150, 100, 40] : sIdx() === 3 ? [80, 100, 80] : [40, 84, 34];
@@ -3179,6 +3674,7 @@ function renderMinimap() {
     if (e.owner !== 0 && !(e.k === 'b' ? (e.seen || isVisible(e)) : isVisible(e))) continue;
     c.fillStyle = TEAM[e.owner];
     if (e.k === 'b') { const w = Math.max(2.5 * DPR, e.sz * T * k); c.fillRect(e.x * k - w / 2, e.y * k - w / 2, w, w); if (e.type === 'hq') { c.strokeStyle = '#fff'; c.lineWidth = DPR; c.strokeRect(e.x * k - w / 2, e.y * k - w / 2, w, w); } }
+    else if (e.type === 'dragon') { c.fillStyle = '#ff7a20'; c.beginPath(); c.arc(e.x * k, e.y * k, 3.5 * DPR, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = DPR; c.stroke(); }
     else c.fillRect(e.x * k - DPR, e.y * k - DPR, 2 * DPR, 2 * DPR);
   }
   for (const p of G.pings) { const f = (G.time - p.t) % 1; c.strokeStyle = 'rgba(255,80,50,' + (1 - f) + ')'; c.lineWidth = 1.5 * DPR; c.beginPath(); c.arc(p.x * k, p.y * k, (3 + f * 8) * DPR, 0, TAU); c.stroke(); }
@@ -3230,7 +3726,7 @@ function headHTML(imgSrc, name, sub, extra) {
 }
 function hpBar(f) { return '<div class="hpbar"><i style="width:' + Math.round(clamp(f, 0, 1) * 100) + '%"></i></div>'; }
 function meter(label, v, col, txt) { v = clamp(v, 0, 100); return '<div class="meter"><span>' + label + '</span><div class="mb"><i style="width:' + Math.round(v) + '%;background:' + (col || barCol(v)) + '"></i></div><b>' + (txt != null ? txt : Math.round(v)) + '</b></div>'; }
-const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop'};
+const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop', xbowman: 'barracks', slayer: 'hq'};
 const nextVoteIn = () => { const left = (4 - sIdx()) % 4 || 4; return (left - 1) * SEASON_LEN + (SEASON_LEN - G.seasonT); };
 const rivalSettled = () => G.players.some(q => q.ai && (!q.alive || atPeace(0, q.id)));
 function fishStatus(r) {
@@ -3276,7 +3772,7 @@ function renderPanel() {
   } else if (G.page === 'train') {
     head = headHTML(null, 'Train', 'Queued at your least busy building');
     for (const k of Object.keys(TRAIN_AT)) {
-      if (!chOk(HUMAN_U[k])) continue;
+      if (!chOk(HUMAN_U[k]) || (HUMAN_U[k].quest && !G.slayerOK)) continue;
       const st = HUMAN_U[k], bt = TRAIN_AT[k], has = hasBuilt(0, bt), kingNo = k === 'king' && !!kingOf(0);
       grid += btn('t:' + k, st.name, {img: icon('human', 'u', k), cost: kingNo ? 'Reigning' : has ? costStr(st.cost) : 'Needs ' + HUMAN_B[bt].name, dis: !has || kingNo || !afford(p, st.cost)});
     }
@@ -3301,7 +3797,7 @@ function renderPanel() {
       '<div class="ecoL">Food lasts ' + (cons > 0 ? fmtTime(p.res.food / cons) : '∞') + ' (armies eat more in wartime) · Taxes ' + ((p.tax || 0) * 60).toFixed(0) + '🪙/min' + (p.vgold ? ' · Villages ' + (p.vgold * 60).toFixed(0) + '🪙/min' : '') + ' · Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()] + '</div>');
     grid = btn('back', 'Back', {g: '↩'});
   } else if (G.page === 'spy') {
-    head = headHTML(null, '🗡 Spies & Schemes', 'Gold buys secrets and treachery. Envoys only invite war.');
+    head = headHTML(null, '🗡 Spies & Schemes', chap() === 3 ? 'Gold buys secrets and treachery. Turn the clans on the Orcs, or learn their plans.' : 'Gold buys secrets and treachery. Envoys only invite war.');
     for (const q of G.players) {
       if (!q.ai) continue;
       const C = CLANS[q.race], al = G.players.filter(o => o.ai && o.alive && o.id !== q.id && atPeace(q.id, o.id)).map(o => CLANS[o.race].short);
@@ -3310,8 +3806,8 @@ function renderPanel() {
     grid += btn('back', 'Back', {g: '↩'});
   } else if (G.page === 'spyq') {
     const q = G.players[G.spyQ], C = CLANS[q.race];
-    head = headHTML(icon(q.race, 'u', 'hero'), C.short + (q.id === G.boss ? ' · the Dark King' : ''), G.intel[q.id] > G.time ? intelText(q) : 'Champion: ' + C.units.hero.name + ', the ' + C.units.hero.title + '. Buy intel to see their plans.');
-    for (const k of Object.keys(SCHEMES)) { const S0 = SCHEMES[k]; grid += btn('sch:' + k, S0.n, {g: S0.g, cost: (k === 'envoy' ? 'Free' : costStr(S0.cost)) + (S0.catch ? ' · ' + Math.round(S0.catch * 100) + '% risk' : ''), dis: !q.alive || !afford(p, S0.cost), cls: k === 'envoy' ? 'red' : ''}); }
+    head = headHTML(icon(q.race, 'u', 'hero'), C.short + (q.id === G.boss ? ' · the Dark King' : '') + (atPeace(0, q.id) ? ' · your ally' : ''), G.intel[q.id] > G.time ? intelText(q) : 'Champion: ' + C.units.hero.name + ', the ' + C.units.hero.title + '. Buy intel to see their plans.');
+    for (const k of Object.keys(SCHEMES)) { if (k === 'envoy' && chap() === 3) continue; const S0 = SCHEMES[k]; grid += btn('sch:' + k, S0.n, {g: S0.g, cost: (k === 'envoy' ? 'Free' : costStr(S0.cost)) + (S0.catch ? ' · ' + Math.round(S0.catch * 100) + '% risk' : ''), dis: !q.alive || !afford(p, S0.cost), cls: k === 'envoy' ? 'red' : ''}); }
     grid += btn('spy', 'Back', {g: '↩'});
   } else if (G.page === 'news') {
     const L = G.news.slice(-7).reverse();
@@ -3324,16 +3820,35 @@ function renderPanel() {
       '<div class="ecoL">Food lasts ' + (cons > 0 ? fmtTime(p.res.food / cons) : '∞') + ' · Power used ' + p.pw.dem + ' of ' + Math.round(p.pw.sup) + ' · Taxes ' + ((p.tax || 0) * 60).toFixed(0) + '🪙/min (happier people pay more) · Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()] + '</div>');
     grid = btn('back', 'Back', {g: '↩'});
   } else if (G.page === 'envoy') {
-    head = headHTML(null, '🕊 Envoys', 'Pay tribute in gold for a peace treaty. Your army\'s strength changes the price.');
+    head = chap() === 3 ? headHTML(null, '🕊 Envoys · allies ' + Math.min(2, G.pact || 0) + '/2', 'Each clan asks gold and a favour. Two allies break the Dragonfear.', G.players.filter(q => q.ai && q.alive && G.found[q.id] && QUESTS[q.race] && q.id !== G.orcId && !atPeace(0, q.id)).map(q => { const Q = QUESTS[q.race]; return '<div class="ecoL"><b>' + CLANS[q.race].short + '</b>: ' + Q.d + ' (' + Math.min(Q.n, G.q3[Q.task] || 0) + '/' + Q.n + ') and ' + costStr(Q.cost) + '</div>'; }).join('') || '<div class="ecoL">Find the clans first. The Orcs will never treat with you.</div>')
+      : headHTML(null, '🕊 Envoys', 'Pay tribute in gold for a peace treaty. Your army\'s strength changes the price.');
     for (const q of G.players) {
       if (!q.ai) continue;
       const C = CLANS[q.race];
       if (!q.alive) { grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: 'Defeated', dis: 1}); continue; }
       if (atPeace(0, q.id)) { grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: 'At peace', cls: 'grn'}); continue; }
       const t = peaceTerms(q);
+      if (chap() === 3) { grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: !G.found[q.id] ? 'Not found' : q.id === G.orcId ? 'Never' : t.why ? 'Favour ' + Math.min(QUESTS[q.race].n, G.q3[QUESTS[q.race].task] || 0) + '/' + QUESTS[q.race].n : costStr(t.cost), dis: !!t.why || !afford(p, t.cost), cls: q.id === G.orcId ? 'red' : !t.why ? 'grn' : ''}); continue; }
       grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: !G.found[q.id] ? 'Not found' : t.why ? 'Refuses' : t.price + '🪙', dis: !!t.why || p.res.gold < t.price});
     }
     grid += btn('back', 'Back', {g: '↩'});
+  } else if (G.page === 'dragon') {
+    const d = dragonOf(), D = G.dr || {}, mh = d ? maxHP(d) : 1, nests = G.ents.filter(e => e.k === 'b' && !e.dead && e.type === 'nest').length, wait = G.time < (G.banT || 0);
+    head = headHTML(icon('drake', 'u', 'dragon'), '🐉 Ignarok the Ash Dragon', d ? dragonText() : 'Slain!', (d ? hpBar(d.hp / mh) : '') +
+      '<div class="ecoL">Phase ' + ((D.phase || 0) + 1) + '/3 · ' + (G.tribute ? '<b style="color:#ff9a6a">Orc tribute: it heals in its lair</b>' : 'No Orc tribute') + ' · Allies ' + Math.min(2, G.pact || 0) + '/2 ' + ((G.pact || 0) >= 2 ? '(Dragonfear broken)' : '<b style="color:#ffd06a">(Dragonfear: your blows do 25%)</b>') + ' · ' + nests + ' lizard nest' + (nests === 1 ? '' : 's') + '</div>' +
+      '<div class="ecoL">It can only die on the ground at its lair. In the air, only archers, crossbowmen, towers and ballistas reach it.</div>');
+    grid = btn('banners', 'Call Banners', {g: '📯', cost: (G.pact || 0) < 2 ? 'need 2 allies' : wait ? 'in ' + Math.ceil(G.banT - G.time) + 's' : 'allies march', dis: (G.pact || 0) < 2 || wait || !d, cls: (G.pact || 0) >= 2 && !wait && d ? 'hot' : ''}) +
+      btn('lookdr', 'Find Dragon', {g: '👁', dis: !d}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('back', 'Back', {g: '↩'});
+  } else if (!sel.length && chap() === 3) {
+    const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length;
+    if (G.exile) {
+      head = headHTML(icon('human', 'u', 'king'), '⛺ In Exile', 'The Dragon burned everything. Found a new castle quickly.');
+      grid = btn('found', 'Found Castle', {img: icon('human', 'b', 'hq'), cls: 'hot'}) + btn('army', 'Army', {g: '🛡'}) + btn('workers', 'Villagers', {g: '🧑‍🌾'}) + btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('dragon', 'The Dragon', {g: '🐉'});
+    } else {
+      head = headHTML(icon('human', 'b', 'hq'), 'The Crowned Houses', SEASONS[sIdx()].g + ' ' + SEASONS[sIdx()].n + ', Year ' + yearNo() + ' · ' + ws.length + ' villagers · allies ' + Math.min(2, G.pact || 0) + '/2 · ' + (dragonOf() ? 'the Dragon lives' : 'the Dragon is slain'));
+      grid = btn('build', 'Build', {g: '🏗'}) + btn('train', 'Train', {g: '⚔'}) + btn('army', 'Army', {g: '🛡'}) + btn('workers', idle ? 'Idle (' + idle + ')' : 'Villagers', {g: '🧑‍🌾', cls: idle ? 'hot' : ''}) +
+        btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('kingdom', 'Kingdom', {g: '👑', cls: G.uprising ? 'red' : ''}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('dragon', 'The Dragon', {g: '🐉', cls: (G.pact || 0) >= 2 && G.time > (G.banT || 0) ? 'hot' : ''});
+    }
   } else if (!sel.length && chap() === 2) {
     const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length;
     const left = G.players.filter(q => q.ai && q.alive).length;
@@ -3397,7 +3912,7 @@ function renderPanel() {
       for (const k of trainsOf(b)) { const u = HUMAN_U[k], why = canTrain(b, k), n = b.q.filter(q => q.u === k).length; grid += btn('q:' + k, u.name, {img: icon('human', 'u', k), cost: k === 'king' && kingOf(0) ? 'Reigning' : costStr(u.cost), dis: !!why, q: n ? '×' + n : ''}); }
       if (st.trains || st.camp) grid += btn('rally', 'Rally', {g: '⚑'});
       if (st.camp) for (const k of Object.keys(HIRE)) { const H = HIRE[k], wait = G.time < (b.hireT || 0); grid += btn('hire:' + k, H.n, {img: icon('free', 'u', H.u), cost: wait ? 'in ' + Math.ceil(b.hireT - G.time) + 's' : costStr(H.cost), dis: wait || !afford(p, H.cost)}); }
-      if (b.type === 'hq') grid += chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
+      if (b.type === 'hq') grid += chap() === 3 ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('dragon', 'Dragon', {g: '🐉'}) : chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
       if (b.type === 'furnace') grid += btn('furn', b.on ? 'Turn Off' : 'Light Fire', {g: b.on ? '🔥' : '❄', cls: b.on ? 'red' : 'grn', cost: b.on ? 'stop the smoke' : '1⚫ per 3s'});
       if (st.lab) for (const k of Object.keys(TECHS)) { if (!chOk(TECHS[k])) continue; const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k; grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : costStr(T0.cost), dis: has || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
       if (st.smith) for (const k of ['w', 'a']) { const lv = upLv(0, k), c = smithCost(lv + 1); grid += btn('sm:' + k, SMITH_UP[k].name + (lv >= 3 ? ' MAX' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: lv >= 3 ? 'Level 3' : costStr(c), dis: lv >= 3 || !!b.res || !afford(p, c)}); }
@@ -3406,7 +3921,7 @@ function renderPanel() {
     grid += btn('desel', 'Close', {g: '✕'});
   } else {
     const us = sel.filter(e => e.k === 'u');
-    if (us.length === 1) { const u = us[0], st = US(u), cry = u.type === 'king' && chap() === 2 ? ' · Rally Cry ' + (G.time < (u.pcd || 0) ? 'in ' + Math.ceil(u.pcd - G.time) + 's' : 'ready') : ''; head = headHTML(icon(u.race, 'u', u.type), st.name, 'HP ' + Math.ceil(u.hp) + '/' + Math.round(maxHP(u)) + ' · DMG ' + st.dmg + (u.carry ? ' · carrying ' + u.carry + RICON[KIND2RES[u.ck]] : '') + ' · ' + orderName(u) + (u.merc ? ' · contract ends in ' + fmtTime(Math.max(0, u.doom - G.time)) : '') + cry, hpBar(u.hp / maxHP(u)) + (st.desc ? '<div class="ecoL">' + st.desc + '</div>' : '')); }
+    if (us.length === 1) { const u = us[0], st = US(u), cry = u.type === 'king' && warCh() ? ' · Rally Cry ' + (G.time < (u.pcd || 0) ? 'in ' + Math.ceil(u.pcd - G.time) + 's' : 'ready') : ''; head = headHTML(icon(u.race, 'u', u.type), st.name, 'HP ' + Math.ceil(u.hp) + '/' + Math.round(maxHP(u)) + ' · DMG ' + st.dmg + (u.carry ? ' · carrying ' + u.carry + RICON[KIND2RES[u.ck]] : '') + ' · ' + orderName(u) + (u.merc ? ' · contract ends in ' + fmtTime(Math.max(0, u.doom - G.time)) : '') + cry, hpBar(u.hp / maxHP(u)) + (st.desc ? '<div class="ecoL">' + st.desc + '</div>' : '')); }
     else {
       const counts = {}, race = {}; let hp = 0, mx = 0;
       for (const u of us) { counts[u.type] = (counts[u.type] || 0) + 1; race[u.type] = u.race; hp += u.hp; mx += maxHP(u); }
@@ -3414,7 +3929,7 @@ function renderPanel() {
       head = headHTML(null, us.length + ' selected', null, hpBar(hp / mx) + chips);
     }
     const hasWorker = us.some(u => US(u).worker);
-    const king = chap() === 2 && us.find(u => u.type === 'king');
+    const king = warCh() && us.find(u => u.type === 'king');
     grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker && !G.exile ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : hasWorker ? btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
       (king ? btn('cry', 'Rally Cry', {g: '📯', cost: G.time < (king.pcd || 0) ? Math.ceil(king.pcd - G.time) + 's' : 'heal & +30%', dis: G.time < (king.pcd || 0), cls: G.time < (king.pcd || 0) ? '' : 'hot'}) : '') +
       btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
@@ -3455,11 +3970,19 @@ function updateTop() {
 
 /* ---- objectives & the end of the reign ---- */
 let OBJ_OPEN = false;
-function checkObjectives() { renderObj(); if (G.reignDone && !rivalSettled() && !G.stw.lastObj) stewardSay('lastObj', 'Six years, and the people still choose you! One task remains: <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys).', null, null, 1); }
+function checkObjectives() { renderObj(); if (chap() === 1 && G.reignDone && !rivalSettled() && !G.stw.lastObj) stewardSay('lastObj', 'Six years, and the people still choose you! One task remains: <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys).', null, null, 1); }
 function renderObj() {
   const el = $('obj');
   el.classList.toggle('hidden', !!G.set.tut);
   if (G.set.tut) return;
+  if (chap() === 3) {
+    const d = dragonOf(), orcs = G.players[G.orcId];
+    let h = '<span class="lv">BIRTH OF THE DRAGON</span> · ' + (G.exile ? '⛺ in exile' : '🐉 ' + (d ? Math.ceil(d.hp / maxHP(d) * 100) + '%' : 'slain') + ' · 🕊 ' + Math.min(2, G.pact || 0) + '/2') + ' · 👑 ' + Math.round(G.approval) + '%';
+    if (G.newsNow && G.time < G.newsNow.until) h += '<div class="news" style="color:' + G.newsNow.c + '">' + G.newsNow.m + '</div>';
+    if (OBJ_OPEN) h += '<ol><li class="' + (G.founded ? 'done' : 'cur') + '">Found a new castle</li><li class="' + ((G.pact || 0) >= 2 ? 'done' : G.founded ? 'cur' : '') + '">Win over two clans with envoys and favours (' + Math.min(2, G.pact || 0) + '/2)</li><li class="' + (orcs && !orcs.alive ? 'done' : '') + '">Optional: destroy the Orcs, who feed the Dragon</li><li class="' + (G.dr && G.dr.dead ? 'done' : (G.pact || 0) >= 2 ? 'cur' : '') + '">Call the Banners and slay the Dragon in its lair</li><li>Win the vote every spring' + (G.founded ? ' (next in ' + fmtTime(nextVoteIn()) + ')' : '') + '</li></ol>';
+    if (el.innerHTML !== h) el.innerHTML = h;
+    return;
+  }
   if (chap() === 2) {
     const rv = G.players.filter(q => q.ai), left = rv.filter(q => q.alive).length;
     let h = '<span class="lv">THE DARK KINGS</span> · ' + (G.exile ? '⛺ in exile' : '🏰 ' + left + ' castle' + (left === 1 ? '' : 's') + ' left') + ' · ⚔ ' + Math.round(G.approval) + '%';
@@ -3475,8 +3998,9 @@ function renderObj() {
 }
 function checkEnd() {
   if (G.over || G.demo) return;
-  if (chap() === 2) {
+  if (warCh()) {
     if (G.exile) { if (!G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0)) gameOver(false, 'exile'); return; }
+    if (chap() === 3) { if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; } if (G.dr && G.dr.dead) gameOver(true); return; }
     if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; }
     if (!G.players.some(q => q.ai && q.alive)) gameOver(true);
     return;
@@ -3514,8 +4038,22 @@ function landVerdict() {
 function gameOver(win, why) {
   if (G.over) return;
   G.over = true; G.paused = false;
-  $('oNext').classList.toggle('hidden', !(win && chap() === 1));
+  $('oNext').classList.toggle('hidden', !(win && chap() < 3));
+  $('oNext').textContent = chap() === 2 ? 'Chapter 3: Birth of the Dragon' : 'Chapter 2: The Dark Kings';
   if (win && chap() === 1) { try { localStorage.setItem('blw_ch2', '1'); } catch (e) {} }
+  if (win && chap() === 2) { try { localStorage.setItem('blw_ch3', '1'); } catch (e) {} }
+  if (chap() === 3) {
+    const s = G.stats, q3 = G.q3;
+    $('oTitle').textContent = win ? 'THE DRAGON IS SLAIN' : why === 'exile' ? 'LOST IN EXILE' : why === 'vote' ? 'OVERTHROWN' : 'THE DRAGON\'S FIRE WINS';
+    $('oTitle').style.color = win ? '#8fe07a' : '#ff6a5a';
+    $('oSub').textContent = win ? 'Ignarok lies dead in its volcano. The clans who stood with you will sing of this day, and the Dragonlands can grow green again.' : why === 'exile' ? 'The last of your survivors fell before a new castle could rise.' : why === 'vote' ? 'The people voted you off the throne in the middle of the Dragon war.' : 'Your castle burned. The Dragon rules the realm.';
+    $('oStats').innerHTML = [['Time', fmtTime(G.time)], ['Allies won', Math.min(4, G.pact || 0)], ['Lizards slain', q3.liz], ['Nests destroyed', q3.nests], ['Orc warriors slain', q3.orcs], ['Orcs destroyed', G.players[G.orcId] && !G.players[G.orcId].alive ? 'Yes' : 'No'], ['Dragonslayer found', G.slayerOK ? 'Yes' : 'No'], ['Units lost', s.lost], ['Buildings lost', s.blost], ['Trees burned', s.burned || 0], ['Final approval', Math.round(G.approval) + '%']].map(r => '<div class="srow"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
+    $('oLesson').innerHTML = landVerdict() + (s.burned ? ' <b>' + s.burned + '</b> trees burned in dragonfire and war.' : '');
+    $('over').classList.remove('hidden');
+    deleteSlot('blw_save');
+    sfx(win ? 'fanfare' : 'alert');
+    return;
+  }
   if (chap() === 2) {
     const s = G.stats, e = G.eco, dead = G.players.filter(q => q.ai && !q.alive).length;
     $('oTitle').textContent = win ? 'THE DARK KINGS HAVE FALLEN' : why === 'exile' ? 'LOST IN EXILE' : 'YOUR LINE HAS ENDED';
@@ -3568,7 +4106,9 @@ function act(a) {
     case 'build': G.page = 'build'; uiDirty(); break;
     case 'cat': G.bcat = arg; uiDirty(); break;
     case 'train': G.page = 'train'; uiDirty(); break;
-    case 'eco': case 'kingdom': case 'envoy': case 'spy': case 'news': G.sel = []; G.page = cmd; uiDirty(); break;
+    case 'eco': case 'kingdom': case 'envoy': case 'spy': case 'news': case 'dragon': G.sel = []; G.page = cmd; uiDirty(); break;
+    case 'banners': { const why = callBanners(); if (why) toast(why, 'bad'); else toast('📯 Your allies march on the Dragon\'s lair! Send your army too.', 'good'); uiDirty(); break; }
+    case 'lookdr': { const d = dragonOf(); if (d) { cam.x = d.x; cam.y = d.y - (d.alt || 0); } break; }
     case 'spyq': G.spyQ = +arg; G.page = 'spyq'; uiDirty(); break;
     case 'sch': {
       const q = G.players[G.spyQ]; if (!q) break;
@@ -3902,7 +4442,7 @@ function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT'];
+const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -3933,7 +4473,7 @@ function loadGame(key) {
   key = key || latestSlot() || 'blw_save';
   let data; try { data = JSON.parse(localStorage.getItem(key)); } catch (e) { data = null; }
   if (!data || data.v !== 1) { toast('No saved game found', 'bad'); return false; }
-  const nClans = data.players.filter(p => !p.wild).length;
+  const nClans = data.players.filter(p => !p.wild && !p.beast).length;
   genMap(data.seed, MAPS[data.set.map], nClans, data.set.ch);
   initState(data.set, data.seed);
   for (const k of SAVE_KEYS) if (data[k] !== undefined) G[k] = data[k];
@@ -4005,6 +4545,8 @@ function sfx(n, x, y) {
     case 'ready': tone('triangle', 440, 440, 0.1, 0.07); tone('triangle', 660, 660, 0.14, 0.07, 0.1); break;
     case 'build': tone('triangle', 523, 523, 0.12, 0.08); tone('triangle', 659, 659, 0.12, 0.08, 0.12); tone('triangle', 784, 784, 0.22, 0.08, 0.24); break;
     case 'alert': for (let i = 0; i < 3; i++) tone('square', 660, 520, 0.12, 0.04, i * 0.18); break;
+    case 'roar': noise(1.1, 0.3, 900); tone('sawtooth', 120, 55, 1.0, 0.09); tone('sawtooth', 170, 70, 0.9, 0.05, 0.05); break;
+    case 'flap': noise(0.25, 0.12, 400); break;
   }
 }
 
@@ -4081,6 +4623,7 @@ const THEMES = {
       if (s % 2 === 0 && Math.random() < 0.28) { const m = mwalk(this, s % 4 === 0) + 12; mbell(t, mtof(m), 0.03, 3, [1, 2.76, 5.4]); }
     }}
 };
+THEMES.dragon = null; // set below, once the dark theme exists
 THEMES.dark = {root: 50, scale: [0, 1, 3, 5, 7, 8, 10], step: 0.4, bar: 12, wet: 0.45, echo: 0.18, dt: 0.8,
   chords: [[0, 7, 15], [1, 8, 13], [-2, 5, 13], [-4, 3, 12]],
   barFn(t, ch, len) {
@@ -4095,10 +4638,18 @@ THEMES.dark = {root: 50, scale: [0, 1, 3, 5, 7, 8, 10], step: 0.4, bar: 12, wet:
     if (s % 2 === 1 && Math.random() < 0.3) { const m = mwalk(this, s % 6 === 1); mv(t, mtof(m), 1.1, {type: 'sawtooth', pluck: 1, vol: 0.014, cut: 1400, wet: 0.35, echo: 0.15}); }
     else if (s === 6 && Math.random() < 0.3) { const m = this.root + rnd1([0, 7, 12]); mv(t, mtof(m), 2.4, {type: 'sawtooth', a: 0.4, r: 1, vol: 0.012, cut: 1100, vib: 4, wet: 0.5}); }
   }};
+// chapter 3: slow, ominous and grand, with war drums under it
+THEMES.dragon = Object.assign({}, THEMES.dark, {root: 52, scale: [0, 1, 4, 5, 7, 8, 10], step: 0.46, wet: 0.55, echo: 0.22, dt: 0.92,
+  chords: [[0, 7, 16], [1, 8, 13], [-4, 3, 12], [-2, 5, 10]],
+  stepFn(t, s) {
+    if (s === 0 || s === 6 || (s === 9 && Math.random() < 0.5)) { mv(t, mtof(this.root - 24), 0.6, {type: 'sine', pluck: 1, vol: 0.09, cut: 300}); mn(t, 0.25, {f0: 200, ft: 'lowpass', vol: 0.02, a: 0.005}); }
+    if (s % 3 === 1 && Math.random() < 0.35) { const m = mwalk(this, s === 1); mv(t, mtof(m), 1.4, {type: 'sawtooth', pluck: 1, vol: 0.013, cut: 1200, wet: 0.45, echo: 0.2}); }
+    else if (s === 4 && Math.random() < 0.3) { const m = this.root + rnd1([0, 7, 12]); mv(t, mtof(m), 3, {type: 'triangle', a: 0.6, r: 1.2, vol: 0.016, cut: 1500, vib: 3, wet: 0.6}); }
+  }});
 function musicTick() {
   if (!SND.ac || SND.ac.state !== 'running') return;
   if (!MUS.out) musInit();
-  const key = CINE.on ? 'dark' : G && !G.demo && isWinter() ? 'winter' : G && !G.demo && G.set.ch === 2 ? 'dark' : 'realm', now = SND.ac.currentTime;
+  const key = CINE.on ? (CINE.ch === 3 ? 'dragon' : 'dark') : G && !G.demo && isWinter() ? 'winter' : G && !G.demo && G.set.ch === 2 ? 'dark' : G && !G.demo && G.set.ch === 3 ? 'dragon' : 'realm', now = SND.ac.currentTime;
   MUS.out.gain.setTargetAtTime(PREF.music ? (G && G.paused ? 0.7 : 1.3) : 0, now, 0.4);
   if (key !== MUS.key) {
     if (MUS.bus) { const old = MUS.bus; old.gain.setTargetAtTime(0, now, 0.7); setTimeout(() => old.disconnect(), 5000); }
@@ -4121,8 +4672,8 @@ function musicTick() {
 function initState(set, seed) {
   G = {set: Object.assign({}, set), seed, time: 0, nextId: 1, ents: [], byId: new Map(), players: [], sel: [], mode: null, place: null, page: null, bcat: 'eco',
     proj: [], parts: [], rings: [], texts: [], decals: [], marks: [], pings: [], resLoad: {}, found: {}, peace: {}, herds: [], forestTiles: [], wild: -1,
-    neutral: -1, boss: -1, exile: 0, founded: 0, foundT: 0, grace: 0, news: [], newsNow: null, alli: {}, wlog: {}, fires: [], intel: {}, alliT: 0, desT: 0,
-    stats: {food: 0, fish: 0, meat: 0, wood: 0, stone: 0, coal: 0, gold: 0, felled: 0, hunted: 0, starved: 0, rotted: 0, looted: 0, treaties: 0, trained: 0, built: 0, kills: 0, lost: 0, razed: 0, blost: 0, heroes: 0, sites: 0, mercs: 0, burned: 0},
+    neutral: -1, boss: -1, drake: -1, orcId: -1, dr: null, q3: {nests: 0, liz: 0, orcs: 0}, pact: 0, banT: 0, lairAt: null, slayerOK: 0, tribute: 0, exile: 0, founded: 0, foundT: 0, grace: 0, news: [], newsNow: null, alli: {}, wlog: {}, fires: [], intel: {}, alliT: 0, desT: 0,
+    stats: {food: 0, fish: 0, meat: 0, wood: 0, stone: 0, coal: 0, gold: 0, felled: 0, hunted: 0, starved: 0, rotted: 0, looted: 0, treaties: 0, trained: 0, built: 0, kills: 0, lost: 0, razed: 0, blost: 0, heroes: 0, sites: 0, mercs: 0, burned: 0, dragon: 0},
     eco: {trees0: 1, fishK0: 1, animals0: 1, fr: 1, fishP: 0, animals: 0, trees: 0, shoalsLost: 0, herdsLost: 0},
     season: 0, seasonT: 0, approval: 60, fac: null, mood: 0, smoke: 0, dwarfSmoke: 0, coalBurnt: 0, cold: false, lostVotes: 0, uprising: null, votes: [], reignDone: false,
     lessons: {}, stw: {}, hungerAcc: 0, lastHunger: -999, lossT: -999, alertT: -99, kingPos: null,
@@ -4132,17 +4683,25 @@ function initState(set, seed) {
 const newPlayer = (id, race, res) => ({id, race, res: Object.assign({food: 0, wood: 0, stone: 0, coal: 0, gold: 0, know: 0}, res), sup: 0, cap: 0, alive: true, ai: null, up: {w: 0, a: 0}, tech: {}, bhp: 1, cons: 0, pw: {sup: 0, dem: 0, eff: 1}});
 // set up a fresh realm: map, clans, castles, herds and the ecological baselines
 function buildWorld(set, races, seed) {
-  const war = set.ch === 2;
+  const war = set.ch >= 2, ch3 = set.ch === 3;
   const map = genMap(seed, MAPS[set.map], races.length, set.ch);
   EXP = null;
   initState(set, seed);
   rebuildBlock(); astarInit(); gridInit(); fogInit(); CHUNKS.clear();
-  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : war ? {food: 380, wood: 450, stone: 200, coal: 30, gold: 260} : {food: 200, wood: 200, stone: 50, gold: 100}) : war ? {food: 500, wood: 500, stone: 200, gold: 400} : {food: 300, wood: 300, stone: 100, gold: 150})));
+  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : ch3 ? {food: 420, wood: 480, stone: 220, coal: 30, gold: 300} : war ? {food: 380, wood: 450, stone: 200, coal: 30, gold: 260} : {food: 200, wood: 200, stone: 50, gold: 100}) : war ? {food: 500, wood: 500, stone: 200, gold: 400} : {food: 300, wood: 300, stone: 100, gold: 150})));
   G.wild = G.players.length; G.players.push(Object.assign(newPlayer(G.wild, 'wild', {}), {wild: 1}));
-  if (war) { G.neutral = G.players.length; G.players.push(Object.assign(newPlayer(G.neutral, 'free', {}), {wild: 1, free: 1})); G.boss = 1 + (Math.random() * (races.length - 1) | 0); }
+  if (war) { G.neutral = G.players.length; G.players.push(Object.assign(newPlayer(G.neutral, 'free', {}), {wild: 1, free: 1})); if (!ch3) G.boss = 1 + (Math.random() * (races.length - 1) | 0); }
+  if (ch3) { G.drake = G.players.length; G.players.push(Object.assign(newPlayer(G.drake, 'drake', {}), {beast: 1})); G.orcId = races.indexOf('orc'); G.tribute = G.orcId > 0 ? 1 : 0; G.lairAt = map.lair; }
   TEAM = G.players.map(p => CLANS[p.race].col);
   for (const r of map.res) mkRes(r);
   if (war) for (const st of map.sites) mkBuilding(G.neutral, st.type, st.tx, st.ty, true);
+  if (ch3) {
+    const L = mkBuilding(G.drake, 'lair', map.lair.x - 2, map.lair.y - 2, true);
+    const d = mkUnit(G.drake, 'dragon', L.x, L.y + 3.2 * T); d.alt = 0;
+    G.dr = {id: d.id, st: 'sleep', t: 0, next: DRAGON.firstRaid * (({easy: 1.3, normal: 1, hard: 0.8})[set.diff] || 1), phase: 0, roost: {x: L.x, y: L.y + 3.2 * T}, dead: 0, tgt: null, until: 0};
+    for (const n of map.nests) { const b = mkBuilding(G.drake, 'nest', n.tx, n.ty, true); b.spawnT = 40 + Math.random() * 60; b.spreadT = 0; for (let k = 0; k < 2; k++) { const u = mkUnit(G.drake, 'biter', b.x + (k - 0.5) * T, b.y + T * 1.4); u.nest = b.id; } }
+    for (let k = 0; k < 3; k++) { const g = mkUnit(G.drake, 'wyrm', L.x + (k - 1) * 1.5 * T, L.y + 3.6 * T); g.guard = 1; }
+  }
   for (let i = 0; i < MW * MH; i++) if (FORESTM[i]) G.forestTiles.push(i);
   // herds
   map.herds.forEach((h, k) => {
@@ -4202,10 +4761,14 @@ function newGame(set) {
   set = Object.assign({}, set);
   const foes = (set.foes && set.foes.length ? set.foes : ['dwarf', 'orc']).slice(0, 3);
   set.foes = foes;
-  if (set.ch === 2) set.foes = RIVALS.slice();
+  if (set.ch >= 2) set.foes = RIVALS.slice();
   buildWorld(set, ['human'].concat(set.foes), (Math.random() * 1e9) | 0);
   startPlaying();
-  if (set.ch === 2) {
+  if (set.ch === 3) {
+    G.approval = 60;
+    toast('The Dragon has burned your kingdom. Lead the survivors and found a new castle!', 'bad');
+    setTimeout(() => { if (G && !G.demo && !G.over && G.exileAt) stewardSay('br_exile', BRIEF3.exile, G.exileAt.x, G.exileAt.y, 1e9); }, 1800);
+  } else if (set.ch === 2) {
     G.approval = 55;
     toast('The Dark Kings have driven you into exile. Found a new castle!', 'bad');
     setTimeout(() => { if (G && !G.demo && !G.over && G.exileAt) stewardSay('br_exile', BRIEF.exile, G.exileAt.x, G.exileAt.y, 1e9); }, 1800);
@@ -4227,25 +4790,33 @@ function startPlaying() {
 
 /* ============================== EXILE CUTSCENE ============================== */
 // Before Chapter 2: the night the Dark Kings burned the castle, told in four painted scenes.
-const CINE = {on: false, i: 0, t: 0, cb: null, parts: []};
+const CINE = {on: false, i: 0, t: 0, cb: null, parts: [], ch: 2};
 const CINE_TXT = [
   'Six years you ruled the Crowned Houses well. But beyond the mountains, four Dark Kings were watching.',
   'You sent envoys to make peace. They came back as heads on spears. In one night the four clans marched on your castle together.',
   'The walls fell. The castle burned. In the smoke, a handful of your people escaped with their King.',
   'Over the mountains lies the Ashen Marches, where every clan is at war with every other. There will be no treaties here. Only war.'
 ];
-function playCine(cb) {
-  CINE.on = true; CINE.i = 0; CINE.t = 0; CINE.cb = cb; CINE.parts = [];
-  $('cine').classList.remove('hidden'); cineText(); sfx('horn');
+const CINE_TXT3 = [
+  'The Dark Kings had fallen. For a few short years there was peace, and your kingdom grew rich again.',
+  'Then the mountain at the heart of the realm began to smoke. Deep in the volcano, a great black egg cracked open.',
+  'Ignarok the Ash Dragon took wing. In a single night it burned your castle, your fields and your forests to the ground.',
+  'Lead the survivors into the Dragonlands. Win over the clans who will listen, beware the Orcs who worship the beast, and slay the Dragon in its lair.'
+];
+const cineTxts = () => CINE.ch === 3 ? CINE_TXT3 : CINE_TXT;
+function playCine(cb, ch) {
+  CINE.on = true; CINE.i = 0; CINE.t = 0; CINE.cb = cb; CINE.parts = []; CINE.ch = ch || 2;
+  $('cine').classList.remove('hidden'); $('cineTxt').previousElementSibling && ($('cineTxt').previousElementSibling.textContent = CINE.ch === 3 ? 'Chapter 3 · Birth of the Dragon' : 'Chapter 2 · The Dark Kings'); cineText(); sfx('horn');
 }
-function cineText() { $('cineTxt').innerHTML = CINE_TXT[CINE.i]; $('cineNext').textContent = CINE.i === CINE_TXT.length - 1 ? 'Lead your people into exile' : 'Continue'; }
+function cineText() { const L = cineTxts(); $('cineTxt').innerHTML = L[CINE.i]; $('cineNext').textContent = CINE.i === L.length - 1 ? (CINE.ch === 3 ? 'Into the Dragonlands' : 'Lead your people into exile') : 'Continue'; }
 function cineEnd() { CINE.on = false; $('cine').classList.add('hidden'); const cb = CINE.cb; CINE.cb = null; if (cb) cb(); }
-$('cineNext').addEventListener('click', () => { sfx('click'); if (CINE.i < CINE_TXT.length - 1) { CINE.i++; CINE.t = 0; cineText(); if (CINE.i === 2) sfx('collapse'); } else cineEnd(); });
+$('cineNext').addEventListener('click', () => { sfx('click'); if (CINE.i < cineTxts().length - 1) { CINE.i++; CINE.t = 0; cineText(); if (CINE.i === 2) sfx(CINE.ch === 3 ? 'roar' : 'collapse'); } else cineEnd(); });
 $('cineSkip').addEventListener('click', () => { sfx('click'); cineEnd(); });
 function drawCine(dt) {
   const cv = $('cineCv'), w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
   if (cv.width !== Math.floor(w * d) || cv.height !== Math.floor(h * d)) { cv.width = w * d; cv.height = h * d; }
   const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
+  if (CINE.ch === 3) { drawCine3(c, w, h, dt); return; }
   CINE.t += dt; const t = performance.now() / 1000, sc = CINE.i, burn = sc >= 1 ? clamp((sc === 1 ? CINE.t / 4 : 1), 0, 1) : 0;
   const sky = c.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, sc === 0 ? '#0c1020' : '#120608'); sky.addColorStop(0.55, sc === 0 ? '#2a2a48' : sc === 3 ? '#2a1a20' : '#6a1a10'); sky.addColorStop(1, '#0a0604');
@@ -4294,11 +4865,52 @@ function drawCine(dt) {
     else { c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.l / p.m; circ(c, p.x, p.y, p.s, p.l > 1.2 ? '#ffd27a' : '#ff6a20'); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   }
 }
+// Before Chapter 3: the egg in the volcano hatches and the Dragon burns the kingdom
+function drawCine3(c, w, h, dt) {
+  CINE.t += dt; const t = performance.now() / 1000, sc = CINE.i, gy = h * 0.72, cx = w * 0.5, s = Math.min(w, h) / 400;
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, sc === 0 ? '#101828' : '#1a0806'); sky.addColorStop(0.6, sc === 0 ? '#2a3050' : sc === 1 ? '#4a1a10' : '#7a2a10'); sky.addColorStop(1, '#0a0604');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 50; i++) { const x = hash2(i, 1, 5) * w, y = hash2(i, 2, 5) * h * 0.45; c.globalAlpha = sc === 0 ? 0.6 : 0.2; circ(c, x, y, 1, '#fff'); } c.globalAlpha = 1;
+  // the volcano
+  const vh = 170 * s, vw = 230 * s, vx = sc >= 2 ? w * 0.78 : cx;
+  c.fillStyle = '#1a1210'; c.beginPath(); c.moveTo(vx - vw, gy); c.lineTo(vx - vw * 0.18, gy - vh); c.lineTo(vx + vw * 0.18, gy - vh); c.lineTo(vx + vw, gy); c.fill();
+  if (sc >= 1) { glow(c, vx, gy - vh, 90 * s, '#ff5a10', 0.6 + 0.2 * Math.sin(t * 3)); if (Math.random() < 0.8) CINE.parts.push({x: vx + rnd(-20, 20) * s, y: gy - vh, vx: rnd(-20, 20), vy: rnd(-90, -40), l: rnd(1, 2), m: 2, s: rnd(1.5, 3.5)}); }
+  if (sc === 1) { // the egg cracks
+    const ey = gy - vh - 26 * s, crack = clamp(CINE.t / 3, 0, 1);
+    ell(c, vx, ey, 18 * s, 24 * s, '#1a1a1e'); glow(c, vx, ey, 40 * s, '#ff8a20', 0.3 + crack * 0.4);
+    c.strokeStyle = '#ffb040'; c.lineWidth = 2; c.beginPath(); c.moveTo(vx - 4 * s, ey - 20 * s); c.lineTo(vx + 3 * s, ey - 8 * s * crack); c.lineTo(vx - 5 * s, ey + 4 * s * crack); c.lineTo(vx + 6 * s, ey + 16 * s * crack); c.stroke();
+  }
+  c.fillStyle = '#0e0a06'; c.fillRect(0, gy, w, h - gy);
+  if (sc >= 2) {
+    // the burning kingdom and the dragon overhead
+    const kx = w * 0.3;
+    c.fillStyle = '#140c08'; c.fillRect(kx - 60 * s, gy - 40 * s, 120 * s, 40 * s); c.fillRect(kx - 75 * s, gy - 70 * s, 22 * s, 70 * s); c.fillRect(kx + 53 * s, gy - 70 * s, 22 * s, 70 * s); c.fillRect(kx - 15 * s, gy - 90 * s, 30 * s, 50 * s);
+    if (sc === 2) { glow(c, kx, gy - 40 * s, 160 * s, '#ff6a20', 0.45); for (let k = 0; k < 3; k++) CINE.parts.push({x: kx + rnd(-90, 90) * s, y: gy - rnd(0, 80) * s, vx: rnd(-10, 10), vy: rnd(-70, -30), l: rnd(1, 2.2), m: 2.2, s: rnd(1.5, 3.5)}); }
+    const f = sc === 2 ? clamp(CINE.t / 5, 0, 1) : (CINE.t * 0.05) % 1, dx = sc === 2 ? w * (0.95 - f * 0.75) : w * (0.1 + f * 0.8), dy = h * (sc === 2 ? 0.3 : 0.2) + Math.sin(t * 1.5) * 10;
+    c.save(); c.translate(dx, dy); c.scale(-s * 2.2, s * 2.2);
+    drawDragon(c, {r: 26, alt: 0, ang: 0, cd: 0, type: 'dragon', race: 'drake'}, t);
+    c.restore();
+    if (sc === 2 && Math.sin(t * 2) > 0.3) { glow(c, dx - 60 * s, dy + 30 * s, 50 * s, '#ff8a20', 0.7); }
+    if (sc === 3) for (let i = 0; i < 9; i++) { const ff = ((CINE.t * 0.03 + i / 9 * 0.35) % 1), x = w * (0.1 + ff * 0.5), y = gy + 8 + (i % 3) * 4; c.fillStyle = '#080606'; c.fillRect(x - 2, y - 9, 4, 9); circ(c, x, y - 11, 2.4, '#080606'); if (i === 4) poly(c, [x - 3, y - 13, x - 3, y - 16, x - 1, y - 14.5, x, y - 17, x + 1, y - 14.5, x + 3, y - 16, x + 3, y - 13], '#ffd24a'); }
+  }
+  for (let i = CINE.parts.length - 1; i >= 0; i--) {
+    const p = CINE.parts[i]; p.l -= dt; if (p.l <= 0 || CINE.parts.length > 400) { CINE.parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.l / p.m; circ(c, p.x, p.y, p.s, p.l > 1.2 ? '#ffd27a' : '#ff6a20'); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+}
+function startChapter3(base) {
+  const set = Object.assign({}, base || SETUP, {ch: 3, tut: null, tutStep: 0});
+  $('over').classList.add('hidden'); $('menu').classList.add('hidden');
+  if (G && G.demo) G = null;
+  playCine(() => { G = null; newGame(set); sfx('fanfare'); }, 3);
+}
 function startChapter2(base) {
   const set = Object.assign({}, base || SETUP, {ch: 2, tut: null, tutStep: 0});
   $('over').classList.add('hidden'); $('menu').classList.add('hidden');
   if (G && G.demo) G = null;
-  playCine(() => { G = null; newGame(set); sfx('fanfare'); });
+  playCine(() => { G = null; newGame(set); sfx('fanfare'); }, 2);
 }
 
 /* ============================== TITLE SCREEN DEMO ============================== */
@@ -4444,35 +5056,38 @@ function helpHTML() {
     '<h4>The vote</h4>Every spring your people vote. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose once and an uprising starts: get approval over 50% by the end of the next season. Lose twice and you are overthrown.' +
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
     '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
+    '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over <b>two clans</b>: each wants gold and a favour (Envoys). Then <b>Call the Banners</b> and slay the Dragon in its volcano: it can only die there, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
 }
 
 /* ============================== MENUS ============================== */
 const SETUP = Object.assign({map: 'large', diff: 'normal', speed: 'normal', foes: ['dwarf', 'orc', 'wizard'], ch: 1}, JSON.parse(localStorage.getItem('blw_setup') || '{}'));
-if (SETUP.ch === 2 && !ch2Unlocked()) SETUP.ch = 1;
+if (!chOpen(SETUP.ch || 1)) SETUP.ch = 1;
 let menuAnim = true;
 function buildSetup() {
-  const open = L => L.ch === 1 || (L.ch === 2 && ch2Unlocked());
-  $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch === 2 && !open(L) ? 'Win Chapter 1 to unlock' : L.d) + '</div></div>').join('');
-  const C = CLANS.human, war = SETUP.ch === 2;
-  $('clanBox').innerHTML = war ? '<div class="ch"><img src="' + icon('orc', 'u', 'hero') + '"><div><div class="ct" style="color:#ff8a6a">Chapter 2: The Dark Kings</div><div class="cs">The war years</div></div></div>' +
+  const open = L => chOpen(L.ch);
+  $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch >= 2 && !open(L) ? 'Win Chapter ' + (L.ch - 1) + ' to unlock' : L.d) + '</div></div>').join('');
+  const C = CLANS.human, war = SETUP.ch >= 2, ch3 = SETUP.ch === 3;
+  $('clanBox').innerHTML = ch3 ? '<div class="ch"><img src="' + icon('drake', 'u', 'dragon') + '"><div><div class="ct" style="color:#ff9a4a">Chapter 3: Birth of the Dragon</div><div class="cs">The dragon wakes</div></div></div>' +
+    [['Story', 'An egg hatched in the volcano and the Ash Dragon burned your kingdom. Lead the survivors into exile and found a new castle in the Dragonlands.'], ['Goal', 'Win over two clans with envoys and favours, then call the banners and slay the Dragon in its lair. The Orcs serve the Dragon and never make peace.'], ['New', 'The Dragon and its fire raids, lizard nests that spread, ballista towers, crossbowmen, wells, fire-proof techs and Sir Aldric the Dragonslayer. The yearly vote and the land matter again.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') : war ? '<div class="ch"><img src="' + icon('orc', 'u', 'hero') + '"><div><div class="ct" style="color:#ff8a6a">Chapter 2: The Dark Kings</div><div class="cs">The war years</div></div></div>' +
     [['Story', 'The four clans burned your castle. Lead the survivors into exile and found a new stronghold in the Ashen Marches.'], ['Goal', 'Destroy every rival castle. There is no peace in this land, and no votes in wartime: keep up morale instead.'], ['New', 'Champions and a Dark King, rams and siege towers, gatehouses and boiling oil, spies, sellswords, Free Folk villages to capture, and clans that betray each other.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') :
     '<div class="ch"><img src="' + icon('human', 'u', 'king') + '"><div><div class="ct" style="color:' + C.col + '">You rule: ' + C.short + '</div><div class="cs">' + C.name + '</div></div></div>' +
     [['Legend', C.myth], ['Economy', C.econ], ['Battle', C.mil], ['Challenge', C.weak]].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('');
-  $('foeLbl').textContent = war ? 'Rival clans: all four Dark Kings' : 'Rival clans';
+  $('foeLbl').textContent = ch3 ? 'Clans: all four (the Orcs serve the Dragon)' : war ? 'Rival clans: all four Dark Kings' : 'Rival clans';
   $('foeRow').classList.toggle('lockd', war);
-  $('mStart').textContent = war ? 'Into Exile' : 'Claim the Throne';
+  $('mStart').textContent = ch3 ? 'Into the Dragonlands' : war ? 'Into Exile' : 'Claim the Throne';
   $('foeRow').innerHTML = RIVALS.map(r => '<button class="foe' + (SETUP.foes.includes(r) ? ' on' : '') + '" data-f="' + r + '"><img src="' + icon(r, 'u', 'u1') + '">' + CLANS[r].short + '</button>').join('');
   document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(SETUP[s.dataset.k]) === b.dataset.v)));
 }
 $('lvlRow').addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return; const ch = +b.dataset.l;
   if (ch === 2 && !ch2Unlocked()) { toast('Win Chapter 1 (the Age of Kings) to unlock The Dark Kings'); sfx('alert'); return; }
+  if (ch === 3 && !ch3Unlocked()) { toast('Win Chapter 2 (the Dark Kings) to unlock Birth of the Dragon'); sfx('alert'); return; }
   if (!ch) { toast('Coming soon'); return; }
   SETUP.ch = ch; sfx('click'); buildSetup();
 });
 $('foeRow').addEventListener('click', e => {
-  const b = e.target.closest('[data-f]'); if (!b || SETUP.ch === 2) return; const r = b.dataset.f, i = SETUP.foes.indexOf(r);
+  const b = e.target.closest('[data-f]'); if (!b || SETUP.ch >= 2) return; const r = b.dataset.f, i = SETUP.foes.indexOf(r);
   if (i >= 0) { if (SETUP.foes.length > 1) SETUP.foes.splice(i, 1); else toast('Choose at least one rival'); }
   else { SETUP.foes.push(r); if (SETUP.foes.length > 3) SETUP.foes.shift(); }
   sfx('click'); buildSetup();
@@ -4489,7 +5104,7 @@ function askSound(cb) {
 }
 $('mNew').addEventListener('click', () => { audioUnlock(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('mBack').addEventListener('click', () => { $('mSetup').classList.add('hidden'); $('mMain').classList.remove('hidden'); });
-$('mStart').addEventListener('click', () => { audioUnlock(); localStorage.setItem('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
+$('mStart').addEventListener('click', () => { audioUnlock(); localStorage.setItem('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch === 3 && ch3Unlocked()) { startChapter3(SETUP); return; } if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
 $('mTut').addEventListener('click', () => { audioUnlock(); askSound(() => { G = null; startTutorial(); sfx('fanfare'); }); });
 $('mContinue').addEventListener('click', () => { audioUnlock(); loadGame(latestSlot()); });
 $('mLoad').addEventListener('click', () => { audioUnlock(); openSlots('load'); });
@@ -4508,7 +5123,7 @@ function renderSlots() {
     const m = slotMeta(k), arm = SLOTUI.arm === k, del = SLOTUI.del === k;
     h += '<div class="slot' + (m ? '' : ' empty') + (arm ? ' arm' : '') + (!m && !save ? ' dis' : '') + '" data-s="' + k + '">' +
       (m && m.thumb ? '<img src="' + m.thumb + '">' : '<div class="st">' + (m ? '👑' : save ? '+' : '–') + '</div>') +
-      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === 2 ? 'Ch.2 · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
+      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
       (m ? '<div class="sd">' + (m.diff || '') + ' · ' + (m.map || '') + ' · approval ' + m.approval + '% · ' + fmtTime(m.time || 0) + ' played</div><div class="sd">' + fmtWhen(m.at) + '</div>' : '<div class="sd">' + (save ? 'Tap to save here' : 'No game saved') + '</div>') +
       (arm ? '<div class="sw">Tap again to overwrite</div>' : '') + '</div>' +
       (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
@@ -4541,7 +5156,7 @@ $('pQuit').addEventListener('click', () => { saveGame(true); G = null; showMenu(
 $('mMusic').addEventListener('click', e => { e.stopPropagation(); PREF.music = !PREF.music; savePrefs(); audioUnlock(); refreshMusicBtn(); });
 function refreshMusicBtn() { $('mMusic').classList.toggle('off', !PREF.music); $('mMusic').title = PREF.music ? 'Music on' : 'Music off'; }
 refreshMusicBtn();
-$('oNext').addEventListener('click', () => { audioUnlock(); const set = G ? G.set : SETUP; SETUP.ch = 2; try { localStorage.setItem('blw_setup', JSON.stringify(SETUP)); } catch (e) {} startChapter2({map: set.map, diff: set.diff, speed: set.speed}); });
+$('oNext').addEventListener('click', () => { audioUnlock(); const set = G ? G.set : SETUP, next = (set.ch || 1) + 1; SETUP.ch = next; try { localStorage.setItem('blw_setup', JSON.stringify(SETUP)); } catch (e) {} (next === 3 ? startChapter3 : startChapter2)({map: set.map, diff: set.diff, speed: set.speed}); });
 $('oNew').addEventListener('click', () => { G = null; showMenu(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('oMenu').addEventListener('click', () => { G = null; showMenu(); });
 function refreshPauseLabels() {
