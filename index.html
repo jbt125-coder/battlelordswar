@@ -4676,7 +4676,7 @@ const WIND_NAMES = ['an east wind', 'a south-east wind', 'a south wind', 'a sout
 const windName = () => WIND_NAMES[((Math.round((G.wind.a + Math.PI) / (Math.PI / 4)) % 8) + 8) % 8];
 // a small compass in the corner of the screen
 function sailHUD(c, tm) {
-  const x = 30, y = CHh - 30, a = G.wind.a;
+  const x = CW - 34, y = CHh - 84, a = G.wind.a;
   c.globalAlpha = 0.85; circ(c, x, y, 22, 'rgba(10,20,30,.6)'); c.strokeStyle = '#c8a860'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 20, 0, TAU); c.stroke();
   c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e8d8b0'; c.fillText('N', x, y - 12);
   c.save(); c.translate(x, y); c.rotate(a); poly(c, [15, 0, -9, -6, -5, 0, -9, 6], '#7fd0ff'); c.restore();
