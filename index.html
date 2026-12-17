@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#120d07">
-<title>Battle Lords War — Age of Kings</title>
+<title>Battle Lords War</title>
 <style>
 :root{--gd:#e8b84a;--gd2:rgba(232,184,74,.35);--gd3:rgba(232,184,74,.13);--txt:#f3e6c8;--dim:#b09c78;--bad:#ff6a5a;--good:#8fe07a;--ink:#1a1209}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -222,6 +222,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .votebar{position:relative;height:26px;border-radius:13px;background:#3a1010;overflow:hidden;margin:12px 0 4px;border:1px solid var(--gd2)}
 .votebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3a8a2a,#8fe07a);transition:width 2.2s cubic-bezier(.2,.8,.2,1)}
 .votebar em{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff}
+.lvl{cursor:pointer}
+.foes.lockd{opacity:.55;pointer-events:none}
+#obj .news{margin-top:3px;font-size:11.5px;max-width:330px;white-space:normal;animation:tin .3s ease-out}
+#cine{z-index:40;background:#000;align-items:flex-end;padding:0}
+#cineCv{position:fixed;inset:0;width:100%;height:100%}
+#cine .cbox{position:relative;width:100%;max-width:560px;margin:0 auto calc(env(safe-area-inset-bottom) + 16px);padding:14px 16px;border:1px solid rgba(255,120,80,.45);border-radius:14px;background:rgba(14,6,4,.82);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#cine .ct2{font-size:11px;letter-spacing:4px;color:#ff9a6a;font-weight:800;font-family:Arial,sans-serif;margin-bottom:6px}
+#cineTxt{font-size:16px;line-height:1.45;color:#f3e0c8;min-height:70px}
+#cine .cb{display:flex;gap:8px;margin-top:10px}
+#cine .cb button{flex:1;min-height:46px;border-radius:10px;border:1px solid rgba(255,140,90,.6);background:#2a120a;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:13px;font-family:Arial,sans-serif}
+#cine .cb button.go{flex:2;background:linear-gradient(#8a2a10,#4a1206);border-color:#ff9a6a;color:#fff0e0}
 .votebar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;text-shadow:0 1px 2px #000;font-family:Arial,sans-serif}
 </style>
 </head>
@@ -280,7 +291,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="lbl">Time period</div>
     <div class="lvls" id="lvlRow"></div>
     <div class="clanBox" id="clanBox"></div>
-    <div class="lbl">Rival clans</div>
+    <div class="lbl" id="foeLbl">Rival clans</div>
     <div class="foes" id="foeRow"></div>
     <div class="lbl">Map size</div>
     <div class="seg" data-k="map"><button data-v="large">Large</button><button data-v="huge">Huge</button></div>
@@ -355,9 +366,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p class="ssub" id="oSub" style="font-size:14px;line-height:1.4"></p>
     <div class="stats" id="oStats"></div>
     <div id="oLesson" class="help" style="margin:6px 0 4px"></div>
+    <button class="mbtn go hidden" id="oNext">Continue to Chapter 2 ▶</button>
     <button class="mbtn go" id="oNew">New Kingdom</button>
     <button class="mbtn alt" id="oMenu">Main Menu</button>
   </div>
+</div>
+
+<div id="cine" class="ov hidden">
+  <canvas id="cineCv"></canvas>
+  <div class="cbox"><div class="ct2">CHAPTER 2 · THE DARK KINGS</div><div id="cineTxt"></div><div class="cb"><button id="cineSkip">Skip</button><button class="go" id="cineNext">Continue</button></div></div>
 </div>
 
 <script>
@@ -401,7 +418,7 @@ const RIVALS = ['dwarf', 'orc', 'wizard', 'barb'];
 
 // ---------- the Humans (player clan) ----------
 const HUMAN_B = {
-  hq:       {name: 'Castle', size: 4, hp: 2400, cost: {}, time: 120, pop: 10, depot: 'all', trains: ['worker', 'king'], power: 2, sight: 12, w: {dmg: 8, range: 210, cd: 1.4, proj: 'arrow'}, desc: 'Seat of your rule. Trains villagers, stores every resource and holds the yearly vote.'},
+  hq:       {name: 'Castle', size: 4, hp: 2400, cost: {}, time: 120, found: 1, pop: 10, depot: 'all', trains: ['worker', 'king'], power: 2, sight: 12, w: {dmg: 8, range: 210, cd: 1.4, proj: 'arrow'}, desc: 'Seat of your rule. Trains villagers, stores every resource and holds the yearly vote.'},
   house:    {name: 'Cottage', size: 2, hp: 350, cost: {wood: 50}, time: 18, pop: 5, sight: 4, desc: 'Homes for 5 more people. In winter each cottage burns a little firewood.'},
   farm:     {name: 'Farm', size: 3, hp: 300, cost: {wood: 70}, time: 22, food: 0.45, place: 'farm', sight: 4, desc: 'Grows food in spring, summer and autumn. The soil tires over the years unless you research Crop Rotation.'},
   lumber:   {name: 'Lumber Camp', size: 2, hp: 400, cost: {wood: 60}, time: 20, depot: ['tree'], sight: 6, desc: 'Drop-off point for wood. Build it beside a forest. With Forestry it replants saplings nearby.'},
@@ -416,9 +433,10 @@ const HUMAN_B = {
   smith:    {name: 'Blacksmith', size: 3, hp: 700, cost: {wood: 120, stone: 60}, time: 40, use: 3, sight: 6, smith: 1, desc: 'Forges better weapons and armor (uses coal and gold). Needs 3 power.'},
   barracks: {name: 'Barracks', size: 3, hp: 900, cost: {wood: 150, stone: 40}, time: 40, trains: ['sword', 'archer'], sight: 6, desc: 'Trains swordsmen and archers.'},
   stable:   {name: 'Stables', size: 3, hp: 800, cost: {wood: 150, gold: 50}, time: 45, trains: ['knight'], req: 'smith', sight: 6, desc: 'Trains knights. Horses eat a lot.'},
-  workshop: {name: 'Siege Workshop', size: 3, hp: 800, cost: {wood: 180, stone: 60, gold: 60}, time: 50, trains: ['catapult'], req: 'lab', use: 3, sight: 6, desc: 'Builds catapults for breaking castles. Needs 3 power.'},
+  workshop: {name: 'Siege Workshop', size: 3, hp: 800, cost: {wood: 180, stone: 60, gold: 60}, time: 50, trains: ['catapult', 'ram', 'stower'], req: 'lab', use: 3, sight: 6, desc: 'Builds catapults for breaking castles. Needs 3 power.'},
   tower:    {name: 'Watchtower', size: 2, hp: 900, cost: {stone: 90, wood: 30}, time: 35, sight: 9, w: {dmg: 11, range: 230, cd: 1.1, proj: 'arrow'}, desc: 'Archers shoot at anything that comes close. Makes your people feel safe.'},
-  wall:     {name: 'Stone Wall', size: 1, hp: 500, cost: {stone: 6}, time: 4, wall: 1, sight: 2, desc: 'Drag a line of wall. Your own people pass through the gates; enemies must break through.'}
+  wall:     {name: 'Stone Wall', size: 1, hp: 500, cost: {stone: 6}, time: 4, wall: 1, sight: 2, desc: 'Drag a line of wall. Your own people pass through the gates; enemies must break through.'},
+  gatehouse: {name: 'Gatehouse', size: 2, hp: 1500, cost: {stone: 110, wood: 40}, time: 35, gate: 1, sight: 8, ch: 2, w: {dmg: 9, range: 200, cd: 1.2, proj: 'arrow'}, desc: 'A fortified gate with archers. Your people walk through; enemies must batter it down. Place it in a gap in your walls.'}
 };
 const HUMAN_U = {
   worker:   {name: 'Villager', hp: 45, armor: 0, dmg: 4, range: 100, cd: 1.3, speed: 62, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'arrow', worker: 1, eat: EAT.worker, desc: 'Gathers, builds, fishes and hunts.'},
@@ -426,12 +444,14 @@ const HUMAN_U = {
   sword:    {name: 'Swordsman', hp: 130, armor: 2, dmg: 11, range: 20, cd: 1, speed: 58, sight: 6, cost: {food: 60, gold: 20}, time: 18, pop: 1, r: 8, proj: 'melee', eat: EAT.mil, desc: 'Sturdy infantry.'},
   archer:   {name: 'Archer', hp: 75, armor: 0, dmg: 9, range: 150, cd: 1.3, speed: 62, sight: 8, cost: {food: 45, wood: 35}, time: 18, pop: 1, r: 7, proj: 'arrow', eat: EAT.mil, desc: 'Ranged support. Keep them behind the swords.'},
   knight:   {name: 'Knight', hp: 230, armor: 3, dmg: 17, range: 22, cd: 1.1, speed: 95, sight: 7, cost: {food: 100, gold: 70}, time: 28, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09, desc: 'Fast heavy cavalry.'},
-  catapult: {name: 'Catapult', hp: 160, armor: 1, dmg: 48, range: 270, cd: 4, speed: 38, sight: 8, cost: {wood: 160, gold: 80}, time: 35, pop: 2, r: 12, proj: 'rock', splash: 30, vsB: 2.5, eat: 0.02, desc: 'Hurls boulders. Devastating against buildings.'}
+  catapult: {name: 'Catapult', hp: 160, armor: 1, dmg: 48, range: 270, cd: 4, speed: 38, sight: 8, cost: {wood: 160, gold: 80}, time: 35, pop: 2, r: 12, proj: 'rock', splash: 30, vsB: 2.5, eat: 0.02, desc: 'Hurls boulders. Devastating against buildings.'},
+  ram:      {name: 'Battering Ram', hp: 420, armor: 6, dmg: 40, range: 22, cd: 2.2, speed: 40, sight: 5, cost: {wood: 150, gold: 40}, time: 30, pop: 2, r: 13, proj: 'melee', vsB: 3, bOnly: 1, eat: 0, ch: 2, desc: 'Smashes walls and gates. Arrows barely scratch it, but it cannot fight soldiers.'},
+  stower:   {name: 'Siege Tower', hp: 520, armor: 4, dmg: 10, range: 210, cd: 0.8, speed: 34, sight: 9, cost: {wood: 220, stone: 40, gold: 60}, time: 40, pop: 3, r: 14, proj: 'arrow', eat: 0.03, ch: 2, desc: 'A rolling tower of archers that shoots over walls. Slow but tough.'}
 };
 const BUILD_CATS = [
   {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'farm', 'lumber', 'mine', 'dock', 'lodge']},
   {k: 'pow', n: 'Power & Learning', g: '⚙', list: ['wheel', 'windmill', 'furnace', 'library', 'lab', 'smith']},
-  {k: 'mil', n: 'Military', g: '🛡', list: ['barracks', 'stable', 'workshop', 'tower', 'wall']}
+  {k: 'mil', n: 'Military', g: '🛡', list: ['barracks', 'stable', 'workshop', 'tower', 'wall', 'gatehouse']}
 ];
 
 // ---------- rival clans (computer) ----------
@@ -442,7 +462,8 @@ function rivalB(n, w) {
     depot:    {name: n[2], size: 2, hp: 450, cost: {wood: 70}, time: 20, depot: 'all', sight: 6},
     barracks: {name: n[3], size: 3, hp: 900, cost: {wood: 150}, time: 40, trains: ['u1'], sight: 6},
     range:    {name: n[4], size: 3, hp: 850, cost: {wood: 140, gold: 40}, time: 45, trains: ['u2', 'u3'], req: 'barracks', sight: 6},
-    tower:    {name: n[5], size: 2, hp: 900, cost: {wood: 80, gold: 30}, time: 35, sight: 9, w: {dmg: 10, range: 220, cd: 1.2, proj: w.proj}}
+    tower:    {name: n[5], size: 2, hp: 900, cost: {wood: 80, gold: 30}, time: 35, sight: 9, w: {dmg: 10, range: 220, cd: 1.2, proj: w.proj}},
+    wall:     {name: n[6], size: 1, hp: 650, cost: {stone: 6}, time: 4, wall: 1, sight: 2}
   };
 }
 const CLANS = {
@@ -450,49 +471,64 @@ const CLANS = {
     myth: 'Descendants of the river-kings. Legend says the first crown was forged from a fallen star, to show the people their rightful ruler, but that the crown belongs to whoever the people choose. Every winter the villages gather at the castle to vote.',
     econ: 'Builders and scholars: mines, mills, libraries and labs.', mil: 'Balanced: swordsmen, archers, knights and catapults, led by the King.', weak: 'Many needs: food, wood, stone, coal, gold, power and education, and the vote.'},
   dwarf: {name: 'Ironhold Dwarves', short: 'Dwarves', col: '#e3a234', skin: '#e0a888', style: 'stone',
-    b: rivalB(['Stone Hall', 'Burrow', 'Delving', 'Warden Hall', 'Bolt Works', 'Rune Tower'], {dmg: 9, range: 210, cd: 1.5, proj: 'bolt'}),
+    b: rivalB(['Stone Hall', 'Burrow', 'Delving', 'Warden Hall', 'Bolt Works', 'Rune Tower', 'Rune Wall'], {dmg: 9, range: 210, cd: 1.5, proj: 'bolt'}),
     units: {
       worker: {name: 'Miner', hp: 60, armor: 1, dmg: 5, range: 20, cd: 1.3, speed: 55, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'melee', worker: 1, eat: EAT.worker},
       u1: {name: 'Axe Warden', hp: 165, armor: 3, dmg: 12, range: 20, cd: 1.1, speed: 50, sight: 6, cost: {food: 60, gold: 25}, time: 20, pop: 1, r: 8, proj: 'melee', eat: EAT.mil},
       u2: {name: 'Crossbowman', hp: 85, armor: 1, dmg: 13, range: 165, cd: 1.9, speed: 52, sight: 8, cost: {food: 45, wood: 35}, time: 20, pop: 1, r: 7, proj: 'bolt', eat: EAT.mil},
-      u3: {name: 'Ironclad', hp: 330, armor: 5, dmg: 20, range: 22, cd: 1.3, speed: 42, sight: 6, cost: {food: 100, gold: 80}, time: 30, pop: 2, r: 10, proj: 'melee', eat: 0.07}
+      u3: {name: 'Ironclad', hp: 330, armor: 5, dmg: 20, range: 22, cd: 1.3, speed: 42, sight: 6, cost: {food: 100, gold: 80}, time: 30, pop: 2, r: 10, proj: 'melee', eat: 0.07},
+      hero: {name: 'Thane Brokk', title: 'Battle-Thane', hp: 900, armor: 6, dmg: 26, range: 22, cd: 1.2, speed: 50, sight: 8, cost: {food: 150, gold: 200}, time: 40, pop: 2, r: 11, proj: 'melee', hero: 1, power: 'slam', eat: 0.08}
     },
     pref: {dig: 0.45, tree: 0.3, food: 0.25}, forge: 1,
     myth: 'Children of the Stone Father, carved from the roots of the mountains. They believe every seam of ore is a gift that must be dug out before the mountain sleeps. Their deep forges never go cold, and the smoke drifts over every kingdom around them.',
     econ: 'Digs mountains bare. Their forges add smoke to the whole realm.', mil: 'Slow, heavily armored axes, crossbows and Ironclads.', weak: 'Slow to march. Will make peace if your army is strong.'},
   orc: {name: 'Gorefang Orcs', short: 'Orcs', col: '#d23c2c', skin: '#7aa04a', style: 'hide',
-    b: rivalB(['War Den', 'Hide Hut', 'Butcher Pit', 'Blood Pit', 'Spear Rack', 'Skull Totem'], {dmg: 9, range: 190, cd: 1.3, proj: 'spear'}),
+    b: rivalB(['War Den', 'Hide Hut', 'Butcher Pit', 'Blood Pit', 'Spear Rack', 'Skull Totem', 'Spike Wall'], {dmg: 9, range: 190, cd: 1.3, proj: 'spear'}),
     units: {
       worker: {name: 'Peon', hp: 50, armor: 0, dmg: 5, range: 90, cd: 1.4, speed: 62, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'spear', worker: 1, eat: EAT.worker},
       u1: {name: 'Grunt', hp: 150, armor: 1, dmg: 13, range: 20, cd: 1, speed: 62, sight: 6, cost: {food: 60, gold: 15}, time: 18, pop: 1, r: 8, proj: 'melee', eat: EAT.mil},
       u2: {name: 'Spear Thrower', hp: 80, armor: 0, dmg: 10, range: 140, cd: 1.3, speed: 64, sight: 8, cost: {food: 45, wood: 30}, time: 18, pop: 1, r: 7, proj: 'spear', eat: EAT.mil},
-      u3: {name: 'Boar Rider', hp: 245, armor: 2, dmg: 18, range: 22, cd: 1.1, speed: 92, sight: 7, cost: {food: 110, gold: 50}, time: 28, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09}
+      u3: {name: 'Boar Rider', hp: 245, armor: 2, dmg: 18, range: 22, cd: 1.1, speed: 92, sight: 7, cost: {food: 110, gold: 50}, time: 28, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09},
+      hero: {name: 'Grishak Skullsplitter', title: 'Warchief', hp: 820, armor: 4, dmg: 28, range: 22, cd: 1, speed: 70, sight: 8, cost: {food: 150, gold: 200}, time: 40, pop: 2, r: 11, proj: 'melee', hero: 1, power: 'drums', eat: 0.08}
     },
     pref: {hunt: 0.6, tree: 0.3, dig: 0.1}, hunter: 1, aggro: 1.25,
     myth: 'Born when the Ash Wolf bled on the first battlefield. The Gorefang believe the hunt is holy and the strong eat first. They take every beast they can find, and when their lands are empty they come for yours.',
     econ: 'Over-hunts its lands. When the herds are gone, hungry orcs raid.', mil: 'Fierce grunts, spear throwers and fast boar riders.', weak: 'Respects only strength: defeat a war party before they will talk peace.'},
   wizard: {name: 'Silver Grove Wizards', short: 'Wizards', col: '#a06cff', skin: '#e8c8a8', style: 'arcane',
-    b: rivalB(['Moon Spire', 'Lantern Cottage', 'Herb Store', 'Warden Lodge', 'Arcane Sanctum', 'Crystal Ward'], {dmg: 11, range: 220, cd: 1.6, proj: 'orb'}),
+    b: rivalB(['Moon Spire', 'Lantern Cottage', 'Herb Store', 'Warden Lodge', 'Arcane Sanctum', 'Crystal Ward', 'Thorn Wall'], {dmg: 11, range: 220, cd: 1.6, proj: 'orb'}),
     units: {
       worker: {name: 'Acolyte', hp: 40, armor: 0, dmg: 5, range: 110, cd: 1.5, speed: 60, sight: 7, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'orb', worker: 1, eat: EAT.worker},
       u1: {name: 'Grove Warden', hp: 125, armor: 1, dmg: 10, range: 20, cd: 1, speed: 58, sight: 6, cost: {food: 60, gold: 20}, time: 18, pop: 1, r: 8, proj: 'melee', eat: EAT.mil},
       u2: {name: 'Battle Mage', hp: 70, armor: 0, dmg: 16, range: 170, cd: 1.8, speed: 56, sight: 9, cost: {food: 50, gold: 40}, time: 22, pop: 1, r: 7, proj: 'orb', splash: 18, eat: EAT.mil},
-      u3: {name: 'Treant', hp: 380, armor: 4, dmg: 22, range: 24, cd: 1.4, speed: 40, sight: 6, cost: {food: 80, wood: 60, gold: 40}, time: 32, pop: 2, r: 12, proj: 'melee', regen: 2, eat: 0.02}
+      u3: {name: 'Treant', hp: 380, armor: 4, dmg: 22, range: 24, cd: 1.4, speed: 40, sight: 6, cost: {food: 80, wood: 60, gold: 40}, time: 32, pop: 2, r: 12, proj: 'melee', regen: 2, eat: 0.02},
+      hero: {name: 'Archmage Elowen', title: 'Archmage', hp: 600, armor: 2, dmg: 24, range: 190, cd: 1.6, speed: 56, sight: 10, cost: {food: 150, gold: 200}, time: 40, pop: 2, r: 10, proj: 'orb', splash: 22, hero: 1, power: 'starfall', regen: 3, eat: 0.06}
     },
     pref: {food: 0.35, dig: 0.35, tree: 0.3}, grove: 1, farmFood: 0.4, aggro: 0.6,
     myth: 'Keepers of the Silver Grove, where the first tree sang the world awake. Their magic flows from living forests. Cut the sacred trees around their spire and they answer with fire. Of all the clans they are the most willing to make peace.',
     econ: 'Lives off its gardens and shoals. Never fells the trees around its spire.', mil: 'Battle mages hurl exploding orbs; treants are slow and huge.', weak: 'Fragile mages. Angered if you cut trees near their grove.'},
   barb: {name: 'Northmen Barbarians', short: 'Barbarians', col: '#36c0a6', skin: '#f0c8a0', style: 'long',
-    b: rivalB(['Mead Hall', 'Longhouse', 'Smokehouse', 'Fighting Ring', 'Axe Yard', 'Watch Post'], {dmg: 9, range: 190, cd: 1.3, proj: 'axe'}),
+    b: rivalB(['Mead Hall', 'Longhouse', 'Smokehouse', 'Fighting Ring', 'Axe Yard', 'Watch Post', 'Palisade'], {dmg: 9, range: 190, cd: 1.3, proj: 'axe'}),
     units: {
       worker: {name: 'Thrall', hp: 55, armor: 0, dmg: 5, range: 20, cd: 1.2, speed: 62, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'melee', worker: 1, eat: EAT.worker},
       u1: {name: 'Berserker', hp: 140, armor: 0, dmg: 15, range: 20, cd: 0.9, speed: 70, sight: 6, cost: {food: 60, gold: 15}, time: 18, pop: 1, r: 8, proj: 'melee', eat: EAT.mil},
       u2: {name: 'Axe Thrower', hp: 85, armor: 0, dmg: 11, range: 130, cd: 1.3, speed: 66, sight: 8, cost: {food: 45, wood: 30}, time: 18, pop: 1, r: 7, proj: 'axe', eat: EAT.mil},
-      u3: {name: 'Raider', hp: 205, armor: 1, dmg: 15, range: 22, cd: 1, speed: 105, sight: 8, cost: {food: 100, gold: 50}, time: 26, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09}
+      u3: {name: 'Raider', hp: 205, armor: 1, dmg: 15, range: 22, cd: 1, speed: 105, sight: 8, cost: {food: 100, gold: 50}, time: 26, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09},
+      hero: {name: 'Ulfgar Bloodaxe', title: 'Berserker Jarl', hp: 850, armor: 3, dmg: 30, range: 22, cd: 0.9, speed: 78, sight: 8, cost: {food: 150, gold: 200}, time: 40, pop: 2, r: 11, proj: 'melee', hero: 1, power: 'rage', eat: 0.08}
     },
     pref: {hunt: 0.35, tree: 0.45, dig: 0.2}, raider: 1, aggro: 1.5,
     myth: 'The Northmen sailed from the frozen fjords following the raven Skarn, who taught them that what can be taken is theirs by right. They build little and raid often, carrying off food and gold. Gold can buy their peace, for a price.',
     econ: 'Builds little; raids steal food and gold from your stores.', mil: 'Berserkers, axe throwers and lightning-fast raiders.', weak: 'Few defenses at home. Will take a large tribute for peace.'},
+  free: {name: 'The Free Folk', short: 'Free Folk', col: '#b8ae96', skin: '#e0b48c', style: 'free',
+    b: {
+      village: {name: 'Free Village', size: 3, hp: 1100, cost: {}, time: 1, site: 1, depot: 'all', sight: 7, desc: 'Pays its lord 7 gold a minute and stores any goods.'},
+      wtower:  {name: 'Old Watchtower', size: 2, hp: 1300, cost: {}, time: 1, site: 1, sight: 11, w: {dmg: 11, range: 240, cd: 1.1, proj: 'arrow'}, desc: 'Sees far and shoots at its lord\'s enemies.'},
+      camp:    {name: 'Sellsword Camp', size: 3, hp: 1000, cost: {}, time: 1, site: 1, sight: 7, camp: 1, desc: 'Hire mercenary bands for gold. They serve for a few minutes, then leave.'}
+    },
+    units: {
+      sellsword: {name: 'Sellsword', hp: 150, armor: 2, dmg: 13, range: 20, cd: 1, speed: 62, sight: 6, cost: {}, time: 1, pop: 0, r: 8, proj: 'melee', eat: 0, merc: 1, desc: 'A hired blade. Paid in gold, gone when the contract ends.'},
+      xbow:      {name: 'Hired Crossbow', hp: 85, armor: 1, dmg: 13, range: 170, cd: 1.7, speed: 58, sight: 8, cost: {}, time: 1, pop: 0, r: 7, proj: 'bolt', eat: 0, merc: 1, desc: 'A hired crossbowman. Paid in gold, gone when the contract ends.'},
+      ogre:      {name: 'Hill Ogre', hp: 520, armor: 3, dmg: 34, range: 24, cd: 1.6, speed: 50, sight: 6, cost: {}, time: 1, pop: 0, r: 13, proj: 'melee', splash: 20, vsB: 1.6, eat: 0, merc: 1, desc: 'A huge hired brute that smashes walls and men alike.'}
+    }},
   wild: {name: 'Wildlife', short: 'Wild', col: '#a07a48', b: {},
     units: {
       deer: {name: 'Deer', hp: 40, armor: 0, dmg: 0, range: 0, cd: 1, speed: 78, sight: 6, cost: {}, time: 1, pop: 0, r: 9, proj: 'none', animal: 1, flee: 1},
@@ -512,7 +548,8 @@ const TECHS = {
   gears:    {name: 'Iron Gears', g: '⚙', cost: {know: 90, gold: 60}, time: 55, desc: 'Water wheels and windmills make 50% more power.'},
   press:    {name: 'Printing Press', g: '📖', cost: {know: 120, gold: 80}, time: 60, desc: 'Libraries make twice the knowledge and seat twice the readers.'},
   medicine: {name: 'Herbal Medicine', g: '🌿', cost: {know: 100, gold: 50}, time: 55, desc: 'Better health, and smoke does half the harm.'},
-  masonry:  {name: 'Masonry', g: '🧱', cost: {know: 80, gold: 50}, time: 50, desc: 'Buildings and walls get 30% more health.'}
+  masonry:  {name: 'Masonry', g: '🧱', cost: {know: 80, gold: 50}, time: 50, desc: 'Buildings and walls get 30% more health.'},
+  oil:      {name: 'Boiling Oil', g: '🔥', cost: {know: 70, gold: 60}, time: 45, ch: 2, desc: 'Walls and gatehouses pour boiling oil: enemies who hack at them get burned.'}
 };
 const SMITH_UP = {w: {name: 'Weapons', g: '⚔'}, a: {name: 'Armor', g: '🛡'}};
 const smithCost = lv => ({coal: 30 * lv, gold: 40 * lv});
@@ -530,6 +567,7 @@ const LESSONS = {
   soil: {t: 'Tired soil', m: 'Growing the same crop year after year drains the soil, so this farm yields less each season. <b>Crop Rotation</b> lets the fields rest and recover.'},
   winter: {t: 'Winter is coming', m: 'Nothing grows in winter: farms stop, animals do not breed and fish regrow slowly. Your people eat more and every cottage burns firewood. Stock food and wood during autumn.'},
   vote: {t: 'The people\'s vote', m: 'At the end of every winter your people vote on your rule. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose a vote and an uprising begins: fix things within one season, or lose the crown.'},
+  warburn: {t: 'War scars the land', m: 'Fire from war spreads into the forest. Burned trees are gone, and the deer that sheltered there lose their home. Armies also eat a lot, so a long war empties the stores and the land. Fight where it matters, and leave the forests standing.'},
   power: {t: 'Power', m: 'Libraries, the Research Lab, the Blacksmith and the Siege Workshop need power. Water wheels (on a river) and windmills (best on hills) are clean. Coal furnaces are strong but smoky. Without enough power those buildings work slower.'}
 };
 
@@ -541,14 +579,51 @@ const DIFF = {
 };
 const AI_ORDER = ['house', 'barracks', 'depot', 'house', 'tower', 'range', 'house', 'barracks', 'house', 'tower', 'range', 'house', 'house'];
 const LEVELS_INFO = [
-  {n: 'Age of Kings', d: '1100–1300 AD', on: 1},
-  {n: 'Age of Sail', d: 'Coming soon', on: 0},
-  {n: 'Age of Steam', d: 'Coming soon', on: 0}
+  {n: 'Age of Kings', d: 'Chapter 1 · 1100–1300 AD', ch: 1},
+  {n: 'The Dark Kings', d: 'Chapter 2 · the war years', ch: 2},
+  {n: 'Age of Sail', d: 'Coming soon', ch: 0}
 ];
+// ---------- Chapter 2: the Dark Kings ----------
+const chap = () => G && G.set && G.set.ch === 2 ? 2 : 1;
+// One-time grandfathering: the first version never recorded a Chapter 1 win, so anyone this browser saw play before the update gets Chapter 2.
+try { if (!localStorage.getItem('blw_v2')) { if (['blw_prefs', 'blw_setup', 'blw_trained', 'blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'].some(k => localStorage.getItem(k) != null)) localStorage.setItem('blw_ch2', '1'); localStorage.setItem('blw_v2', '1'); } } catch (e) {}
+const ch2Unlocked = () => { try { return localStorage.getItem('blw_ch2') === '1'; } catch (e) { return false; } };
+const POWER = {
+  slam: {n: 'Earthshaker', cd: 14},
+  drums: {n: 'War Drums', cd: 20},
+  starfall: {n: 'Starfall', cd: 16},
+  rage: {n: 'Blood Rage', cd: 18},
+  cry: {n: 'Rally Cry', cd: 45}
+};
+const HIRE = {
+  band: {n: 'Sellswords ×3', u: 'sellsword', k: 3, cost: {gold: 150}},
+  xbows: {n: 'Crossbows ×3', u: 'xbow', k: 3, cost: {gold: 160}},
+  ogre: {n: 'Hill Ogre', u: 'ogre', k: 1, cost: {gold: 210}}
+};
+const MERC_TIME = 240;
+const SCHEMES = {
+  discord: {n: 'Sow Discord', g: '🗡', cost: {gold: 150}, catch: 0.25, d: 'Turn them against their nearest neighbour'},
+  sabotage: {n: 'Sabotage', g: '💣', cost: {gold: 100}, catch: 0.2, d: 'Burn their stores and damage their works'},
+  intel: {n: 'Learn Plans', g: '👁', cost: {gold: 60}, catch: 0, d: 'See their army and their next war party'},
+  envoy: {n: 'Send Envoy', g: '🕊', cost: {}, catch: 0, d: 'Ask for peace'}
+};
+const BRIEF = {
+  exile: 'Your Majesty, we have crossed the mountains into the <b>Ashen Marches</b>. We must <b>found a new castle</b> before winter. The open ground by the pond would serve well. Tap <b>Found Castle</b>.',
+  rule: 'Four Dark Kings rule this land, and they all make war. There will be no treaties here. <b>Destroy every rival castle</b> to win. In wartime there are no votes, but watch your people\'s <b>morale</b>: below 40% they work slowly, and below 20% soldiers desert.',
+  sites: 'The <b>Free Folk</b> live between the clans. Stand soldiers beside a village, watchtower or sellsword camp and hold the ground to <b>capture</b> it. Villages pay gold, watchtowers shoot, and sellsword camps hire <b>mercenaries</b>. Enemies can knock a site down and take it.',
+  walls: 'Their castle sits behind <b>stone walls</b>. Soldiers can hack through, but a <b>Battering Ram</b> or <b>Siege Tower</b> from the Siege Workshop does it far faster. In this war the workshop only needs a <b>Blacksmith</b>.',
+  hero: 'That is a clan <b>champion</b>. Champions are very strong and have a special power. Kill one and the clan needs a long time to raise another. Your King has a power too: select him and use <b>Rally Cry</b>.',
+  spies: 'In this land envoys are not welcome: the Dark Kings kill messengers and march to war. Instead, use <b>Spies</b>: sow discord between clans, sabotage their stores, or learn their plans. A spy can be caught.',
+  envoy: 'They killed our envoy. In the age of the Dark Kings, asking for peace is taken as weakness, and weakness invites war. Their army is coming.',
+  alli: 'The Dark Kings make <b>pacts</b> and break them again. Allied clans will not fight each other. Watch the <b>War News</b>, and use spies to turn them against each other.',
+  merc: 'The sellswords serve you now. Select the camp to <b>hire mercenaries</b> for gold. They need no food or homes, but they leave when their contract ends.',
+  morale: 'Morale is falling. War weariness comes from hunger, losses, smoke and sickness. Below 40% your workers slow down; below 20% soldiers start to desert.',
+  boss: 'Beware the <b>Dark King</b>. He leads the strongest clan, his castle is the hardest to break, and his champion is the deadliest. When he falls, the other clans will lose heart.'
+};
 const US = e => CLANS[e.race].units[e.type];
 const BS = e => CLANS[e.race].b[e.type];
 const S = e => e.k === 'u' ? US(e) : BS(e);
-const maxHP = e => e.k === 'b' ? BS(e).hp * (G.players[e.owner].bhp || 1) : US(e).hp;
+const maxHP = e => e.k === 'b' ? BS(e).hp * (G.players[e.owner].bhp || 1) * (e.hpx || 1) : US(e).hp * (e.hpx || 1);
 const aiD = () => DIFF[G.set.diff] || DIFF.normal;
 /* ============================== UTIL ============================== */
 const $ = id => document.getElementById(id);
@@ -582,7 +657,7 @@ const BUILDABLE = [1, 1, 0, 0, 0, 1, 0, 1];
 let MW = 0, MH = 0, TERR = null, BLOCK = null, BOWN = null, VIS = null, EXP = null, FORESTM = null, TREEAT = null;
 const isWater = t => t === 3 || t === 4;
 
-function genMap(seed, size, nClans) {
+function genMap(seed, size, nClans, ch) {
   MW = MH = size;
   const N = size, R = mulberry(seed), s = seed % 997;
   TERR = new Uint8Array(N * N); FORESTM = new Uint8Array(N * N);
@@ -598,7 +673,7 @@ function genMap(seed, size, nClans) {
     TERR[I(x, y)] = t;
   }
   // starting positions: corners (the player is always bottom-left)
-  const M = 14, corners = [[M, N - M], [N - M, M], [M, M], [N - M, N - M]];
+  const M = 14, corners = [[M, N - M], [N - M, M], [M, M], [N - M, N - M], [N - M, N >> 1]];
   const starts = [];
   for (let i = 0; i < nClans; i++) { const c = corners[i]; starts.push({tx: c[0] + Math.round((R() - 0.5) * 4), ty: c[1] + Math.round((R() - 0.5) * 4)}); }
   const clearDisc = (cx, cy, r, t) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) set(cx + x, cy + y, t); };
@@ -639,6 +714,23 @@ function genMap(seed, size, nClans) {
     }
   });
   for (const st of starts) clearDisc(st.tx, st.ty, 5, 0);
+  // chapter 2: the Free Folk's villages, watchtowers and sellsword camps between the clans
+  const sites = [];
+  if (ch === 2) {
+    const okSpot = (x, y, s) => { for (let yy = y - 2; yy < y + s + 2; yy++) for (let xx = x - 2; xx < x + s + 2; xx++) { if (!inb(xx, yy)) return false; const t = TERR[I(xx, yy)]; if (isWater(t) || t === 6) return false; } return true; };
+    const farOk = (x, y, minS) => starts.every((st, i) => Math.hypot(st.tx - x, st.ty - y) >= (i === 0 ? minS : 17)) && sites.every(q => Math.hypot(q.tx - x, q.ty - y) >= 13) && ponds.every(pd => Math.hypot(pd.x - x, pd.y - y) >= 6);
+    const place = (type, x, y) => {
+      const sz = type === 'wtower' ? 2 : 3;
+      for (let yy = y - 2; yy < y + sz + 2; yy++) for (let xx = x - 2; xx < x + sz + 2; xx++) if (inb(xx, yy) && TERR[I(xx, yy)] === 2) TERR[I(xx, yy)] = 0;
+      sites.push({type, tx: x, ty: y});
+    };
+    // a sellsword camp a short march from where the exiles arrive
+    const p0 = starts[0], a0 = Math.atan2(N / 2 - p0.ty, N / 2 - p0.tx);
+    for (let k = 0; k < 200; k++) { const a = a0 + (R() - 0.5) * 1.4, d = 15 + R() * 5, x = Math.round(p0.tx + Math.cos(a) * d) - 1, y = Math.round(p0.ty + Math.sin(a) * d) - 1; if (x > 4 && y > 4 && x < N - 7 && y < N - 7 && okSpot(x, y, 3) && farOk(x, y, 13)) { place('camp', x, y); break; } }
+    const want = N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village', 'wtower', 'village', 'camp'] : ['village', 'wtower', 'village', 'camp', 'wtower', 'village'];
+    for (const type of want) for (let k = 0; k < 400; k++) { const x = 6 + (R() * (N - 14) | 0), y = 6 + (R() * (N - 14) | 0); if (okSpot(x, y, type === 'wtower' ? 2 : 3) && farOk(x, y, 18)) { place(type, x, y); break; } }
+  }
+  const inSite = (x, y) => sites.some(q => x >= q.tx - 2 && y >= q.ty - 2 && x <= q.tx + (q.type === 'wtower' ? 3 : 4) && y <= q.ty + (q.type === 'wtower' ? 3 : 4));
   // beaches around still water
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
     const t = TERR[I(x, y)]; if (t !== 0 && t !== 1) continue;
@@ -650,11 +742,11 @@ function genMap(seed, size, nClans) {
   for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
     const t = TERR[I(x, y)]; if (t !== 0 && t !== 1 && t !== 5) continue;
     const f = fbm(x / 7 + 90, y / 7 + 90, s + 77);
-    if (f > 0.55 && !nearStart(x, y, 7)) FORESTM[I(x, y)] = 1;
+    if (f > 0.55 && !nearStart(x, y, 7) && !inSite(x, y)) FORESTM[I(x, y)] = 1;
   }
   const res = [], herds = [];
   const occupied = new Uint8Array(N * N);
-  const addRes = (kind, x, y, amount) => { if (!inb(x, y) || occupied[I(x, y)]) return false; occupied[I(x, y)] = 1; res.push({kind, tx: x, ty: y, amount, max: amount}); return true; };
+  const addRes = (kind, x, y, amount) => { if (!inb(x, y) || occupied[I(x, y)] || inSite(x, y)) return false; occupied[I(x, y)] = 1; res.push({kind, tx: x, ty: y, amount, max: amount}); return true; };
   const free = (x, y) => inb(x, y) && !occupied[I(x, y)] && PASS[TERR[I(x, y)]] && TERR[I(x, y)] !== 6;
   starts.forEach((st, i) => {
     const pd = ponds[i], ap = Math.atan2(pd.y - st.ty, pd.x - st.tx);
@@ -735,7 +827,7 @@ function genMap(seed, size, nClans) {
     }
     if (ok) break;
   }
-  return {starts, res, herds};
+  return {starts, res, herds, sites};
 }
 /* ============================== STATE / ENTITIES ============================== */
 let G = null;
@@ -749,7 +841,7 @@ function mkUnit(owner, type, x, y, race) {
 function mkBuilding(owner, type, tx, ty, built) {
   const p = G.players[owner], st = CLANS[p.race].b[type], hm = p.bhp || 1;
   const e = addEnt({k: 'b', owner, race: p.race, type, tx, ty, sz: st.size, x: (tx + st.size / 2) * T, y: (ty + st.size / 2) * T, hp: built ? st.hp * hm : st.hp * hm * 0.1, built: built ? 1 : 0, prog: built ? 1 : 0, q: [], rally: null, cd: 0, aim: Math.random() * TAU, seen: 0, scanT: 0, fert: 1, on: 1});
-  setBlock(e, st.wall ? 4 : 2);
+  setBlock(e, st.wall || st.gate ? 4 : 2);
   return e;
 }
 function mkRes(r) {
@@ -904,18 +996,26 @@ function edgeDist(x, y, e) {
 }
 const peaceKey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
 const atPeace = (a, b) => !!(G.peace && G.peace[peaceKey(a, b)]);
-const isEnemy = (a, b) => b.k !== 'r' && a.owner !== b.owner && b.owner >= 0 && b.race !== 'wild' && a.race !== 'wild' && !atPeace(a.owner, b.owner);
+const isEnemy = (a, b) => b.k !== 'r' && a.owner !== b.owner && b.owner >= 0 && b.race !== 'wild' && a.race !== 'wild' && a.owner !== G.neutral && b.owner !== G.neutral && !atPeace(a.owner, b.owner);
 function findTarget(u, range, rangeFromEdge) {
   let best = null, bs = 1e9;
+  const bOnly = u.k === 'u' && US(u).bOnly;
   query(u.x, u.y, range + 70, e => {
-    if (e.dead || !isEnemy(u, e)) return;
+    if (e.dead || !isEnemy(u, e) || (bOnly && e.k !== 'b')) return;
     const d = edgeDist(u.x, u.y, e) - (rangeFromEdge ? u.r || 0 : 0);
     if (d > range) return;
     let score = d;
-    if (e.k === 'b') score += BS(e).w ? 60 : BS(e).wall ? 200 : 260;
+    if (e.k === 'b') score += bOnly ? (BS(e).wall || BS(e).gate ? -40 : 0) : BS(e).w ? 60 : BS(e).wall ? 200 : 260;
     else if (US(e).worker) score += 120;
     if (score < bs) { bs = score; best = e; }
   });
+  return best;
+}
+
+// when an enemy wall seals off the way, hack through the nearest stretch of it
+function breachWall(u) {
+  let best = null, bd = 6 * T;
+  query(u.x, u.y, 6 * T, e => { if (e.dead || e.k !== 'b' || !(BS(e).wall || BS(e).gate) || !isEnemy(u, e)) return; const d = edgeDist(u.x, u.y, e); if (d < bd) { bd = d; best = e; } });
   return best;
 }
 
@@ -1038,8 +1138,16 @@ function placeWhy(owner, type, tx, ty, ignoreFog) {
   return '';
 }
 const canPlace = (owner, type, tx, ty, ignoreFog) => !placeWhy(owner, type, tx, ty, ignoreFog);
+// chapter 2: siege engines only need a Blacksmith
+const reqOf = (race, type) => race === 'human' && type === 'workshop' && chap() === 2 ? 'smith' : CLANS[race].b[type].req;
+const chOk = st => (st.ch || 1) <= chap();
+function trainsOf(b) {
+  const st = BS(b), list = (st.trains || []).filter(u => chOk(CLANS[b.race].units[u] || {}));
+  if (chap() === 2 && b.type === 'hq' && b.race !== 'human' && CLANS[b.race].units.hero) list.push('hero');
+  return list;
+}
 function reqMet(owner, type) {
-  const req = CLANS[G.players[owner].race].b[type].req;
+  const req = reqOf(G.players[owner].race, type);
   return !req || G.ents.some(e => e.k === 'b' && !e.dead && e.owner === owner && e.type === req && e.built);
 }
 function startConstruction(owner, type, tx, ty, builder) {
@@ -1070,8 +1178,9 @@ const countB = (owner, type) => G.ents.reduce((n, e) => n + (e.k === 'b' && !e.d
 const kingOf = o => G.ents.find(e => e.k === 'u' && !e.dead && e.owner === o && e.type === 'king') || null;
 function canTrain(b, utype) {
   const p = G.players[b.owner], st = CLANS[b.race].units[utype];
-  if (!st || !(BS(b).trains || []).includes(utype)) return 'Cannot train that here';
+  if (!st || !trainsOf(b).includes(utype)) return 'Cannot train that here';
   if (!b.built) return 'Still under construction';
+  if (st.hero && b.race !== 'human' && G.ents.some(e => e.k === 'u' && !e.dead && e.owner === b.owner && e.type === 'hero')) return 'The champion still lives';
   if (utype === 'king' && (kingOf(b.owner) || G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === 'king')))) return 'The King still reigns';
   if (b.q.length >= QMAX) return 'Queue is full (' + QMAX + ' max)';
   return notEnough(st.cost, p);
@@ -1137,6 +1246,7 @@ function spawnUnit(b, utype) {
   const u = mkUnit(b.owner, utype, sp[0], sp[1]);
   u.ang = Math.atan2(ry * T - b.y, rx * T - b.x);
   if (b.owner === 0) G.stats.trained++;
+  if (u.type === 'hero' && b.owner === G.boss) { u.hpx = 1.5; u.hp *= 1.5; }
   const rr = b.rally && b.rally.rid ? get(b.rally.rid) : null;
   if (US(u).worker) {
     if (rr && rr.k === 'r') orderUnits([u], 'mine', rr.x, rr.y, rr);
@@ -1152,7 +1262,8 @@ const yearNo = () => Math.floor(G.season / 4) + 1;
 const playerUnits = o => G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === o);
 function eatRate(owner) {
   let c = 0;
-  for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === owner) c += US(e).eat || 0;
+  const war = chap() === 2;
+  for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === owner) { const st = US(e); c += (st.eat || 0) * (war && !st.worker ? 1.35 : 1); }
   return c * (isWinter() ? 1.2 : 1);
 }
 // power for the player's kingdom: clean (wheel, windmill) and smoky (coal furnace)
@@ -1191,6 +1302,7 @@ function economy(dt) {
         if (G.hungerAcc > 9) { G.hungerAcc = 0; starveOne(p); }
       }
     } else if (!p.ai) G.hungerAcc = Math.max(0, G.hungerAcc - dt);
+    if (chap() === 2) { let v = 0; for (const b of G.ents) if (b.k === 'b' && !b.dead && b.owner === p.id && b.type === 'village') v++; p.vgold = v * 0.12; p.res.gold += p.vgold * dt; }
     if (p.ai) {
       const C = CLANS[p.race];
       p.res.food += ((C.farmFood || 0) + 0.3 + 0.05 * (p.ai.houses || 0)) * dt * (win ? 0.4 : 1) * aiD().mult;
@@ -1327,7 +1439,7 @@ function approvalFactors() {
   const libs = countB(0, 'library'), seats = libs * HUMAN_B.library.seats * (hasTech(0, 'press') ? 2 : 1);
   const need = Math.min(1, 0.25 + 0.15 * yr), techs = Object.keys(p.tech || {}).length;
   const edu = clamp(seats / (pop * need), 0, 1) * 85 + Math.min(15, techs * 3);
-  let D = countB(0, 'tower') * 4 + Math.min(80, countB(0, 'wall')) * 0.08 + Object.keys(G.peace).length * 4;
+  let D = countB(0, 'tower') * 4 + Math.min(80, countB(0, 'wall')) * 0.08 + Object.keys(G.peace).filter(k => k.startsWith('0-')).length * 4;
   for (const u of us) if (!US(u).worker) D += u.type === 'knight' || u.type === 'king' ? 2 : 1;
   let safe = clamp(D / (3 + yr * 3), 0, 1) * 90 + 10;
   if (G.time - G.lossT < 60) safe -= 25;
@@ -1353,6 +1465,7 @@ function endSeason() {
   if (!G.demo) {
     toast(SEASONS[si].g + ' ' + SEASONS[si].n + ' of Year ' + yearNo() + ' begins', si === 3 ? 'bad' : 'good');
     if (si === 2) lesson('winter') || toast('Autumn: stock food and firewood before winter', '');
+    if (chap() === 2) return;
     if (si === 3 && G.approval < 55) stewardSay('votewarn', 'Winter has come and the vote is at the end of it. Approval is only <b>' + Math.round(G.approval) + '%</b>. Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()]);
     if (G.uprising && G.season >= G.uprising.deadline) holdVote(true);
     else if (si === 0) holdVote(false);
@@ -1401,8 +1514,12 @@ function update(dt) {
   for (let i = 0; i < G.ents.length; i++) {
     const e = G.ents[i]; if (e.dead) continue;
     if (e.k === 'u') updateUnit(e, dt); else if (e.k === 'b') updateBuilding(e, dt);
-    if (e.doom && G.time > e.doom && !e.dead) kill(e, -1);
+    if (e.doom && G.time > e.doom && !e.dead) {
+      if (e.k === 'b' && BS(e).site) { e.doom = 0; neutralize(e, -1); }
+      else { if (e.merc && e.owner === 0 && G.time - (G.mercT || -99) > 3) { G.mercT = G.time; toast('A mercenary contract has ended. The sellswords march away.', ''); } if (e.merc && inView(e.x, e.y)) floatText(e.x, e.y - 16, 'contract over', '#ffe08a'); if (e.merc) { e.dead = 1; G.dirty = true; G.byId.delete(e.id); const si = G.sel.indexOf(e.id); if (si >= 0) { G.sel.splice(si, 1); uiDirty(); } } else kill(e, -1); }
+    }
   }
+  if (chap() === 2) sitesTick(dt);
   updateProjectiles(dt);
   updateFx(dt);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
@@ -1413,6 +1530,7 @@ function update(dt) {
     for (const e of G.ents) if (e.k === 'u' && !e.dead && e.o.t === 'mine' && e.o.rid) G.resLoad[e.o.rid] = (G.resLoad[e.o.rid] || 0) + 1;
     ecologyTick();
     if (!G.demo) { updateApproval(); stewardTick(); checkObjectives(); checkEnd(); staffSites(0); }
+    if (chap() === 2) warTick();
   }
   G.seasonT += dt; if (G.seasonT >= SEASON_LEN) endSeason();
   for (const p of G.players) if (p.ai && p.alive) { p.ai.t -= dt; if (p.ai.t <= 0) { p.ai.t = aiD().tick; aiTick(p); } }
@@ -1444,18 +1562,24 @@ function unitSpeed(u, st) {
   if (t === 5) m *= 0.85; else if (t === 6) m *= 0.7; else if (t === 7) m *= 0.9;
   if (u.owner === 0 && G.smoke > 40 && US(u).worker) m *= 1 - Math.min(0.3, (G.smoke - 40) / 200);
   if (u.fleeT > G.time) m *= 1.25;
+  if (u.buffT > G.time) m *= u.buffS || 1;
   return st.speed * m;
 }
 function engage(u, tgt, st, dt) {
+  // an enemy wall is in the way: hack through it first
+  if (u.breach) { const w = get(u.breach); if (!w || G.time > u.breachT || edgeDist(u.x, u.y, tgt) - u.r <= st.range) u.breach = 0; else tgt = w; }
   const d = edgeDist(u.x, u.y, tgt) - u.r;
   const a = Math.atan2(tgt.y - u.y, tgt.x - u.x);
   if (d <= st.range) {
     u.path = null;
     u.aim = angLerp(u.aim, a, dt * 12); u.ang = angLerp(u.ang, a, dt * 10);
-    if (u.cd <= 0) { fire(u, tgt, st); u.cd = st.cd; }
+    if (u.cd <= 0) { fire(u, tgt, st); u.cd = st.cd * (u.rageT > G.time ? 0.55 : 1); }
     return true;
   }
-  if (!u.path || G.time > (u.repT || 0)) { setPath(u, tgt.x, tgt.y, tgt.k === 'u' ? null : tgt); u.repT = G.time + 0.7 + Math.random() * 0.3; }
+  if (!u.path || G.time > (u.repT || 0)) {
+    const ok = setPath(u, tgt.x, tgt.y, tgt.k === 'u' ? null : tgt); u.repT = G.time + 0.7 + Math.random() * 0.3;
+    if (!ok && !st.worker && !u.breach && u.race !== 'wild') { const w = breachWall(u); if (w && w !== tgt) { u.breach = w.id; u.breachT = G.time + 25; u.path = null; } }
+  }
   moveStep(u, dt, unitSpeed(u, st));
   u.aim = angLerp(u.aim, u.ang, dt * 6);
   return false;
@@ -1503,7 +1627,8 @@ function updateUnit(u, dt) {
   if (u.race === 'wild') { updateAnimal(u, dt); return; }
   const st = US(u), o = u.o;
   u.cd -= dt;
-  if (st.regen && u.hp < st.hp) u.hp = Math.min(st.hp, u.hp + st.regen * dt);
+  if (st.regen && u.hp < maxHP(u)) u.hp = Math.min(maxHP(u), u.hp + st.regen * dt);
+  if (st.power && u.owner !== 0 && G.time > (u.pcd || 0) && u.scanT <= 0) { const t = findTarget(u, 5 * T); if (t) castPower(u, t); }
   const spd = unitSpeed(u, st);
   u.scanT -= dt;
   switch (o.t) {
@@ -1576,7 +1701,7 @@ function huntNext(u, sp) {
 // how long a gathering trip takes: strikes during an uprising and smoke sickness slow the work
 function gatherTime(u, kind) {
   let t = GATHER[kind].t;
-  if (u.owner === 0) { if (G.uprising) t *= 1.33; if (G.smoke > 30) t *= 1 + Math.min(0.5, (G.smoke - 30) / 120) * (hasTech(0, 'medicine') ? 0.5 : 1); }
+  if (u.owner === 0) { if (G.uprising) t *= 1.33; if (chap() === 2 && G.approval < 40) t *= 1.3; if (G.smoke > 30) t *= 1 + Math.min(0.5, (G.smoke - 30) / 120) * (hasTech(0, 'medicine') ? 0.5 : 1); }
   else t /= aiD().mult;
   return t;
 }
@@ -1679,6 +1804,7 @@ function completeBuilding(b) {
     if (!BS(b).wall || !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && !e.built && BS(e).wall)) { toast(BS(b).name + ' complete' + (b.type === 'windmill' ? (b.hill ? ' (windy hill: 6 power)' : ' (4 power: hills give 6)') : ''), 'good'); sfx('build'); }
     G.stats.built++;
     if (BS(b).use && !G.lessons.power) lesson('power');
+    if (b.type === 'hq' && chap() === 2 && !G.founded) { G.founded = 1; G.foundT = G.time; G.grace = Math.max(G.grace || 0, G.time + 150); setTimeout(() => { if (G && !G.over) stewardSay('br_rule', BRIEF.rule, null, null, 1e9); }, 1500); }
   }
 }
 function updateBuilding(b, dt) {
@@ -1697,7 +1823,7 @@ function updateBuilding(b, dt) {
     b.tres.t += dt * sp;
     if (b.tres.t >= b.tres.time) {
       p.tech = p.tech || {}; p.tech[b.tres.k] = 1;
-      if (b.tres.k === 'masonry') { p.bhp = 1.3; for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === p.id) e.hp *= 1.3; }
+      if (b.tres.k === 'masonry') { p.bhp = (p.bhp || 1) * 1.3; for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === p.id) e.hp *= 1.3; }
       if (b.owner === 0) { toast(TECHS[b.tres.k].g + ' ' + TECHS[b.tres.k].name + ' discovered! ' + TECHS[b.tres.k].desc, 'good'); sfx('ready'); uiDirty(); G.mood += 2; }
       b.tres = null;
     }
@@ -1732,6 +1858,8 @@ const PSPEED = {arrow: 720, bolt: 820, spear: 520, axe: 460, orb: 420, rock: 300
 function fire(src, tgt, w) {
   let mult = 1 + 0.1 * upLv(src.owner, 'w');
   if (src.k === 'u' && src.owner === 0 && src.type !== 'king' && G.kingPos && dist(src.x, src.y, G.kingPos.x, G.kingPos.y) < 5 * T) mult *= 1.2;
+  if (src.buffT > G.time) mult *= src.buffM || 1;
+  if (src.k === 'u' && US(src).bOnly && tgt.k !== 'b') return;
   const a = src.aim, rr = src.k === 'u' ? src.r : src.sz * 10;
   const sx = src.x + Math.cos(a) * rr * 0.8, sy = src.y + Math.sin(a) * rr * 0.8 - (src.k === 'b' ? src.sz * 8 : 0);
   const dmg = w.dmg * mult, view = inView(sx, sy);
@@ -1760,6 +1888,11 @@ function damage(t, amt, src, w) {
     if (t.hp <= 0) kill(t, owner, src);
     return;
   }
+  // boiling oil: attackers hacking at walls get burned
+  if (t.k === 'b' && (BS(t).wall || BS(t).gate) && hasTech(t.owner, 'oil') && src && src.k === 'u' && !src.dead && US(src).proj === 'melee' && G.time - (t.oilT || -9) > 0.8) {
+    t.oilT = G.time; damage(src, 9, {owner: t.owner, dead: 0, k: 'fx', x: t.x, y: t.y}, null);
+    if (inView(t.x, t.y)) { spark(src.x, src.y - 6, '#ffb040', 4); smoke(src.x, src.y - 10, 3, 'rgba(120,110,90,'); }
+  }
   const p = G.players[t.owner];
   if (p.ai && owner >= 0 && owner !== t.owner && G.players[owner] && !G.players[owner].wild) {
     p.ai.hit = {x: t.x, y: t.y, t: G.time, by: owner};
@@ -1776,9 +1909,9 @@ function damage(t, amt, src, w) {
   }
   if (!G.pings.some(pg => dist(pg.x, pg.y, t.x, t.y) < 200 && G.time - pg.t < 2)) G.pings.push({x: t.x, y: t.y, t: G.time});
   if (t.k === 'u' && src && !src.dead && (src.k === 'u' || src.k === 'b') && src.owner !== t.owner && src.race !== 'wild') {
-    if (t.o.t === 'idle' && !US(t).worker) t.o = {t: 'attack', id: src.id, auto: 1, hx: t.x, hy: t.y};
+    if (t.o.t === 'idle' && !US(t).worker && !US(t).bOnly) t.o = {t: 'attack', id: src.id, auto: 1, hx: t.x, hy: t.y};
   }
-  if (t.hp <= 0) kill(t, owner, src);
+  if (t.hp <= 0) { if (t.k === 'b' && BS(t).site) neutralize(t, owner); else kill(t, owner, src); }
 }
 function splash(x, y, rad, dmg, owner, vsB, skipId) {
   query(x, y, rad + 40, e => {
@@ -1797,7 +1930,8 @@ function kill(e, by, src) {
     if (vis) { explode(e.x, e.y, e.sz * 14, true, 'dust'); G.decals.push({x: e.x, y: e.y, r: e.sz * 16, t: G.time}); sfx('collapse', e.x, e.y); shake(e.sz * 2.5); }
     if (by === 0) G.stats.razed++;
     if (e.owner === 0 && by > 0) { G.stats.blost++; G.lossT = G.time; }
-    if (e.type === 'hq') checkElim(e.owner);
+    if (chap() === 2) { if (!BS(e).wall) igniteNear(e.x, e.y, e.sz * T / 2 + 2 * T, 0.35); warLog(by, e.owner, 'b'); }
+    if (e.type === 'hq') checkElim(e.owner, by);
   } else {
     if (e.race === 'wild') {
       if (by >= 0) {
@@ -1810,6 +1944,7 @@ function kill(e, by, src) {
     } else {
       if (vis) { explode(e.x, e.y, e.r * 1.2, false, 'blood'); G.decals.push({x: e.x, y: e.y, r: e.r, t: G.time}); sfx('fall', e.x, e.y); }
       if (by === 0) { G.stats.kills++; const vp = G.players[e.owner]; if (vp.ai) vp.ai.losses++; }
+      if (chap() === 2) { warLog(by, e.owner, 'u'); if (US(e).hero && e.race !== 'human') heroFell(e, by); }
       if (e.owner === 0) { G.stats.lost++; if (by > 0) G.lossT = G.time; }
       if (e.owner === 0 && e.type === 'king') { G.mood -= 25; toast('👑 The King has fallen! Your people are in despair. Train a new heir at the Castle.', 'bad'); sfx('horn'); }
     }
@@ -1817,12 +1952,20 @@ function kill(e, by, src) {
   if (G.decals.length > 70) G.decals.shift();
   const si = G.sel.indexOf(e.id); if (si >= 0) { G.sel.splice(si, 1); uiDirty(); }
 }
-function checkElim(owner) {
+function checkElim(owner, by) {
   const p = G.players[owner];
   if (G.ents.some(e => e.k === 'b' && !e.dead && e.owner === owner && e.type === 'hq')) return;
   p.alive = false;
   if (owner === 0) return;
-  if (!G.demo) { toast('The ' + CLANS[p.race].name + ' have been defeated!', 'good'); sfx('fanfare'); G.mood += 8; }
+  if (!G.demo) {
+    const killer = by > 0 && G.players[by] && !G.players[by].wild ? CLANS[G.players[by].race].short : null;
+    toast('The ' + CLANS[p.race].name + ' have been ' + (killer ? 'destroyed by the ' + killer : 'defeated') + '!', 'good'); sfx('fanfare'); G.mood += 8;
+    if (chap() === 2) {
+      news('🔥 The castle of the ' + CLANS[p.race].short + ' has fallen' + (killer ? ' to the ' + killer : by === 0 ? ' to your army' : '') + '!', '#ffb070');
+      for (const k of Object.keys(G.peace)) if (k.split('-').includes(String(owner))) delete G.peace[k];
+      if (owner === G.boss) { news('👑 The Dark King is dead! The other clans lose heart.', '#ffd27a'); for (const q of G.players) if (q.ai && q.alive) { q.ai.wave = Math.max(3, q.ai.wave - 3); q.ai.nextAtk += 60; } }
+    }
+  }
   for (const e of G.ents) if (!e.dead && e.owner === owner) e.doom = G.time + 1 + Math.random() * 10;
 }
 function updateProjectiles(dt) {
@@ -1837,6 +1980,7 @@ function updateProjectiles(dt) {
       if (p.splash) {
         if (tt && (p.home || edgeDist(p.tx, p.ty, tt) < 14)) damage(tt, p.dmg, src, {vsB: p.vsB});
         splash(p.tx, p.ty, p.splash, p.dmg * 0.6, p.owner, p.vsB, p.tid);
+        if (chap() === 2 && !G.demo) igniteNear(p.tx, p.ty, p.splash + 8, p.kind === 'rock' ? 0.18 : 0.08);
         if (inView(p.tx, p.ty)) { explode(p.tx, p.ty, p.splash * 0.5, false, p.kind === 'orb' ? 'magic' : 'dust'); sfx(p.kind === 'orb' ? 'magic' : 'thud', p.tx, p.ty); }
       } else {
         if (tt) damage(tt, p.dmg, src, {vsB: p.vsB});
@@ -1849,7 +1993,7 @@ function updateProjectiles(dt) {
 }
 
 /* ============================== AI ============================== */
-function newAI(i) { const D = aiD(); return {t: 1 + i * 0.4, step: 0, nextAtk: D.first + rnd(0, 60), wave: D.wave, rival: -1, provoked: -1, hit: null, defT: 0, anger: 0, losses: 0, hungry: 0}; }
+function newAI(i) { const D = aiD(), w = chap() === 2; return {t: 1 + i * 0.4, step: 0, nextAtk: (w ? D.first * 0.75 : D.first) + rnd(0, 60), wave: D.wave, rival: -1, provoked: -1, hit: null, defT: 0, anger: 0, losses: 0, hungry: 0, foe: -1, foeT: 0, heroT: 0, siteT: 60 + i * 9}; }
 function aiBuilder(workers, x, y) {
   let best = null, bd = 1e9;
   for (const w of workers) { if (isBuilding(w)) continue; const d = dist(w.x, w.y, x, y) + (w.carry ? 100 : 0); if (d < bd) { bd = d; best = w; } }
@@ -1930,9 +2074,11 @@ function aiTick(p) {
   else if (sites.length < 2 && a.step < AI_ORDER.length) { if (aiBuild(p, AI_ORDER[a.step], hq, workers)) a.step++; else if (!reqMet(p.id, AI_ORDER[a.step])) a.step++; }
   else if (sites.length < 1 && p.res.wood > 400 && Math.random() < 0.15) aiBuild(p, Math.random() < 0.5 ? 'tower' : 'house', hq, workers);
   // army
+  const amax = chap() === 2 ? Math.round(D.max * (p.id === G.boss ? 1.5 : 1.25)) : D.max;
+  if (chap() === 2) aiWar(p, a, hq, army, workers);
   for (const b of mine) {
     if (b.k !== 'b' || !b.built || b.type === 'hq' || !BS(b).trains) continue;
-    if (b.q.length >= 1 || army.length >= D.max || p.sup + 2 > p.cap || G.time < (b.aiGap || 0)) continue;
+    if (b.q.length >= 1 || army.length >= amax || p.sup + 2 > p.cap || G.time < (b.aiGap || 0)) continue;
     const opts = BS(b).trains.filter(u => !canTrain(b, u));
     if (!opts.length) continue;
     const pick = opts.length > 1 && Math.random() < 0.35 ? opts[1] : opts[0];
@@ -1944,16 +2090,23 @@ function aiTick(p) {
     if (G.found[p.id] && !G.demo) stewardSay('orcHunger', 'The <b>Gorefang Orcs</b> have hunted their lands empty. Hungry orcs will raid us for food: keep soldiers at home.');
   }
   // war parties
-  if (G.time > a.nextAtk && army.length >= Math.min(a.wave, D.max)) {
+  if (G.time > a.nextAtk && army.length >= Math.min(a.wave, amax)) {
     const tgt = aiTarget(p);
-    if (tgt) {
+    if (chap() === 2 ? tgt != null : tgt) {
       const hq2 = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === tgt && e.type === 'hq');
       if (hq2) {
-        orderUnits(army, 'amove', hq2.x, hq2.y);
+        let party = army.filter(u => !u.capT || G.time > u.capT);
+        if (chap() === 2 && tgt === 0) { // raids on the player grow over time; the rest guard home
+          const n = D.wave + 3 * (a.pRaids || 0) + (p.id === G.boss ? 2 : 0);
+          party = party.filter(u => u.type !== 'hero' || (a.pRaids || 0) >= 1).sort((x, y) => dist(x.x, x.y, hq.x, hq.y) - dist(y.x, y.y, hq.x, hq.y)).slice(0, n);
+          a.pRaids = (a.pRaids || 0) + 1;
+        }
+        orderUnits(party, 'amove', hq2.x, hq2.y);
+        if (chap() === 2 && tgt !== 0 && !G.demo && Math.random() < 0.7) news('⚔ The ' + CLANS[p.race].short + ' march to war against the ' + CLANS[G.players[tgt].race].short + '.', '#e8c8a0');
         if (tgt === 0 && !G.demo) { G.raidPos = {x: hq.x, y: hq.y}; toast('⚔ A ' + CLANS[p.race].short + ' war party is marching on your lands! (tap)', 'bad', () => { const u = army[0]; if (u && !u.dead) { cam.x = u.x; cam.y = u.y; } }); sfx('horn'); }
       }
     }
-    a.nextAtk = G.time + D.interval / (C.aggro || 1) * rnd(0.85, 1.15); a.wave += D.grow;
+    a.nextAtk = G.time + D.interval / (C.aggro || 1) * rnd(0.85, 1.15) * (chap() === 2 ? 0.75 : 1); a.wave += D.grow + (chap() === 2 && p.id === G.boss ? 1 : 0);
   }
   // defend home
   if (a.hit && G.time - a.hit.t < 5 && dist(a.hit.x, a.hit.y, hq.x, hq.y) < 20 * T && G.time > a.defT) {
@@ -1963,8 +2116,17 @@ function aiTick(p) {
 }
 const aiHuntable = hq => G.ents.some(e => e.k === 'u' && !e.dead && e.race === 'wild' && dist(e.x, e.y, hq.x, hq.y) < 24 * T);
 function aiTarget(p) {
-  const opts = G.players.filter(q => q.alive && !q.wild && q.id !== p.id && !atPeace(p.id, q.id));
+  const opts = G.players.filter(q => q.alive && !q.wild && q.id !== p.id && !atPeace(p.id, q.id) && G.ents.some(e => e.k === 'b' && !e.dead && e.owner === q.id && e.type === 'hq'));
   if (!opts.length) return null;
+  if (chap() === 2 && !G.demo) {
+    const a = p.ai, canP = opts.some(q => q.id === 0) && G.founded && G.time > (G.grace || 0);
+    if (a.foe >= 0 && G.time < a.foeT && opts.some(q => q.id === a.foe) && (a.foe !== 0 || canP)) return a.foe;
+    if (canP && (a.provoked === 0 || Math.random() < 0.42)) return 0;
+    const rv = opts.filter(q => q.id !== 0); if (!rv.length) return canP ? 0 : null;
+    const hq = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === p.id && e.type === 'hq');
+    rv.sort((x, y) => { const hx = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === x.id && e.type === 'hq'), hy = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === y.id && e.type === 'hq'); return dist(hq.x, hq.y, hx.x, hx.y) - dist(hq.x, hq.y, hy.x, hy.y); });
+    return (Math.random() < 0.7 ? rv[0] : rv[Math.random() * rv.length | 0]).id;
+  }
   if (!G.demo && opts.some(q => q.id === 0) && (p.ai.provoked === 0 || Math.random() < 0.8)) return 0;
   return opts[Math.random() * opts.length | 0].id;
 }
@@ -2041,6 +2203,7 @@ function advisorAnswer(k) {
 }
 function stewardTick() {
   if (STW.cur && STW.cur.kind === 'say' && performance.now() > STW.hideT) nextAdvice();
+  if (chap() === 2) warSteward();
   const p = G.players[0], cons = p.cons || 0;
   if (cons > 0.25 && p.res.food / cons < 50 && G.time - G.lastHunger > 20) stewardSay('food', 'Our food stores will run out in about <b>' + Math.max(1, Math.round(p.res.food / cons)) + ' seconds</b>! Send villagers to fish, hunt or farm, or the people will starve.', null, null, 60);
   if (G.eco.fr < 0.65) lesson('deforest');
@@ -2051,6 +2214,7 @@ function stewardTick() {
   for (const b of G.ents) if (b.k === 'b' && !b.dead && b.owner === 0 && b.type === 'farm' && b.fert < 0.7 && !hasTech(0, 'crop')) { lessonAt('soil', b.x, b.y); break; }
   const idle = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker && e.o.t === 'idle' && (e.idleT || 0) > 20);
   if (idle.length >= 2) stewardSay('idle', '<b>' + idle.length + ' villagers</b> are standing idle. Tap the Villagers button to put them to work.', idle[0].x, idle[0].y, 120);
+  if (chap() === 2) return;
   if (G.uprising && sIdx() === (G.uprising.deadline - 1) % 4 && G.seasonT > SEASON_LEN * 0.5) stewardSay('uprising', 'The uprising continues! Approval is <b>' + Math.round(G.approval) + '%</b> and must be over 50% by the end of this season. Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>.', null, null, 40);
 }
 
@@ -2082,6 +2246,12 @@ function updateFog() {
   FOGX.putImageData(FOGD, 0, 0);
   for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner !== 0 && !e.seen && isVisible(e)) {
     e.seen = 1;
+    if (chap() === 2) {
+      if (BS(e).site) { stewardSay('br_sites', BRIEF.sites, e.x, e.y, 1e9); continue; }
+      if (BS(e).wall) stewardSay('br_walls', BRIEF.walls, e.x, e.y, 1e9);
+    }
+    if (e.owner === G.neutral) continue;
+    if (!G.found[e.owner] && chap() === 2) { G.found[e.owner] = 1; const q = G.players[e.owner], C = CLANS[q.race]; toast('Discovered the lands of the ' + C.name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + C.name + '</b>' + (q.id === G.boss ? ', led by the <b>Dark King</b>' : '') + ': ' + C.mil + ' Their champion is <b>' + C.units.hero.name + '</b>, the ' + C.units.hero.title + '. ' + C.econ, e.x, e.y, 1); continue; }
     if (!G.found[e.owner]) { G.found[e.owner] = 1; const q = G.players[e.owner]; toast('Discovered the lands of the ' + CLANS[q.race].name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + CLANS[q.race].name + '</b>: ' + CLANS[q.race].econ + ' ' + CLANS[q.race].weak + ' You can offer them peace from the Castle (Envoys).', e.x, e.y, 1); }
   }
 }
@@ -2126,7 +2296,272 @@ function updateFx(dt) {
       else if (b.race === 'dwarf' && (b.type === 'range' || b.type === 'hq') && Math.random() < 0.6) smoke(b.x + 10, b.y - b.sz * 12, 4.5, 'rgba(50,46,44,');
       else if ((b.type === 'house' || b.type === 'hq') && isWinter() && Math.random() < 0.25) smoke(b.x + 6, b.y - b.sz * 10, 2.5, 'rgba(160,160,165,');
     }
+    if (G.fires && G.fires.length) for (const id of G.fires) { const r = G.byId.get(id); if (r && !r.dead && inView(r.x, r.y, 40)) { G.parts.push({x: r.x + rnd(-8, 8), y: r.y - rnd(6, 22), vx: rnd(-8, 8), vy: rnd(-40, -20), life: 0.5, max: 0.5, s: rnd(2, 4), c: Math.random() < 0.5 ? '#ffb040' : '#ff6a20', add: 1}); if (Math.random() < 0.4) smoke(r.x, r.y - 24, 3.5, 'rgba(60,55,50,'); } }
   }
+}
+/* ============================== CHAPTER 2: THE DARK KINGS ============================== */
+// War news, shifting pacts between clans, Free Folk sites, champions, wildfire, spies and sellswords.
+function news(m, c) {
+  if (G.demo) return;
+  G.news.push({t: G.time, m, c: c || '#e8d8b8'}); if (G.news.length > 30) G.news.shift();
+  G.newsNow = {m, c: c || '#e8d8b8', until: G.time + 9};
+  renderObj();
+}
+const clanShort = id => { const q = G.players[id]; return q ? CLANS[q.race].short : '?'; };
+function warLog(by, victim, kind) {
+  if (!(by > 0 && victim > 0 && by !== victim)) return;
+  const a = G.players[by], b = G.players[victim];
+  if (!a || !b || !a.ai || !b.ai) return;
+  const k = by + '-' + victim, L = G.wlog[k] || (G.wlog[k] = {u: 0, b: 0});
+  L[kind]++;
+}
+// runs once a second
+function warTick() {
+  if (G.demo) return;
+  // wildfire: burning trees fall to ash and sometimes spread to their neighbours (never in winter)
+  if (G.fires.length) {
+    const keep = [];
+    for (const id of G.fires) {
+      const r = G.byId.get(id); if (!r || r.dead) continue;
+      if (G.time > r.burn) { removeRes(r); G.stats.burned++; G.decals.push({x: r.x, y: r.y + 6, r: 12, t: G.time}); continue; }
+      keep.push(id);
+      if (!isWinter() && Math.random() < 0.07) {
+        const ox = (Math.random() * 3 | 0) - 1, oy = (Math.random() * 3 | 0) - 1, tx = r.tx + ox, ty = r.ty + oy;
+        if ((ox || oy) && inMap(tx, ty)) { const n = TREEAT[ty * MW + tx] && G.byId.get(TREEAT[ty * MW + tx]); if (n && !n.dead && !n.burn) ignite(n); }
+      }
+    }
+    G.fires = keep;
+  }
+  // battles you cannot see are reported in the war news
+  if (G.time > (G.wlogT || 0)) {
+    G.wlogT = G.time + 20;
+    for (const k of Object.keys(G.wlog)) {
+      const [a, b] = k.split('-').map(Number), L = G.wlog[k];
+      if (L.u + L.b < 2 || !G.players[a].alive) continue;
+      news('⚔ The ' + clanShort(a) + ' slew ' + L.u + ' of the ' + clanShort(b) + (L.b ? ' and burned ' + L.b + ' building' + (L.b > 1 ? 's' : '') : '') + '.', '#e8b890');
+    }
+    G.wlog = {};
+  }
+  // pacts are made, betrayed and run out
+  for (const k of Object.keys(G.alli)) if (G.time > G.alli[k]) {
+    delete G.alli[k]; delete G.peace[k];
+    const [a, b] = k.split('-').map(Number);
+    if (G.players[a].alive && G.players[b].alive) news('⌛ The pact between the ' + clanShort(a) + ' and the ' + clanShort(b) + ' has ended.', '#d8c8a8');
+  }
+  if (G.time > (G.alliT || 0)) { G.alliT = G.time + rnd(70, 120); if (G.time > 120) allianceEvent(); }
+}
+function allianceEvent() {
+  const rv = G.players.filter(q => q.ai && q.alive);
+  if (rv.length < 2) return;
+  const pairs = [];
+  for (let i = 0; i < rv.length; i++) for (let j = i + 1; j < rv.length; j++) pairs.push([rv[i], rv[j]]);
+  const allied = pairs.filter(pr => atPeace(pr[0].id, pr[1].id)), free = pairs.filter(pr => !atPeace(pr[0].id, pr[1].id));
+  if (allied.length && Math.random() < 0.45) {
+    const pr = allied[Math.random() * allied.length | 0], k = peaceKey(pr[0].id, pr[1].id);
+    delete G.peace[k]; delete G.alli[k];
+    const [tr, vi] = Math.random() < 0.5 ? pr : [pr[1], pr[0]];
+    tr.ai.foe = vi.id; tr.ai.foeT = G.time + 160; tr.ai.nextAtk = Math.min(tr.ai.nextAtk, G.time + 25);
+    news('💔 The ' + CLANS[tr.race].short + ' have betrayed their pact with the ' + CLANS[vi.race].short + '!', '#ff9a7a');
+  } else if (free.length && allied.length < Math.floor(rv.length / 2) && Math.random() < 0.8) {
+    const pr = free[Math.random() * free.length | 0], k = peaceKey(pr[0].id, pr[1].id);
+    G.peace[k] = 1; G.alli[k] = G.time + rnd(150, 240);
+    for (const [x, y] of [pr, [pr[1], pr[0]]]) if (x.ai.foe === y.id) x.ai.foe = -1;
+    for (const e of G.ents) if (e.k === 'u' && !e.dead && (e.owner === pr[0].id || e.owner === pr[1].id) && (e.o.t === 'attack' || e.o.t === 'amove')) { const t2 = get(e.o.id || e.o.tid || 0); if (t2 && (t2.owner === pr[0].id || t2.owner === pr[1].id)) { e.o = {t: 'idle'}; e.path = null; } }
+    news('🤝 The ' + CLANS[pr[0].race].short + ' and the ' + CLANS[pr[1].race].short + ' swear a pact of war.', '#a8d8ff');
+    stewardSay('br_alli', BRIEF.alli, null, null, 1e9);
+  }
+}
+
+/* ---- Free Folk sites: hold the ground to capture, knock them down to take them back ---- */
+function sitesTick(dt) {
+  G.siteAcc = (G.siteAcc || 0) + dt; if (G.siteAcc < 0.5) return;
+  const st = G.siteAcc; G.siteAcc = 0;
+  for (const b of G.ents) {
+    if (b.k !== 'b' || b.dead || !BS(b).site) continue;
+    if (b.owner !== G.neutral) { b.cap = 0; continue; }
+    const cnt = {};
+    query(b.x, b.y, b.sz * T / 2 + 3 * T, e => {
+      if (e.k !== 'u' || e.dead || e.race === 'wild' || US(e).worker || US(e).bOnly) return;
+      if (edgeDist(e.x, e.y, b) > 2.5 * T) return;
+      cnt[e.owner] = (cnt[e.owner] || 0) + 1;
+    });
+    const ks = Object.keys(cnt);
+    if (ks.length === 1) {
+      const o = +ks[0];
+      if (b.capO !== o) { b.capO = o; b.cap = 0; if (o === 0 && !b.capMsg) { b.capMsg = 1; toast('Capturing the ' + BS(b).name + '. Hold the ground!', ''); } }
+      b.cap += st * Math.min(4, cnt[o]);
+      if (b.cap >= 12) captureSite(b, o);
+    } else if (!ks.length) { b.cap = Math.max(0, (b.cap || 0) - st * 0.5); if (!b.cap) b.capO = -1; }
+  }
+}
+function captureSite(b, o) {
+  b.owner = o; b.cap = 0; b.capO = -1; b.capMsg = 0; b.tid = 0; b.hp = maxHP(b); setBlock(b, 2);
+  const nm = BS(b).name;
+  if (o === 0) {
+    G.stats.sites++; toast('🏳 You captured the ' + nm + '!', 'good'); sfx('fanfare'); G.mood += 2;
+    if (b.type === 'camp') stewardSay('br_merc', BRIEF.merc, b.x, b.y, 1e9);
+  } else if (b.seen || isVisible(b)) news('🏴 The ' + clanShort(o) + ' have taken the ' + nm + '.', '#e8c8a0');
+  uiDirty();
+}
+function neutralize(b, by) {
+  const prev = b.owner;
+  b.owner = G.neutral; b.hp = maxHP(b) * 0.35; b.cap = 0; b.capO = -1; b.capMsg = 0; b.tid = 0; b.q = []; b.hireT = 0; setBlock(b, 2);
+  const nm = BS(b).name;
+  if (prev === 0) { toast('⚠ The ' + nm + ' has been knocked down. Retake it before the enemy holds it!', 'bad'); sfx('alert'); }
+  else if (by === 0) toast('The ' + nm + ' lies open. Hold the ground beside it to take it.', 'good');
+  else if (b.seen && prev > 0 && by > 0) news('🔥 The ' + clanShort(by) + ' knocked down the ' + nm + ' held by the ' + clanShort(prev) + '.', '#e8b890');
+  if (inView(b.x, b.y)) explode(b.x, b.y, 30, true, 'dust');
+  uiDirty();
+}
+
+/* ---- wildfire ---- */
+function ignite(r) { r.burn = G.time + rnd(8, 13); if (!G.fires.includes(r.id)) G.fires.push(r.id); if (isVisible(r) || EXP[r.ty * MW + r.tx]) lessonAt('warburn', r.x, r.y); }
+function igniteNear(x, y, rad, chance) {
+  if (isWinter()) chance *= 0.3;
+  const tr = Math.ceil(rad / T), cx = tileOf(x), cy = tileOf(y);
+  for (let yy = -tr; yy <= tr; yy++) for (let xx = -tr; xx <= tr; xx++) {
+    const tx = cx + xx, ty = cy + yy; if (!inMap(tx, ty)) continue;
+    const id = TREEAT[ty * MW + tx]; if (!id) continue;
+    const r = G.byId.get(id); if (!r || r.dead || r.burn) continue;
+    if (dist(x, y, r.x, r.y) <= rad && Math.random() < chance) ignite(r);
+  }
+}
+
+/* ---- champions ---- */
+function castPower(u, t) {
+  const k = US(u).power, P = POWER[k]; if (!P) return;
+  u.pcd = G.time + P.cd;
+  const view = inView(u.x, u.y);
+  if (view) floatText(u.x, u.y - 30, P.n + '!', k === 'cry' ? '#ffe08a' : CLANS[u.race].col);
+  const allies = rad => { const out = []; query(u.x, u.y, rad, e => { if (e.k === 'u' && !e.dead && e.owner === u.owner && !US(e).worker && dist(e.x, e.y, u.x, u.y) <= rad) out.push(e); }); return out; };
+  switch (k) {
+    case 'slam':
+      splash(u.x, u.y, 85, 48, u.owner, 1.5, null);
+      if (view) { explode(u.x, u.y, 45, true, 'dust'); G.rings.push({x: u.x, y: u.y, r: 10, max: 90, c: '#e8b060', t: 0.5}); shake(6); sfx('collapse', u.x, u.y); }
+      break;
+    case 'drums':
+      for (const e of allies(6 * T)) { e.buffT = G.time + 9; e.buffM = 1.3; e.buffS = 1.3; }
+      if (view) { G.rings.push({x: u.x, y: u.y, r: 20, max: 6 * T, c: '#ff5a3a', t: 0.6}); sfx('horn', u.x, u.y); }
+      break;
+    case 'starfall': {
+      const tx = t ? t.x : u.x, ty = t ? t.y : u.y;
+      for (let i = 0; i < 3; i++) { const x = tx + rnd(-30, 30), y = ty + rnd(-30, 30); splash(x, y, 55, 38, u.owner, 1.2, null); if (inView(x, y)) explode(x, y, 30, true, 'magic'); }
+      if (inView(tx, ty)) { sfx('magic', tx, ty); igniteNear(tx, ty, 50, 0.15); }
+      break;
+    }
+    case 'rage':
+      u.hp = Math.min(maxHP(u), u.hp + maxHP(u) * 0.35); u.rageT = G.time + 8; u.buffT = G.time + 8; u.buffM = 1.25; u.buffS = 1.2;
+      if (view) { for (let i = 0; i < 8; i++) spark(u.x + rnd(-8, 8), u.y + rnd(-12, 4), '#ff3a2a', 2); sfx('horn', u.x, u.y); }
+      break;
+    case 'cry':
+      for (const e of allies(6 * T)) { e.hp = Math.min(maxHP(e), e.hp + maxHP(e) * 0.25); e.buffT = G.time + 10; e.buffM = 1.3; e.buffS = 1.15; }
+      if (view) { G.rings.push({x: u.x, y: u.y, r: 20, max: 6 * T, c: '#ffe08a', t: 0.7}); sfx('fanfare'); }
+      break;
+  }
+}
+function heroFell(e, by) {
+  const q = G.players[e.owner], st = US(e); if (!q || !q.ai) return;
+  q.ai.heroT = G.time + 150;
+  const who = (e.owner === G.boss ? 'The Dark King\'s champion ' : '') + st.name + ', the ' + st.title + ' of the ' + CLANS[q.race].short;
+  if (by === 0) { G.stats.heroes = (G.stats.heroes || 0) + 1; toast('☠ You slew ' + st.name + ', the ' + st.title + '!', 'good'); sfx('fanfare'); G.mood += 5; }
+  news('☠ ' + who + ', has fallen' + (by > 0 && by !== e.owner ? ' to the ' + clanShort(by) : by === 0 ? ' to your army' : '') + '.', '#ffd27a');
+}
+function aiWar(p, a, hq, army, workers) {
+  // raise (or raise again) the clan's champion
+  if (G.time > a.heroT && !army.some(u => u.type === 'hero') && !hq.q.some(q => q.u === 'hero') && !canTrain(hq, 'hero')) enqueue(hq, 'hero');
+  // send small parties to take the Free Folk's sites
+  if (G.time > a.siteT) {
+    a.siteT = G.time + 25;
+    const idle = army.filter(u => u.o.t === 'idle' && u.type !== 'hero');
+    if (idle.length >= 3) {
+      let best = null, bd = 34 * T;
+      for (const b of G.ents) {
+        if (b.k !== 'b' || b.dead || !BS(b).site || b.owner === p.id || atPeace(p.id, b.owner)) continue;
+        if (b.owner === 0 && !(G.founded && G.time > (G.grace || 0))) continue;
+        const d = dist(b.x, b.y, hq.x, hq.y) + (b.owner === G.neutral ? 0 : 6 * T); if (d < bd) { bd = d; best = b; }
+      }
+      if (best) { const grp = idle.slice(0, 3); grp.forEach(u => u.capT = G.time + 70); orderUnits(grp, best.owner === G.neutral ? 'move' : 'amove', best.x, best.y + best.sz * T / 2 + 20); }
+    }
+  }
+}
+function warSteward() {
+  if (G.found[G.boss] && G.founded) stewardSay('br_boss', BRIEF.boss, null, null, 1e9);
+  if (G.founded && G.time - (G.foundT || 0) > 75) stewardSay('br_spies', BRIEF.spies, null, null, 1e9);
+  if (!G.stw.br_hero) for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner !== 0 && e.race !== 'wild' && US(e).hero && isVisible(e)) { stewardSay('br_hero', BRIEF.hero, e.x, e.y, 1e9); break; }
+  if (G.founded && G.approval < 45) stewardSay('br_morale', BRIEF.morale, null, null, 1e9);
+  if (G.founded && G.approval < 40) stewardSay('lowmor', 'Morale is only <b>' + Math.round(G.approval) + '%</b>: your workers are slowing down. Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()], null, null, 150);
+  if (G.founded && G.approval < 20 && G.time > (G.desT || 0)) {
+    G.desT = G.time + 50;
+    const sol = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && !US(e).worker && e.type !== 'king' && !e.merc);
+    if (sol.length) { const u = sol[Math.random() * sol.length | 0]; toast('⚠ A ' + US(u).name.toLowerCase() + ' has deserted! Morale is very low.', 'bad'); floatText(u.x, u.y - 16, 'deserted', '#ff8a7a'); u.dead = 1; G.dirty = true; G.byId.delete(u.id); const si = G.sel.indexOf(u.id); if (si >= 0) { G.sel.splice(si, 1); uiDirty(); } }
+  }
+}
+
+/* ---- spies & schemes (the envoys of chapter 1 only invite war here) ---- */
+function hqOf(id) { return G.ents.find(e => e.k === 'b' && !e.dead && e.owner === id && e.type === 'hq') || null; }
+function nearestRivalOf(q) {
+  const h = hqOf(q.id); if (!h) return null;
+  let best = null, bd = 1e9;
+  for (const o of G.players) { if (!o.ai || !o.alive || o.id === q.id) continue; const h2 = hqOf(o.id); if (!h2) continue; const d = dist(h.x, h.y, h2.x, h2.y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function intelText(q) {
+  const a = q.ai, n = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === q.id && !US(e).worker).length;
+  const hero = G.ents.find(e => e.k === 'u' && !e.dead && e.owner === q.id && e.type === 'hero');
+  const tg = a.foe >= 0 && G.time < a.foeT ? (a.foe === 0 ? '<b style="color:#ff8a7a">YOU</b>' : 'the ' + clanShort(a.foe)) : 'undecided';
+  return 'Army <b>' + n + '</b> · next war party in about <b>' + fmtTime(Math.max(0, a.nextAtk - G.time)) + '</b> (needs ' + Math.min(a.wave, 99) + ') · target: ' + tg + ' · champion: ' + (hero ? 'alive' : 'dead');
+}
+function doScheme(q, k) {
+  const me = G.players[0], S0 = SCHEMES[k], C = CLANS[q.race];
+  if (!q.alive) return 'They are already destroyed';
+  if (!G.found[q.id]) return 'Find their lands first';
+  const why = notEnough(S0.cost, me); if (why) return why;
+  pay(me, S0.cost);
+  if (k === 'envoy') {
+    q.ai.provoked = 0; q.ai.foe = 0; q.ai.foeT = G.time + 200; q.ai.nextAtk = Math.min(q.ai.nextAtk, G.time + 30); G.grace = Math.min(G.grace || 0, G.time);
+    G.mood -= 3; stewardSay('br_envoy', BRIEF.envoy, null, null, 1e9);
+    news('🕊 The ' + C.short + ' killed your envoy and march to war!', '#ff9a8a');
+    return {msg: 'The ' + C.short + ' sent back your envoy\'s head. Their army is coming!', bad: 1};
+  }
+  if (Math.random() < S0.catch) {
+    q.ai.provoked = 0; q.ai.foe = 0; q.ai.foeT = G.time + 150; q.ai.nextAtk = Math.min(q.ai.nextAtk, G.time + 40); G.grace = Math.min(G.grace || 0, G.time + 20);
+    return {msg: 'Your spy was caught! The ' + C.short + ' swear revenge and prepare to march on you.', bad: 1};
+  }
+  if (k === 'discord') {
+    const tg = nearestRivalOf(q); if (!tg) { refund(me, S0.cost); return 'They have no neighbour left to fight'; }
+    const pk = peaceKey(q.id, tg.id); delete G.peace[pk]; delete G.alli[pk];
+    q.ai.foe = tg.id; q.ai.foeT = G.time + 180; q.ai.nextAtk = Math.min(q.ai.nextAtk, G.time + 20);
+    tg.ai.foe = q.id; tg.ai.foeT = G.time + 120;
+    news('🗡 Rumours turn the ' + C.short + ' against the ' + CLANS[tg.race].short + '.', '#d8b8ff');
+    return {msg: 'Your spies whisper lies in the ' + C.short + ' hall. They will march on the ' + CLANS[tg.race].short + '.'};
+  }
+  if (k === 'sabotage') {
+    const g = Math.round(q.res.gold * 0.5), w = Math.round(q.res.wood * 0.4); q.res.gold -= g; q.res.wood -= w; q.res.food *= 0.7;
+    const bs = G.ents.filter(e => e.k === 'b' && !e.dead && e.owner === q.id && e.built && e.type !== 'hq' && !BS(e).wall && !BS(e).site);
+    if (bs.length) { const b = bs[Math.random() * bs.length | 0]; b.hp = Math.max(1, b.hp - maxHP(b) * 0.4); b.hitT = G.time; if (isVisible(b)) explode(b.x, b.y, 24, true, 'fire'); }
+    return {msg: 'Saboteurs burned ' + g + ' gold and ' + w + ' wood of the ' + C.short + ' stores.'};
+  }
+  if (k === 'intel') {
+    G.intel[q.id] = G.time + 150; const h = hqOf(q.id);
+    if (h) { const r = 12, cx = tileOf(h.x), cy = tileOf(h.y); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && inMap(cx + x, cy + y)) EXP[(cy + y) * MW + cx + x] = 1; for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === q.id && dist(e.x, e.y, h.x, h.y) < 13 * T) e.seen = 1; updateFog(); }
+    return {msg: 'Your spies report on the ' + C.short + '. Their lands are mapped.'};
+  }
+  return '';
+}
+
+/* ---- sellswords ---- */
+function hireMercs(b, k) {
+  const me = G.players[0], H = HIRE[k];
+  if (!b || b.dead || b.owner !== 0 || b.type !== 'camp') return 'You must hold the camp';
+  if (G.time < (b.hireT || 0)) return 'More sellswords arrive in ' + Math.ceil(b.hireT - G.time) + 's';
+  const why = notEnough(H.cost, me); if (why) return why;
+  pay(me, H.cost);
+  const sp = spawnPoint(b, b.rally ? b.rally.x / T : MW / 2, b.rally ? b.rally.y / T : MH / 2), out = [];
+  for (let i = 0; i < H.k; i++) { const u = mkUnit(0, H.u, sp[0] + rnd(-10, 10), sp[1] + rnd(-10, 10), 'free'); u.merc = 1; u.doom = G.time + MERC_TIME; out.push(u); }
+  if (b.rally) orderUnits(out, 'move', b.rally.x, b.rally.y);
+  b.hireT = G.time + 25; G.stats.mercs = (G.stats.mercs || 0) + H.k;
+  sfx('ready');
+  return '';
 }
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -2150,13 +2585,16 @@ const SEASON_PAL = [
   {g: '#7d8a3c', g2: '#94983e', g3: '#66702e', m: '#b0943e', hill: '#86803a', sand: '#d4bc84', w: '#2a5a84', w2: '#3a729a', rock: '#746e68', ice: 0},
   {g: '#d6dee6', g2: '#e8eef4', g3: '#b8c4ce', m: '#cfd6dc', hill: '#c2cbd2', sand: '#d8d8d0', w: '#5a86a8', w2: '#9cc0d8', rock: '#8a8a90', ice: 1}
 ];
+// chapter 2: the same realm, darker and ash-grey
+function dimCol(hex, k) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, l = (r + g + b) / 3; const f = (v, t) => Math.round(v + (t - v) * k); return '#' + [f(r, l * 0.62 + 10), f(g, l * 0.58 + 6), f(b, l * 0.55 + 4)].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join(''); }
+const DARK_PAL = SEASON_PAL.map(P => { const o = {}; for (const k in P) o[k] = typeof P[k] === 'string' ? dimCol(P[k], k === 'w' || k === 'w2' ? 0.45 : 0.72) : P[k]; o.flower = 0; return o; });
 function chunk(cx, cy) {
   const key = cx + ',' + cy;
   let cv = CHUNKS.get(key);
   if (cv) { CHUNKS.delete(key); CHUNKS.set(key, cv); return cv; }
   cv = document.createElement('canvas'); cv.width = cv.height = CHP;
   const c = cv.getContext('2d'); c.translate(-cx * CHP, -cy * CHP);
-  const P = SEASON_PAL[G ? sIdx() : 0];
+  const P = (G && G.set.ch === 2 ? DARK_PAL : SEASON_PAL)[G ? sIdx() : 0];
   const x0 = cx * CH - 1, y0 = cy * CH - 1, x1 = cx * CH + CH, y1 = cy * CH + CH;
   const tt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 2 : TERR[y * MW + x];
   c.fillStyle = P.g; c.fillRect(cx * CHP, cy * CHP, CHP, CHP);
@@ -2212,8 +2650,20 @@ function chunk(cx, cy) {
     if (h < 0.3) { const px = (x + hash2(x, y, 23)) * T, py = (y + hash2(x, y, 24)) * T; c.strokeStyle = P.ice ? 'rgba(150,160,170,.5)' : 'rgba(30,60,20,.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px - 3, py); c.lineTo(px - 4, py - 5); c.moveTo(px, py); c.lineTo(px, py - 6); c.moveTo(px + 3, py); c.lineTo(px + 4, py - 5); c.stroke(); }
     else if (P.flower && h > 0.93) { const px = (x + hash2(x, y, 25)) * T, py = (y + hash2(x, y, 26)) * T; circ(c, px, py, 2, ['#ffe86a', '#ff8ab0', '#ffffff', '#b8a0ff'][(h * 400 | 0) % 4]); }
   }
+  if (G && G.set.ch === 2) warScars(c, x0, y0, x1, y1, tt, P);
   CHUNKS.set(key, cv); if (CHUNKS.size > 100) CHUNKS.delete(CHUNKS.keys().next().value);
   return cv;
+}
+// old battlefields: scorched earth, bones, broken blades and the rubble of fallen towers
+function warScars(c, x0, y0, x1, y1, tt, P) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = tt(x, y); if (t !== 0 && t !== 1 && t !== 5) continue;
+    const field = fbm(x / 11 + 300, y / 11 + 300, 61), h = hash2(x, y, 71), px = (x + hash2(x, y, 72)) * T, py = (y + hash2(x, y, 73)) * T;
+    if (field > 0.6 && h < 0.5) { c.globalAlpha = 0.28; circ(c, px, py, 8 + h * 14, '#2a2218'); c.globalAlpha = 1; }
+    if (field > 0.58 && h > 0.9) { line(c, px - 5, py, px + 5, py - 2, '#e8e0cc', 1.6); circ(c, px - 6, py, 1.6, '#e8e0cc'); circ(c, px + 6, py - 2, 1.6, '#e8e0cc'); }
+    else if (field > 0.6 && h > 0.84) { line(c, px, py + 4, px + 3, py - 8, '#8a8a90', 1.6); line(c, px - 2, py, px + 4, py + 1, '#5a4228', 1.6); }
+    else if (h < 0.006) { for (let k = 0; k < 4; k++) { const ox = (hash2(x, y, 80 + k) - .5) * 22, oy = (hash2(x, y, 90 + k) - .5) * 14; rrf(c, px + ox - 5, py + oy - 3, 10, 6, 1.5, k % 2 ? '#6a665e' : '#7e7a70'); } rrf(c, px - 4, py - 16, 8, 16, 1, '#6a665e'); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(px, py - 16, 4, 16); }
+  }
 }
 
 /* ============================== SPRITES (trees, deposits) ============================== */
@@ -2225,9 +2675,10 @@ function sprite(key, w, h, fn) {
   return SPR[key] = cv;
 }
 const TREE_COLS = [['#3e7a2c', '#5a9a3a', '#2c5a20'], ['#3a7428', '#4e8a30', '#28501a'], ['#c8782a', '#e0a038', '#9a4a1e'], ['#6a5a48', '#8a7a68', '#4a3e32']];
-function treeSprite(v, si) {
-  const pine = v < 0.42, k = (pine ? 'p' : 'o') + si + ((v * 3) | 0);
+function treeSprite(v, si, light) {
+  const pine = v < 0.42, dark = !light && G && G.set.ch === 2, k = (dark ? 'd' : '') + (pine ? 'p' : 'o') + si + ((v * 3) | 0);
   return sprite('t' + k, 44, 56, (c) => {
+    if (dark) { c.drawImage(treeSprite(v, si, 1), 0, 0, 44, 56); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(52,46,40,.42)'; c.fillRect(0, 0, 44, 56); c.globalCompositeOperation = 'source-over'; return; }
     ell(c, 24, 50, 14, 5, 'rgba(0,0,0,.25)');
     if (pine) {
       const g = si === 3 ? ['#2e5a3a', '#3a6a46', '#203e28'] : ['#2a5a30', '#3a7a3e', '#1c4020'];
@@ -2254,8 +2705,10 @@ function depositSprite(kind) {
 }
 function drawRes(c, r, tm) {
   if (r.kind === 'tree') {
-    const f = clamp(r.amount / r.max, 0.3, 1), spr = treeSprite(r.v, sIdx()), w = 44 * f, h = 56 * f;
+    const f = clamp(r.amount / r.max, 0.3, 1), spr = treeSprite(r.v, r.burn ? 3 : sIdx()), w = 44 * f, h = 56 * f;
+    if (r.burn) { c.globalAlpha = 0.85; c.filter && (c.filter = 'brightness(0.45)'); }
     c.drawImage(spr, r.x - w / 2, r.y + 12 - h + 6 * f, w, h);
+    if (r.burn) { c.filter && (c.filter = 'none'); c.globalAlpha = 1; glow(c, r.x, r.y - 14, 22, '#ff7a20', 0.55 + 0.25 * Math.sin(tm * 11 + r.v * 9)); }
   } else if (DEPOSIT[r.kind]) {
     const spr = depositSprite(r.kind), f = 0.7 + 0.3 * clamp(r.amount / r.max, 0, 1);
     c.drawImage(spr, r.x - 18 * f, r.y - 16 * f, 36 * f, 32 * f);
@@ -2282,6 +2735,11 @@ function drawUnit(c, u, col, tm) {
   ell(c, 0, r * 0.75, r * 0.95, r * 0.4, 'rgba(0,0,0,.3)');
   if (rc === 'wild') { drawAnimal(c, u, tm); return; }
   if (u.type === 'catapult') { drawCatapult(c, u, col, tm); return; }
+  if (u.type === 'ram') { drawRam(c, u, col, tm); return; }
+  if (u.type === 'stower') { drawSiegeTower(c, u, col, tm); return; }
+  if (u.type === 'ogre') { drawOgre(c, u, col, tm); return; }
+  if (st.hero && rc !== 'human') { glow(c, 0, -r * 0.3, r * 2.2, col, 0.35 + 0.1 * Math.sin(tm * 3)); if (u.hpx) glow(c, 0, -r * 0.3, r * 2.6, '#ff2a2a', 0.25); }
+  if (u.buffT > (G ? G.time : 0)) ell(c, 0, r * 0.75, r * 1.2, r * 0.5, 'rgba(255,200,80,.35)');
   if (st.mount) { drawMount(c, u, col, tm, rc === 'orc'); }
   if (rc === 'wizard' && u.type === 'u3') { drawTreant(c, u, tm); return; }
   const by = st.mount ? -r * 0.55 : 0, sk = C.skin;
@@ -2289,10 +2747,11 @@ function drawUnit(c, u, col, tm) {
   // legs
   if (!st.mount) { line(c, -2.5, r * 0.35, -2.5 + step * 0.5, r * 0.8, '#3a2a1a', 2.2); line(c, 2.5, r * 0.35, 2.5 - step * 0.5, r * 0.8, '#3a2a1a', 2.2); }
   // body
-  const body = st.worker ? (rc === 'human' ? '#8a6a44' : rc === 'wizard' ? '#d8d0f0' : '#7a6248') : col;
+  const body = st.worker ? (rc === 'human' ? '#8a6a44' : rc === 'wizard' ? '#d8d0f0' : '#7a6248') : rc === 'free' ? '#6a5a48' : col;
+  if (st.hero && rc !== 'human') { poly(c, [-r * 0.55, -r * 0.4 + by, r * 0.55, -r * 0.4 + by, r * 0.8, r * 0.75 + by, -r * 0.8, r * 0.75 + by], shade(col, -0.45)); }
   if (rc === 'wizard' && !st.worker) poly(c, [-r * 0.6, r * 0.6 + by, -r * 0.35, -r * 0.4 + by, r * 0.35, -r * 0.4 + by, r * 0.6, r * 0.6 + by], col);
   else rrf(c, -r * 0.5, -r * 0.45 * h + by, r, r * 0.95 * h, r * 0.3, body);
-  if (st.worker) { c.fillStyle = col; c.fillRect(-r * 0.5, by + r * 0.05, r, 2.2); }
+  if (st.worker || rc === 'free') { c.fillStyle = col; c.fillRect(-r * 0.5, by + r * 0.05, r, 2.2); }
   if (rc === 'barb' && !st.worker) { ell(c, 0, -r * 0.4 + by, r * 0.6, r * 0.25, '#8a8070'); }
   if (rc === 'orc' && !st.worker) { poly(c, [-r * 0.6, -r * 0.4 + by, -r * 0.9, -r * 0.8 + by, -r * 0.3, -r * 0.5 + by], '#ddd'); }
   // head
@@ -2301,7 +2760,9 @@ function drawUnit(c, u, col, tm) {
   if (rc === 'orc') { line(c, -1.5, hy + 2, -2, hy + 4, '#fff', 1.2); line(c, 1.5, hy + 2, 2, hy + 4, '#fff', 1.2); }
   if (dwarf) { ell(c, 0, hy + r * 0.3, r * 0.42, r * 0.35, u.id % 2 ? '#a0522d' : '#d0803a'); }
   // headgear
-  if (u.type === 'king') { poly(c, [-4, hy - 3, -4, hy - 8, -2, hy - 5, 0, hy - 9, 2, hy - 5, 4, hy - 8, 4, hy - 3], '#ffd24a', '#a07010', 0.8); ell(c, 0, by + r * 0.3, r * 0.65, r * 0.55, '#a8201e'); }
+  if (st.hero && rc !== 'human') { poly(c, [-r * 0.45, hy - 2, -r * 0.45, hy - r * 0.9, -r * 0.2, hy - r * 0.55, 0, hy - r * 1.05, r * 0.2, hy - r * 0.55, r * 0.45, hy - r * 0.9, r * 0.45, hy - 2], u.hpx ? '#1a1414' : '#d8b040', u.hpx ? '#ff4a3a' : '#7a5a10', 0.9); }
+  else if (rc === 'free') { ell(c, 0, hy - 1.5, r * 0.46, r * 0.32, '#7a7268'); }
+  else if (u.type === 'king') { poly(c, [-4, hy - 3, -4, hy - 8, -2, hy - 5, 0, hy - 9, 2, hy - 5, 4, hy - 8, 4, hy - 3], '#ffd24a', '#a07010', 0.8); ell(c, 0, by + r * 0.3, r * 0.65, r * 0.55, '#a8201e'); }
   else if (rc === 'wizard') { poly(c, [-r * 0.5, hy - 1, 0, hy - r * 1.4, r * 0.5, hy - 1], st.worker ? '#9a90c0' : shade(col, -0.25)); circ(c, 0, hy - r * 1.4, 1.4, '#ffe86a'); }
   else if (rc === 'barb' && !st.worker) { ell(c, 0, hy - 2, r * 0.45, r * 0.25, '#9a9a9a'); line(c, -4, hy - 3, -7, hy - 8, '#eee', 1.5); line(c, 4, hy - 3, 7, hy - 8, '#eee', 1.5); }
   else if (dwarf && !st.worker) { ell(c, 0, hy - 2, r * 0.46, r * 0.3, '#8a8a92'); }
@@ -2331,6 +2792,37 @@ function drawUnit(c, u, col, tm) {
   if (u.type === 'sword' || (dwarf && u.type === 'u1') || (rc === 'wizard' && u.type === 'u1')) { c.save(); c.translate(-face * r * 0.55, by); circ(c, 0, 0, r * 0.45, shade(col, -0.2)); circ(c, 0, 0, r * 0.25, col); c.restore(); }
   // carried goods
   if (u.carry) { const k = u.ck; const cy = -r * 1.5 + by; if (k === 'tree') { rrf(c, -5, cy, 10, 3.5, 1.5, '#8a5a2a'); } else if (k === 'fish' || k === 'meat') { ell(c, 0, cy + 1, 5, 2.2, k === 'fish' ? '#9ac0d8' : '#b04a3a'); } else circ(c, 0, cy + 1, 3, k === 'gold' ? '#ffd24a' : k === 'coal' ? '#222' : '#aaa'); }
+}
+function drawRam(c, u, col, tm) {
+  const r = u.r, face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1, hit = u.cd > 0 ? Math.sin(clamp(u.cd / US(u).cd, 0, 1) * Math.PI) * 5 : 0;
+  c.save(); c.scale(face, 1);
+  for (const x of [-r * 0.65, 0, r * 0.65]) circ(c, x, r * 0.5, 3.6, '#2a1a10');
+  rrf(c, -r, -r * 0.35, r * 2, r * 0.85, 3, '#6a4a2a');
+  poly(c, [-r * 1.05, -r * 0.3, 0, -r * 1.05, r * 1.05, -r * 0.3], '#7a5a34'); poly(c, [0, -r * 1.05, r * 1.05, -r * 0.3, r * 0.4, -r * 0.3], '#5a3e22');
+  line(c, -r * 0.8 + hit, r * 0.1, r * 1.3 + hit, r * 0.1, '#4a3420', 4); circ(c, r * 1.35 + hit, r * 0.1, 4, '#8a8a90');
+  c.fillStyle = col; c.fillRect(-r * 0.7, -r * 0.6, r * 0.5, r * 0.2);
+  c.restore();
+}
+function drawSiegeTower(c, u, col, tm) {
+  const r = u.r, face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1;
+  c.save(); c.scale(face, 1);
+  circ(c, -r * 0.55, r * 0.6, 3.5, '#2a1a10'); circ(c, r * 0.55, r * 0.6, 3.5, '#2a1a10');
+  rrf(c, -r * 0.7, -r * 2, r * 1.4, r * 2.6, 2, '#7a5a34'); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(r * 0.15, -r * 2, r * 0.55, r * 2.6);
+  c.strokeStyle = '#4a3420'; c.lineWidth = 1.2; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-r * 0.7, -r * 1.6 + i * r * 0.6); c.lineTo(r * 0.7, -r * 1.6 + i * r * 0.6); c.stroke(); }
+  for (let i = -1; i <= 1; i++) c.fillRect(i * r * 0.45 - 2, -r * 2.3, 4, 4);
+  circ(c, -r * 0.2, -r * 2.15, 2.5, '#e8b890'); circ(c, r * 0.25, -r * 2.15, 2.5, '#e8b890');
+  c.fillStyle = col; c.fillRect(-r * 0.6, -r * 1.2, r * 1.2, 3);
+  c.restore();
+}
+function drawOgre(c, u, col, tm) {
+  const r = u.r, face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1, step = Math.sin(u.anim * 0.3) * 2;
+  line(c, -4, r * 0.3, -4 + step, r * 0.8, '#5a6a48', 4); line(c, 4, r * 0.3, 4 - step, r * 0.8, '#5a6a48', 4);
+  rrf(c, -r * 0.6, -r * 0.6, r * 1.2, r * 1.1, r * 0.4, '#7a8a5a'); c.fillStyle = '#5a4228'; c.fillRect(-r * 0.6, r * 0.05, r * 1.2, r * 0.3);
+  c.fillStyle = col; c.fillRect(-r * 0.6, r * 0.05, r * 1.2, 2);
+  circ(c, 0, -r * 0.85, r * 0.38, '#8a9a68'); line(c, -2, -r * 0.7, -3, -r * 0.55, '#fff', 1.4); line(c, 2, -r * 0.7, 3, -r * 0.55, '#fff', 1.4);
+  c.save(); c.translate(face * r * 0.6, -r * 0.2); c.scale(face, 1);
+  const swing = u.cd > 0 ? Math.sin(clamp(u.cd / US(u).cd, 0, 1) * Math.PI) * 1.2 : 0; c.rotate(-0.5 + swing);
+  line(c, 0, 6, 0, -16, '#5a3a20', 4); ell(c, 0, -17, 5, 6, '#6a4a2a'); c.restore();
 }
 function drawMount(c, u, col, tm, boar) {
   const r = u.r, step = Math.sin(u.anim * 0.3) * 2.5, face = Math.cos(u.ang) < 0 ? -1 : 1;
@@ -2407,7 +2899,8 @@ function tower(c, x, y, r, h, S, col, tm, flag) {
 }
 function drawBuilding(c, race, type, s, col, tm, b) {
   const S = STYLE[race] || STYLE.human, h = s / 2, st = CLANS[race].b[type];
-  if (st.wall) { drawWall(c, s, S, b); return; }
+  if (st.wall) { drawWall(c, s, S, b, CLANS[race].style); return; }
+  if (race === 'free') { drawSite(c, type, s, col, tm, b); return; }
   const style = CLANS[race].style;
   if (race === 'human') {
     switch (type) {
@@ -2445,6 +2938,13 @@ function drawBuilding(c, race, type, s, col, tm, b) {
       case 'stable': hut(c, -h + 4, -h + 8, s - 8, s - 14, S, 'gable', '#b89a70', '#6a4a2a'); for (let i = 0; i < 3; i++) { const x = -h + 14 + i * (s - 26) / 2; rrf(c, x - 5, h - 18, 10, 12, 2, '#2a1a10'); ell(c, x, h - 14, 3, 4, '#7a5232'); } ell(c, h - 10, -h + 10, 7, 5, '#d8b860'); break;
       case 'workshop': hut(c, -h + 4, -h + 6, s - 18, s - 14, S, 'gable', '#b8a080', '#5a4a3a'); line(c, h - 20, h - 6, h - 6, -h + 8, '#7a5a34', 3.5); line(c, h - 22, h - 6, h - 4, h - 6, '#5a3a20', 3); for (let i = 0; i < 3; i++) rrf(c, -h + 6 + i * 8, h - 8, 7, 5, 2, '#8a5a2a'); break;
       case 'tower': tower(c, 0, h - 4, h - 6, s - 8, S, col, tm, true); break;
+      case 'gatehouse': {
+        rrf(c, -h + 2, -h + 10, s - 4, s - 12, 3, S.stone); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(4, -h + 10, h - 6, s - 12);
+        rrf(c, -10, -2, 20, h + 2, 9, '#2a1c10'); c.strokeStyle = '#6a6a70'; c.lineWidth = 1.2; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 6, -2); c.lineTo(i * 6, h); c.stroke(); }
+        tower(c, -h + 9, h - 2, 9, s - 6, S, col, tm, true); tower(c, h - 9, h - 2, 9, s - 6, S, col, tm, false);
+        if (b && b.owner >= 0 && hasTech(b.owner, 'oil')) glow(c, 0, -h + 12, 8, '#ff9a30', 0.4 + 0.2 * Math.sin(tm * 6));
+        break;
+      }
     }
     return;
   }
@@ -2470,8 +2970,35 @@ function drawBuilding(c, race, type, s, col, tm, b) {
       break;
   }
 }
-function drawWall(c, s, S, b) {
+function drawSite(c, type, s, col, tm, b) {
+  const h = s / 2, S = {wall: '#c8b898', wall2: '#a89878', stone: '#8a847a', roof: '#8a6a44', roof2: '#6a5034', trim: '#5a4228'};
+  const neutral = !b || b.owner === G.neutral;
+  if (type === 'village') {
+    c.fillStyle = '#6a5034'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = Math.cos(a) * (h - 3), y = Math.sin(a) * (h - 5) + 2; c.fillRect(x - 1.5, y - 7, 3, 9); }
+    hut(c, -h + 8, -h + 8, 20, 18, S, 'gable', '#d8c8a0', '#7a6040'); hut(c, 2, -h + 14, 18, 16, S, 'gable', '#c8b890', '#8a5a34'); hut(c, -12, 2, 18, 16, S, 'gable', '#d0c098', '#6a5a3a');
+    ell(c, h - 12, h - 10, 5, 3, '#4a6a8a');
+  } else if (type === 'wtower') {
+    for (const x of [-h + 8, h - 8]) line(c, x, h - 2, x * 0.6, -h - 4, '#5a4228', 3);
+    line(c, -h + 8, h - 10, h - 8, h - 22, '#5a4228', 2); line(c, h - 8, h - 10, -h + 8, h - 22, '#5a4228', 2);
+    rrf(c, -h + 4, -h - 10, s - 8, 12, 2, '#7a5a34'); poly(c, [-h + 2, -h - 10, 0, -h - 26, h - 2, -h - 10], '#6a4a2a');
+  } else {
+    for (const [x, y, w] of [[-h + 6, -h + 8, 18], [2, -h + 12, 20], [-14, 0, 18]]) hut(c, x, y, w, 16, S, 'tent', null, ['#8a3a2a', '#5a6a3a', '#7a6a4a'][(x + 20) % 3 | 0]);
+    circ(c, h - 12, h - 10, 4, '#3a2a1a'); glow(c, h - 12, h - 12, 8, '#ff9a30', 0.5 + 0.2 * Math.sin(tm * 7));
+    line(c, h - 6, h - 4, h - 6, -h + 2, '#4a3420', 1.5); poly(c, [h - 6, -h + 2, h + 4, -h + 5, h - 6, -h + 9], '#c8b070');
+  }
+  banner(c, -h + 4, -h + 6, neutral ? '#d8d0b8' : col, tm);
+  if (b && b.cap > 0 && b.owner === G.neutral) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-h + 4, h + 2, s - 8, 5); c.fillStyle = TEAM[b.capO] || '#fff'; c.fillRect(-h + 5, h + 3, (s - 10) * clamp(b.cap / 12, 0, 1), 3); }
+}
+function drawWall(c, s, S, b, style) {
   const h = s / 2, own = b ? b.owner + 1 : 1;
+  if (style === 'hide' || style === 'long' || style === 'arcane') {
+    const nb = (dx, dy) => b && inMap(b.tx + dx, b.ty + dy) && BLOCK[(b.ty + dy) * MW + b.tx + dx] === 4 && BOWN[(b.ty + dy) * MW + b.tx + dx] === own;
+    const wood = style === 'arcane' ? '#3a5a2a' : style === 'hide' ? '#6a4a2a' : '#7a5632', tip = style === 'arcane' ? '#5a8a3a' : '#a88a60';
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-h + 4, -h + 8, s - 6, s - 6);
+    const pts = [[0, 0]]; if (nb(1, 0)) pts.push([h * 0.6, 0]); if (nb(-1, 0)) pts.push([-h * 0.6, 0]); if (nb(0, 1)) pts.push([0, h * 0.6]); if (nb(0, -1)) pts.push([0, -h * 0.6]);
+    for (const [x, y] of pts) for (const o of [-5, 0, 5]) { const px = x + (y ? o : 0), py = y + (y ? 0 : o * 0.3); rrf(c, px - 2.5, py - 12, 5, 18, 2, wood); poly(c, [px - 2.5, py - 12, px, py - 17, px + 2.5, py - 12], tip); }
+    return;
+  }
   const nb = (dx, dy) => b && inMap(b.tx + dx, b.ty + dy) && BLOCK[(b.ty + dy) * MW + b.tx + dx] === 4 && BOWN[(b.ty + dy) * MW + b.tx + dx] === own;
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-h + 4, -h + 8, s - 6, s - 6);
   const col = b && !b.built ? '#a8a090' : S.stone;
@@ -2573,9 +3100,15 @@ function render() {
   // screen space: smoke haze, falling snow, drag box
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (G.smoke > 6) { const a = Math.min(0.38, G.smoke / 260); const g = c.createLinearGradient(0, 0, 0, CHh); g.addColorStop(0, 'rgba(70,60,48,' + a + ')'); g.addColorStop(1, 'rgba(90,80,60,' + a * 0.6 + ')'); c.fillStyle = g; c.fillRect(0, 0, CW, CHh); }
+  const war = G.set.ch === 2;
+  if (war) { const g = c.createRadialGradient(CW / 2, CHh / 2, Math.min(CW, CHh) * 0.3, CW / 2, CHh / 2, Math.max(CW, CHh) * 0.75); g.addColorStop(0, 'rgba(40,20,20,0.05)'); g.addColorStop(1, 'rgba(30,10,8,0.42)'); c.fillStyle = g; c.fillRect(0, 0, CW, CHh); }
   if (isWinter() || (sIdx() === 2 && G.seasonT > SEASON_LEN * 0.85)) {
     c.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of FLAKES) { const x = ((f[0] * CW + Math.sin(tm + f[3]) * 14 + tm * 10 * f[2]) % CW + CW) % CW, y = (f[1] * CHh + tm * 28 * f[2]) % CHh; c.beginPath(); c.arc(x, y, f[2], 0, TAU); c.fill(); }
+  } else if (war) {
+    // drifting ash
+    c.fillStyle = 'rgba(150,140,130,.55)';
+    for (let i = 0; i < 40; i++) { const f = FLAKES[i], x = ((f[0] * CW + Math.sin(tm * 0.7 + f[3]) * 20 + tm * 14 * f[2]) % CW + CW) % CW, y = (f[1] * CHh + tm * 9 * f[2]) % CHh; c.fillRect(x, y, f[2] * 1.3, f[2] * 1.3); }
   }
   if (INP.box) { const b = INP.box; c.strokeStyle = '#8fe07a'; c.lineWidth = 1.5; c.fillStyle = 'rgba(143,224,122,.12)'; c.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); c.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)); }
 }
@@ -2617,12 +3150,12 @@ const MMCOL = [[[93, 143, 60], [138, 168, 72], [119, 113, 106], [45, 102, 144], 
 function minimapBase() {
   if (!MMB) { MMB = document.createElement('canvas'); }
   MMB.width = MW; MMB.height = MH;
-  const c = MMB.getContext('2d'), img = c.createImageData(MW, MH), cols = MMCOL[sIdx() === 3 ? 3 : 0];
+  const c = MMB.getContext('2d'), img = c.createImageData(MW, MH), cols = MMCOL[sIdx() === 3 ? 3 : 0], dk = G && G.set.ch === 2 ? 0.72 : 1;
   for (let i = 0; i < MW * MH; i++) {
     let k = cols[TERR[i]];
     if (TREEAT[i]) k = sIdx() === 2 ? [150, 100, 40] : sIdx() === 3 ? [80, 100, 80] : [40, 84, 34];
     const v = (hash2(i % MW, i / MW | 0, 9) - .5) * 12;
-    img.data[i * 4] = k[0] + v; img.data[i * 4 + 1] = k[1] + v; img.data[i * 4 + 2] = k[2] + v; img.data[i * 4 + 3] = 255;
+    img.data[i * 4] = (k[0] + v) * dk; img.data[i * 4 + 1] = (k[1] + v) * dk * 0.96; img.data[i * 4 + 2] = (k[2] + v) * dk * 0.94; img.data[i * 4 + 3] = 255;
   }
   c.putImageData(img, 0, 0);
 }
@@ -2657,7 +3190,7 @@ function icon(race, kind, type) {
   const g = c.createRadialGradient(32, 32, 4, 32, 32, 34); g.addColorStop(0, 'rgba(232,184,74,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   c.translate(32, 34);
   const col = CLANS[race].col;
-  if (kind === 'u') { const st = CLANS[race].units[type], sc = 20 / Math.max(st.r + 3, 9); c.scale(sc, sc); drawUnit(c, {race, type, r: st.r, anim: 0, aim: 0, ang: 0, cd: 0, o: {t: 'idle'}, carry: 0, id: 1, young: 0, fleeT: 0}, col, 0.4); }
+  if (kind === 'u') { const st = CLANS[race].units[type], sc = 20 / Math.max(st.r + 3, 9) * (type === 'stower' ? 0.7 : 1); c.scale(sc, sc); drawUnit(c, {race, type, r: st.r, anim: 0, aim: 0, ang: 0, cd: 0, o: {t: 'idle'}, carry: 0, id: 1, young: 0, fleeT: 0}, col, 0.4); }
   else { const s = CLANS[race].b[type].size * T; c.scale(50 / s, 50 / s); drawBuilding(c, race, type, s, col, 0.4, null); }
   return ICONS[key] = cv.toDataURL();
 }
@@ -2690,7 +3223,7 @@ function headHTML(imgSrc, name, sub, extra) {
 }
 function hpBar(f) { return '<div class="hpbar"><i style="width:' + Math.round(clamp(f, 0, 1) * 100) + '%"></i></div>'; }
 function meter(label, v, col, txt) { v = clamp(v, 0, 100); return '<div class="meter"><span>' + label + '</span><div class="mb"><i style="width:' + Math.round(v) + '%;background:' + (col || barCol(v)) + '"></i></div><b>' + (txt != null ? txt : Math.round(v)) + '</b></div>'; }
-const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop'};
+const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop'};
 const nextVoteIn = () => { const left = (4 - sIdx()) % 4 || 4; return (left - 1) * SEASON_LEN + (SEASON_LEN - G.seasonT); };
 const rivalSettled = () => G.players.some(q => q.ai && (!q.alive || atPeace(0, q.id)));
 function fishStatus(r) {
@@ -2730,12 +3263,13 @@ function renderPanel() {
     for (const c of BUILD_CATS) grid += btn('cat:' + c.k, c.n.split(' ')[0], {g: c.g, cls: c.k === cat.k ? 'hot' : ''});
     grid += btn('back', 'Back', {g: '↩'});
     for (const k of cat.list) {
-      const st = HUMAN_B[k], req = reqMet(0, k);
-      grid += btn('b:' + k, st.name, {img: icon('human', 'b', k), cost: req ? costStr(st.cost) + (st.wall ? ' each' : '') : 'Needs ' + HUMAN_B[st.req].name, dis: !afford(p, st.cost) || !req});
+      const st = HUMAN_B[k], req = reqMet(0, k); if (!chOk(st)) continue;
+      grid += btn('b:' + k, st.name, {img: icon('human', 'b', k), cost: req ? costStr(st.cost) + (st.wall ? ' each' : '') : 'Needs ' + HUMAN_B[reqOf('human', k)].name, dis: !afford(p, st.cost) || !req});
     }
   } else if (G.page === 'train') {
     head = headHTML(null, 'Train', 'Queued at your least busy building');
     for (const k of Object.keys(TRAIN_AT)) {
+      if (!chOk(HUMAN_U[k])) continue;
       const st = HUMAN_U[k], bt = TRAIN_AT[k], has = hasBuilt(0, bt), kingNo = k === 'king' && !!kingOf(0);
       grid += btn('t:' + k, st.name, {img: icon('human', 'u', k), cost: kingNo ? 'Reigning' : has ? costStr(st.cost) : 'Needs ' + HUMAN_B[bt].name, dis: !has || kingNo || !afford(p, st.cost)});
     }
@@ -2752,6 +3286,29 @@ function renderPanel() {
       meter('Forests', fr, null, Math.round(fr) + '%') + meter('Fish', fish, null, Math.round(fish) + '%') + meter('Wildlife', an, null, Math.round(an) + '%') +
       meter('Clean air', 100 - Math.min(100, sm), null, Math.round(100 - Math.min(100, sm)) + '%') +
       '<div class="ecoL">' + e.trees + ' trees · ' + G.herds.filter(h => !h.extinct).length + ' herds (' + e.herdsLost + ' lost) · ' + e.shoalsLost + ' shoals lost' + (G.dwarfSmoke > 5 ? ' · Dwarf forges: ' + Math.round(G.dwarfSmoke / Math.max(1, G.dwarfSmoke + G.coalBurnt * 3) * 100) + '% of smoke' : '') + '</div><div class="ecoL">' + tips.join(' ') + '</div>');
+    grid = btn('back', 'Back', {g: '↩'});
+  } else if (G.page === 'kingdom' && chap() === 2) {
+    const f = G.fac || approvalFactors(), cons = p.cons || 0;
+    head = headHTML(icon('human', 'u', 'king'), '⚔ Morale ' + Math.round(G.approval) + '%', 'No votes in wartime. ' + (G.approval < 20 ? '<b style="color:#ff7a6a">Soldiers are deserting!</b>' : G.approval < 40 ? '<b style="color:#ffd06a">Workers are slowed by war weariness.</b>' : 'Below 40% workers slow down; below 20% soldiers desert.'),
+      ['food', 'edu', 'safe', 'health', 'nature'].map(k => meter(FACTOR_NAME[k], f[k])).join('') +
+      '<div class="ecoL">Food lasts ' + (cons > 0 ? fmtTime(p.res.food / cons) : '∞') + ' (armies eat more in wartime) · Taxes ' + ((p.tax || 0) * 60).toFixed(0) + '🪙/min' + (p.vgold ? ' · Villages ' + (p.vgold * 60).toFixed(0) + '🪙/min' : '') + ' · Weakest: <b>' + FACTOR_NAME[weakest()] + '</b>. ' + FACTOR_TIP[weakest()] + '</div>');
+    grid = btn('back', 'Back', {g: '↩'});
+  } else if (G.page === 'spy') {
+    head = headHTML(null, '🗡 Spies & Schemes', 'Gold buys secrets and treachery. Envoys only invite war.');
+    for (const q of G.players) {
+      if (!q.ai) continue;
+      const C = CLANS[q.race], al = G.players.filter(o => o.ai && o.alive && o.id !== q.id && atPeace(q.id, o.id)).map(o => CLANS[o.race].short);
+      grid += btn('spyq:' + q.id, C.short + (q.id === G.boss ? ' 👑' : ''), {img: icon(q.race, 'b', 'hq'), cost: !q.alive ? 'Destroyed' : !G.found[q.id] ? 'Not found' : al.length ? '🤝 ' + al.join(', ') : 'Schemes', dis: !q.alive || !G.found[q.id]});
+    }
+    grid += btn('back', 'Back', {g: '↩'});
+  } else if (G.page === 'spyq') {
+    const q = G.players[G.spyQ], C = CLANS[q.race];
+    head = headHTML(icon(q.race, 'u', 'hero'), C.short + (q.id === G.boss ? ' · the Dark King' : ''), G.intel[q.id] > G.time ? intelText(q) : 'Champion: ' + C.units.hero.name + ', the ' + C.units.hero.title + '. Buy intel to see their plans.');
+    for (const k of Object.keys(SCHEMES)) { const S0 = SCHEMES[k]; grid += btn('sch:' + k, S0.n, {g: S0.g, cost: (k === 'envoy' ? 'Free' : costStr(S0.cost)) + (S0.catch ? ' · ' + Math.round(S0.catch * 100) + '% risk' : ''), dis: !q.alive || !afford(p, S0.cost), cls: k === 'envoy' ? 'red' : ''}); }
+    grid += btn('spy', 'Back', {g: '↩'});
+  } else if (G.page === 'news') {
+    const L = G.news.slice(-7).reverse();
+    head = headHTML(null, '📜 War News', null, L.length ? L.map(n => '<div class="ecoL" style="color:' + n.c + '">' + fmtTime(n.t) + ' · ' + n.m + '</div>').join('') : '<div class="ecoL">No news yet. The clans are gathering their strength.</div>');
     grid = btn('back', 'Back', {g: '↩'});
   } else if (G.page === 'kingdom') {
     const f = G.fac || approvalFactors(), cons = p.cons || 0;
@@ -2770,6 +3327,17 @@ function renderPanel() {
       grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: !G.found[q.id] ? 'Not found' : t.why ? 'Refuses' : t.price + '🪙', dis: !!t.why || p.res.gold < t.price});
     }
     grid += btn('back', 'Back', {g: '↩'});
+  } else if (!sel.length && chap() === 2) {
+    const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length;
+    const left = G.players.filter(q => q.ai && q.alive).length;
+    if (G.exile) {
+      head = headHTML(icon('human', 'u', 'king'), '⛺ In Exile', 'Found a new stronghold. Your survivors carry only what they could save.');
+      grid = btn('found', 'Found Castle', {img: icon('human', 'b', 'hq'), cls: 'hot'}) + btn('army', 'Army', {g: '🛡'}) + btn('workers', 'Villagers', {g: '🧑‍🌾'}) + btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('kingdom', 'Morale', {g: '⚔'}) + btn('news', 'War News', {g: '📜'});
+    } else {
+      head = headHTML(icon('human', 'b', 'hq'), 'The Crowned Houses', SEASONS[sIdx()].g + ' ' + SEASONS[sIdx()].n + ', Year ' + yearNo() + ' of the war · ' + ws.length + ' villagers · ' + left + ' Dark King' + (left === 1 ? '' : 's') + ' remain');
+      grid = btn('build', 'Build', {g: '🏗'}) + btn('train', 'Train', {g: '⚔'}) + btn('army', 'Army', {g: '🛡'}) + btn('workers', idle ? 'Idle (' + idle + ')' : 'Villagers', {g: '🧑‍🌾', cls: idle ? 'hot' : ''}) +
+        btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('kingdom', 'Morale', {g: '⚔', cls: G.approval < 40 ? 'red' : ''}) + btn('spy', 'Spies', {g: '🗡'}) + btn('news', 'War News', {g: '📜'});
+    }
   } else if (!sel.length) {
     const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length;
     head = headHTML(icon('human', 'b', 'hq'), 'The Crowned Houses', SEASONS[sIdx()].g + ' ' + SEASONS[sIdx()].n + ', Year ' + yearNo() + ' of ' + YEARS + ' · ' + ws.length + ' villagers · ' + (G.players.filter(q => q.ai && q.alive).length) + ' rival clans');
@@ -2788,9 +3356,13 @@ function renderPanel() {
     const a = sel[0], st = US(a), h = G.herds.find(q => q.id === a.herd);
     head = headHTML(icon('wild', 'u', a.type), st.name, 'HP ' + Math.ceil(a.hp) + '/' + st.hp + ' · ' + MEAT[a.type] + ' food' + (st.flee ? ' · flees' : ' · fights back!'), hpBar(a.hp / st.hp) + '<div class="ecoL">' + herdLine(h) + '</div>');
     grid = btn('desel', 'Close', {g: '✕'});
+  } else if (sel[0].k === 'b' && BS(sel[0]).site && sel[0].owner !== 0) {
+    const e = sel[0], st = BS(e), neu = e.owner === G.neutral;
+    head = headHTML(icon('free', 'b', e.type), st.name, (neu ? 'Free Folk · ' + (e.cap > 0 ? 'being captured ' + Math.round(e.cap / 12 * 100) + '% by the ' + (e.capO === 0 ? 'you' : clanShort(e.capO)) : 'stand soldiers beside it to capture') : 'Held by the ' + clanShort(e.owner) + ' · knock it down, then hold the ground'), hpBar(e.hp / maxHP(e)) + '<div class="ecoL">' + st.desc + '</div>');
+    grid = btn('desel', 'Close', {g: '✕'});
   } else if (sel[0].owner !== 0) {
     const e = sel[0], st = S(e), q = G.players[e.owner];
-    head = headHTML(icon(e.race, e.k, e.type), st.name, CLANS[q.race].name + (atPeace(0, q.id) ? ' · <b style="color:#8fe07a">at peace</b>' : '') + ' · ' + Math.ceil(e.hp) + '/' + Math.round(maxHP(e)), hpBar(e.hp / maxHP(e)));
+    head = headHTML(icon(e.race, e.k, e.type), (st.hero && e.owner === G.boss ? '👑 ' : '') + st.name + (st.title ? ', ' + st.title : ''), CLANS[q.race].name + (e.owner === G.boss ? ' (the Dark King)' : '') + (atPeace(0, q.id) ? ' · <b style="color:#8fe07a">at peace</b>' : '') + ' · ' + Math.ceil(e.hp) + '/' + Math.round(maxHP(e)) + (st.power ? ' · power: ' + POWER[st.power].n : ''), hpBar(e.hp / maxHP(e)));
     grid = btn('desel', 'Close', {g: '✕'});
   } else if (sel[0].k === 'b') {
     const b = sel[0], st = BS(b), mh = maxHP(b);
@@ -2803,6 +3375,8 @@ function renderPanel() {
       if (b.type === 'windmill') sub += ' · ' + Math.round((b.hill ? 6 : 4) * (hasTech(0, 'gears') ? 1.5 : 1)) + '⚡' + (b.hill ? ' (windy hill)' : '');
       if (b.type === 'wheel') sub += ' · ' + Math.round(st.power * (hasTech(0, 'gears') ? 1.5 : 1)) + '⚡ clean power';
       if (b.type === 'furnace') sub += ' · ' + (b.on ? b.lit ? '<b style="color:#ffd06a">burning ' + (st.burn * 60).toFixed(0) + '⚫/min · 14⚡ · smoky</b>' : '<b style="color:#ff7a6a">out of coal</b>' : 'cold (off)');
+      if (b.type === 'village') sub += ' · +7🪙/min · stores goods';
+      if (st.camp) sub += ' · sellswords serve ' + Math.round(MERC_TIME / 60) + ' min';
       if (b.type === 'library') sub += ' · ' + (st.know * (hasTech(0, 'press') ? 2 : 1) * 60 * p.pw.eff).toFixed(0) + '📜/min · seats ' + st.seats * (hasTech(0, 'press') ? 2 : 1);
       if (b.wait) sub += ' · <b style="color:#ff7a7a">NEED A COTTAGE</b>';
     }
@@ -2813,26 +3387,29 @@ function renderPanel() {
     head = headHTML(icon(b.race, 'b', b.type), st.name, sub, extra);
     if (!b.built) grid = btn('cancelSite', 'Cancel', {g: '✕', cls: 'red', cost: 'refund 75%'});
     else {
-      for (const k of st.trains || []) { const u = HUMAN_U[k], why = canTrain(b, k), n = b.q.filter(q => q.u === k).length; grid += btn('q:' + k, u.name, {img: icon('human', 'u', k), cost: k === 'king' && kingOf(0) ? 'Reigning' : costStr(u.cost), dis: !!why, q: n ? '×' + n : ''}); }
-      if (st.trains) grid += btn('rally', 'Rally', {g: '⚑'});
-      if (b.type === 'hq') grid += btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
+      for (const k of trainsOf(b)) { const u = HUMAN_U[k], why = canTrain(b, k), n = b.q.filter(q => q.u === k).length; grid += btn('q:' + k, u.name, {img: icon('human', 'u', k), cost: k === 'king' && kingOf(0) ? 'Reigning' : costStr(u.cost), dis: !!why, q: n ? '×' + n : ''}); }
+      if (st.trains || st.camp) grid += btn('rally', 'Rally', {g: '⚑'});
+      if (st.camp) for (const k of Object.keys(HIRE)) { const H = HIRE[k], wait = G.time < (b.hireT || 0); grid += btn('hire:' + k, H.n, {img: icon('free', 'u', H.u), cost: wait ? 'in ' + Math.ceil(b.hireT - G.time) + 's' : costStr(H.cost), dis: wait || !afford(p, H.cost)}); }
+      if (b.type === 'hq') grid += chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
       if (b.type === 'furnace') grid += btn('furn', b.on ? 'Turn Off' : 'Light Fire', {g: b.on ? '🔥' : '❄', cls: b.on ? 'red' : 'grn', cost: b.on ? 'stop the smoke' : '1⚫ per 3s'});
-      if (st.lab) for (const k of Object.keys(TECHS)) { const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k; grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : costStr(T0.cost), dis: has || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
+      if (st.lab) for (const k of Object.keys(TECHS)) { if (!chOk(TECHS[k])) continue; const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k; grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : costStr(T0.cost), dis: has || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
       if (st.smith) for (const k of ['w', 'a']) { const lv = upLv(0, k), c = smithCost(lv + 1); grid += btn('sm:' + k, SMITH_UP[k].name + (lv >= 3 ? ' MAX' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: lv >= 3 ? 'Level 3' : costStr(c), dis: lv >= 3 || !!b.res || !afford(p, c)}); }
-      if (b.type !== 'hq') { const armed = G.sellArm && G.sellArm.id === b.id && G.time < G.sellArm.t; grid += btn('sell', armed ? 'Confirm' : 'Sell', {g: '💰', cls: 'red', cost: '+' + costStr(sellValue(b))}); }
+      if (b.type !== 'hq' && !st.site) { const armed = G.sellArm && G.sellArm.id === b.id && G.time < G.sellArm.t; grid += btn('sell', armed ? 'Confirm' : 'Sell', {g: '💰', cls: 'red', cost: '+' + costStr(sellValue(b))}); }
     }
     grid += btn('desel', 'Close', {g: '✕'});
   } else {
     const us = sel.filter(e => e.k === 'u');
-    if (us.length === 1) { const u = us[0], st = US(u); head = headHTML(icon(u.race, 'u', u.type), st.name, 'HP ' + Math.ceil(u.hp) + '/' + st.hp + ' · DMG ' + st.dmg + (u.carry ? ' · carrying ' + u.carry + RICON[KIND2RES[u.ck]] : '') + ' · ' + orderName(u), hpBar(u.hp / st.hp) + (st.desc ? '<div class="ecoL">' + st.desc + '</div>' : '')); }
+    if (us.length === 1) { const u = us[0], st = US(u), cry = u.type === 'king' && chap() === 2 ? ' · Rally Cry ' + (G.time < (u.pcd || 0) ? 'in ' + Math.ceil(u.pcd - G.time) + 's' : 'ready') : ''; head = headHTML(icon(u.race, 'u', u.type), st.name, 'HP ' + Math.ceil(u.hp) + '/' + Math.round(maxHP(u)) + ' · DMG ' + st.dmg + (u.carry ? ' · carrying ' + u.carry + RICON[KIND2RES[u.ck]] : '') + ' · ' + orderName(u) + (u.merc ? ' · contract ends in ' + fmtTime(Math.max(0, u.doom - G.time)) : '') + cry, hpBar(u.hp / maxHP(u)) + (st.desc ? '<div class="ecoL">' + st.desc + '</div>' : '')); }
     else {
-      const counts = {}; let hp = 0, mx = 0;
-      for (const u of us) { counts[u.type] = (counts[u.type] || 0) + 1; hp += u.hp; mx += US(u).hp; }
-      const chips = '<div class="chips">' + Object.keys(counts).map(k => '<button class="chip" data-a="only:' + k + '"><img src="' + icon('human', 'u', k) + '">×' + counts[k] + '</button>').join('') + '</div>';
+      const counts = {}, race = {}; let hp = 0, mx = 0;
+      for (const u of us) { counts[u.type] = (counts[u.type] || 0) + 1; race[u.type] = u.race; hp += u.hp; mx += maxHP(u); }
+      const chips = '<div class="chips">' + Object.keys(counts).map(k => '<button class="chip" data-a="only:' + k + '"><img src="' + icon(race[k], 'u', k) + '">×' + counts[k] + '</button>').join('') + '</div>';
       head = headHTML(null, us.length + ' selected', null, hpBar(hp / mx) + chips);
     }
     const hasWorker = us.some(u => US(u).worker);
-    grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
+    const king = chap() === 2 && us.find(u => u.type === 'king');
+    grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker && !G.exile ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : hasWorker ? btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
+      (king ? btn('cry', 'Rally Cry', {g: '📯', cost: G.time < (king.pcd || 0) ? Math.ceil(king.pcd - G.time) + 's' : 'heal & +30%', dis: G.time < (king.pcd || 0), cls: G.time < (king.pcd || 0) ? '' : 'hot'}) : '') +
       btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
   }
   const key = head + '|' + grid;
@@ -2876,6 +3453,14 @@ function renderObj() {
   const el = $('obj');
   el.classList.toggle('hidden', !!G.set.tut);
   if (G.set.tut) return;
+  if (chap() === 2) {
+    const rv = G.players.filter(q => q.ai), left = rv.filter(q => q.alive).length;
+    let h = '<span class="lv">THE DARK KINGS</span> · ' + (G.exile ? '⛺ in exile' : '🏰 ' + left + ' castle' + (left === 1 ? '' : 's') + ' left') + ' · ⚔ ' + Math.round(G.approval) + '%';
+    if (G.newsNow && G.time < G.newsNow.until) h += '<div class="news" style="color:' + G.newsNow.c + '">' + G.newsNow.m + '</div>';
+    if (OBJ_OPEN) h += '<ol><li class="' + (G.founded ? 'done' : 'cur') + '">Found a new stronghold</li>' + rv.map(q => '<li class="' + (!q.alive ? 'done' : G.founded ? 'cur' : '') + '">Destroy the castle of the ' + CLANS[q.race].short + (q.id === G.boss ? ' (the Dark King)' : '') + '</li>').join('') + '<li>Keep morale up and the land alive</li></ol>';
+    if (el.innerHTML !== h) el.innerHTML = h;
+    return;
+  }
   const yrs = Math.min(YEARS, Math.floor(G.season / 4));
   let h = '<span class="lv">YEAR ' + Math.min(YEARS, yearNo()) + '/' + YEARS + '</span> · 👑 ' + Math.round(G.approval) + '% · ' + (G.uprising ? '<b style="color:#ff8a7a">UPRISING</b>' : G.reignDone ? 'Reign complete' : 'vote in ' + fmtTime(nextVoteIn()));
   if (OBJ_OPEN) h += '<ol><li class="' + (G.reignDone ? 'done' : 'cur') + '">Rule for ' + YEARS + ' years (' + yrs + '/' + YEARS + ')</li><li class="' + (G.reignDone ? 'done' : '') + '">Win the vote at the end of Year ' + YEARS + '</li><li class="' + (rivalSettled() ? 'done' : G.reignDone ? 'cur' : '') + '">Defeat a rival clan, or make peace with one</li><li>Keep your people fed and the land alive</li></ol>';
@@ -2883,6 +3468,12 @@ function renderObj() {
 }
 function checkEnd() {
   if (G.over || G.demo) return;
+  if (chap() === 2) {
+    if (G.exile) { if (!G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0)) gameOver(false, 'exile'); return; }
+    if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; }
+    if (!G.players.some(q => q.ai && q.alive)) gameOver(true);
+    return;
+  }
   if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; }
   if (G.reignDone && rivalSettled() && !G.voteOpen) gameOver(true);
 }
@@ -2916,6 +3507,20 @@ function landVerdict() {
 function gameOver(win, why) {
   if (G.over) return;
   G.over = true; G.paused = false;
+  $('oNext').classList.toggle('hidden', !(win && chap() === 1));
+  if (win && chap() === 1) { try { localStorage.setItem('blw_ch2', '1'); } catch (e) {} }
+  if (chap() === 2) {
+    const s = G.stats, e = G.eco, dead = G.players.filter(q => q.ai && !q.alive).length;
+    $('oTitle').textContent = win ? 'THE DARK KINGS HAVE FALLEN' : why === 'exile' ? 'LOST IN EXILE' : 'YOUR LINE HAS ENDED';
+    $('oTitle').style.color = win ? '#8fe07a' : '#ff6a5a';
+    $('oSub').textContent = win ? 'Every rival castle lies in ashes. Your exiled people have a home again, and the land remembers what the war cost.' : why === 'exile' ? 'The last of your survivors fell before a new castle could rise.' : 'The Dark Kings burned your last stronghold. The Crowned Houses are no more.';
+    $('oStats').innerHTML = [['Time at war', fmtTime(G.time)], ['Castles destroyed', dead + ' of ' + G.players.filter(q => q.ai).length], ['Enemies defeated', s.kills], ['Champions slain', s.heroes || 0], ['Sites captured', s.sites || 0], ['Mercenaries hired', s.mercs || 0], ['Units lost', s.lost], ['Buildings lost', s.blost], ['Trees burned in war', s.burned || 0], ['Forests remaining', Math.round(clamp(e.fr, 0, 9) * 100) + '%'], ['Wildlife remaining', Math.round(e.animals0 ? e.animals / e.animals0 * 100 : 0) + '%'], ['Food gathered', fmt((s.food || 0) + (s.fish || 0) + (s.meat || 0))]].map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
+    $('oLesson').innerHTML = landVerdict() + (s.burned ? ' <b>' + s.burned + '</b> trees burned in the fighting.' : '');
+    $('over').classList.remove('hidden');
+    deleteSlot('blw_save');
+    sfx(win ? 'fanfare' : 'alert');
+    return;
+  }
   $('oTitle').textContent = win ? 'LONG MAY YOU REIGN' : why === 'vote' ? 'OVERTHROWN' : 'THE CASTLE HAS FALLEN';
   $('oTitle').style.color = win ? '#8fe07a' : '#ff6a5a';
   $('oSub').textContent = win ? 'Six years on the throne, the people\'s blessing, and peace or victory over your rivals. The Age of Kings remembers you.' : why === 'vote' ? 'The people voted you off the throne. A crown belongs to whoever the people choose.' : 'Your castle lies in ruins and your kingdom is scattered.';
@@ -2956,7 +3561,24 @@ function act(a) {
     case 'build': G.page = 'build'; uiDirty(); break;
     case 'cat': G.bcat = arg; uiDirty(); break;
     case 'train': G.page = 'train'; uiDirty(); break;
-    case 'eco': case 'kingdom': case 'envoy': G.sel = []; G.page = cmd; uiDirty(); break;
+    case 'eco': case 'kingdom': case 'envoy': case 'spy': case 'news': G.sel = []; G.page = cmd; uiDirty(); break;
+    case 'spyq': G.spyQ = +arg; G.page = 'spyq'; uiDirty(); break;
+    case 'sch': {
+      const q = G.players[G.spyQ]; if (!q) break;
+      const r = doScheme(q, arg);
+      if (typeof r === 'string') { if (r) toast(r, 'bad'); }
+      else { toast(r.msg, r.bad ? 'bad' : 'good'); sfx(r.bad ? 'alert' : 'chime'); }
+      uiDirty(); break;
+    }
+    case 'hire': { const b = selEnts()[0]; const why = hireMercs(b, arg); if (why) toast(why, 'bad'); else toast(HIRE[arg].n + ' hired for ' + Math.round(MERC_TIME / 60) + ' minutes', 'good'); uiDirty(); break; }
+    case 'cry': { const k = us.find(u => u.type === 'king'); if (!k) break; if (G.time < (k.pcd || 0)) { toast('Rally Cry is ready in ' + Math.ceil(k.pcd - G.time) + 's', 'bad'); break; } castPower(k, null); toast('📯 Rally Cry! Nearby troops are healed and fight harder.', 'good'); uiDirty(); break; }
+    case 'found': {
+      if (!G.exile) break;
+      const w = pickBuilder(); if (!w) { toast('You need a villager to found the castle', 'bad'); break; }
+      G.place = {type: 'hq', builder: w.id, tx: 0, ty: 0}; placeAtCenter('hq'); G.page = null;
+      setMode('place', 'FOUND YOUR NEW CASTLE');
+      break;
+    }
     case 'back': G.page = null; uiDirty(); break;
     case 'desel': setSel([]); break;
     case 'army': {
@@ -3015,6 +3637,12 @@ function act(a) {
       let w = get(P.builder); if (!w || w.dead || isBuilding(w)) w = pickBuilder();
       const b = startConstruction(0, P.type, P.tx, P.ty, w && !isBuilding(w) ? w : null);
       if (!b) { toast(notEnough(HUMAN_B[P.type].cost, p) || 'Cannot build there', 'bad'); break; }
+      if (P.type === 'hq' && G.exile) {
+        G.exile = 0; G.grace = G.time + 240;
+        orderUnits(G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), 'build', b.x, b.y, b);
+        toast('Your people begin raising a new castle!', 'good'); sfx('build');
+        G.place = null; setMode(null); setSel([]); break;
+      }
       G.marks.push({x: b.x, y: b.y, t: 0.7, c: '#8fe07a'});
       G.place = null; setMode(null); staffSites(0);
       setSel([]); G.page = 'build';
@@ -3182,6 +3810,11 @@ function tap(wx, wy) {
       const hd = G.herds.find(q => q.id === h.herd); if (hd && hd.n <= 2) toast('This is one of the last of its herd!', 'eco');
       return;
     }
+    if (h && h.k === 'b' && h.owner === G.neutral) {
+      orderUnits(us, 'move', h.x, h.y + h.sz * T / 2 + 18); G.marks.push({x: h.x, y: h.y, t: 0.7, c: '#ffe08a'}); sfx('ack');
+      if (others.length) toast('Hold the ground beside the ' + BS(h).name + ' to capture it'); else toast('Only soldiers can capture sites', 'bad');
+      return;
+    }
     if (h && h.owner !== 0) {
       if (atPeace(0, h.owner)) toast('Attacking will break your peace treaty with the ' + CLANS[G.players[h.owner].race].short + '!', 'bad');
       orderUnits(us, 'attack', wx, wy, h); G.marks.push({x: h.x, y: h.y, t: 0.7, c: '#ff6a5a'}); sfx('ack'); return;
@@ -3262,7 +3895,7 @@ function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat'];
+const SAVE_KEYS = ['time', 'exileAt', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -3282,7 +3915,7 @@ function saveGame(silent, key) {
   try {
     const data = {v: 1, set: G.set, seed: G.seed, players: G.players, ents: G.ents.filter(e => !e.dead), exp: encodeExp(), cam: {x: cam.x, y: cam.y, z: cam.z}};
     for (const k of SAVE_KEYS) data[k] = G[k];
-    const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
+    const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
     localStorage.setItem(key, JSON.stringify(data));
     try { localStorage.setItem(key + '_m', JSON.stringify(meta)); } catch (e) { meta.thumb = ''; localStorage.setItem(key + '_m', JSON.stringify(meta)); }
     if (!silent) toast('Game saved to ' + slotName(key), 'good');
@@ -3294,7 +3927,7 @@ function loadGame(key) {
   let data; try { data = JSON.parse(localStorage.getItem(key)); } catch (e) { data = null; }
   if (!data || data.v !== 1) { toast('No saved game found', 'bad'); return false; }
   const nClans = data.players.filter(p => !p.wild).length;
-  genMap(data.seed, MAPS[data.set.map], nClans);
+  genMap(data.seed, MAPS[data.set.map], nClans, data.set.ch);
   initState(data.set, data.seed);
   for (const k of SAVE_KEYS) if (data[k] !== undefined) G[k] = data[k];
   G.players = data.players; TEAM = G.players.map(p => CLANS[p.race].col);
@@ -3303,7 +3936,7 @@ function loadGame(key) {
   for (const i of G.forestTiles) FORESTM[i] = 1;
   for (const e of data.ents) {
     G.ents.push(e); G.byId.set(e.id, e);
-    if (e.k === 'b') setBlock(e, BS(e).wall ? 4 : 2);
+    if (e.k === 'b') setBlock(e, BS(e).wall || BS(e).gate ? 4 : 2);
     else if (e.k === 'r' && (e.kind === 'tree' || DEPOSIT[e.kind])) { BLOCK[e.ty * MW + e.tx] = 3; if (e.kind === 'tree') TREEAT[e.ty * MW + e.tx] = e.id; }
   }
   Object.assign(cam, data.cam);
@@ -3441,10 +4074,24 @@ const THEMES = {
       if (s % 2 === 0 && Math.random() < 0.28) { const m = mwalk(this, s % 4 === 0) + 12; mbell(t, mtof(m), 0.03, 3, [1, 2.76, 5.4]); }
     }}
 };
+THEMES.dark = {root: 50, scale: [0, 1, 3, 5, 7, 8, 10], step: 0.4, bar: 12, wet: 0.45, echo: 0.18, dt: 0.8,
+  chords: [[0, 7, 15], [1, 8, 13], [-2, 5, 13], [-4, 3, 12]],
+  barFn(t, ch, len) {
+    mv(t, mtof(this.root - 24), len * 1.05, {type: 'sawtooth', det: [-7, 7], a: 1, r: 1, vol: 0.016, cut: 380, wet: 0.35});
+    mv(t, mtof(this.root - 17), len * 1.05, {type: 'sawtooth', a: 1.2, r: 1, vol: 0.009, cut: 450, wet: 0.35});
+    for (const c of ch) mv(t, mtof(this.root - 12 + c), len, {type: 'triangle', a: 1.5, r: 1.6, vol: 0.014, cut: 900, wet: 0.55});
+    if (Math.random() < 0.5) mn(t, len, {f0: 300, f1: 700, f2: 250, q: 3, vol: 0.008, wet: 0.5});
+  },
+  stepFn(t, s) {
+    const fight = G && !G.demo && G.time - G.alertT < 25;
+    if (s % 3 === 0 || (fight && s % 3 === 2 && Math.random() < 0.5)) { mv(t, s % 6 === 0 ? 62 : 82, 0.35, {pluck: 1, vol: s % 6 === 0 ? 0.07 : 0.04}); mn(t, 0.12, {f0: 380, ft: 'lowpass', vol: 0.014, a: 0.005}); }
+    if (s % 2 === 1 && Math.random() < 0.3) { const m = mwalk(this, s % 6 === 1); mv(t, mtof(m), 1.1, {type: 'sawtooth', pluck: 1, vol: 0.014, cut: 1400, wet: 0.35, echo: 0.15}); }
+    else if (s === 6 && Math.random() < 0.3) { const m = this.root + rnd1([0, 7, 12]); mv(t, mtof(m), 2.4, {type: 'sawtooth', a: 0.4, r: 1, vol: 0.012, cut: 1100, vib: 4, wet: 0.5}); }
+  }};
 function musicTick() {
   if (!SND.ac || SND.ac.state !== 'running') return;
   if (!MUS.out) musInit();
-  const key = G && !G.demo && isWinter() ? 'winter' : 'realm', now = SND.ac.currentTime;
+  const key = CINE.on ? 'dark' : G && !G.demo && isWinter() ? 'winter' : G && !G.demo && G.set.ch === 2 ? 'dark' : 'realm', now = SND.ac.currentTime;
   MUS.out.gain.setTargetAtTime(PREF.music ? (G && G.paused ? 0.7 : 1.3) : 0, now, 0.4);
   if (key !== MUS.key) {
     if (MUS.bus) { const old = MUS.bus; old.gain.setTargetAtTime(0, now, 0.7); setTimeout(() => old.disconnect(), 5000); }
@@ -3467,7 +4114,8 @@ function musicTick() {
 function initState(set, seed) {
   G = {set: Object.assign({}, set), seed, time: 0, nextId: 1, ents: [], byId: new Map(), players: [], sel: [], mode: null, place: null, page: null, bcat: 'eco',
     proj: [], parts: [], rings: [], texts: [], decals: [], marks: [], pings: [], resLoad: {}, found: {}, peace: {}, herds: [], forestTiles: [], wild: -1,
-    stats: {food: 0, fish: 0, meat: 0, wood: 0, stone: 0, coal: 0, gold: 0, felled: 0, hunted: 0, starved: 0, rotted: 0, looted: 0, treaties: 0, trained: 0, built: 0, kills: 0, lost: 0, razed: 0, blost: 0},
+    neutral: -1, boss: -1, exile: 0, founded: 0, foundT: 0, grace: 0, news: [], newsNow: null, alli: {}, wlog: {}, fires: [], intel: {}, alliT: 0, desT: 0,
+    stats: {food: 0, fish: 0, meat: 0, wood: 0, stone: 0, coal: 0, gold: 0, felled: 0, hunted: 0, starved: 0, rotted: 0, looted: 0, treaties: 0, trained: 0, built: 0, kills: 0, lost: 0, razed: 0, blost: 0, heroes: 0, sites: 0, mercs: 0, burned: 0},
     eco: {trees0: 1, fishK0: 1, animals0: 1, fr: 1, fishP: 0, animals: 0, trees: 0, shoalsLost: 0, herdsLost: 0},
     season: 0, seasonT: 0, approval: 60, fac: null, mood: 0, smoke: 0, dwarfSmoke: 0, coalBurnt: 0, cold: false, lostVotes: 0, uprising: null, votes: [], reignDone: false,
     lessons: {}, stw: {}, hungerAcc: 0, lastHunger: -999, lossT: -999, alertT: -99, kingPos: null,
@@ -3477,14 +4125,17 @@ function initState(set, seed) {
 const newPlayer = (id, race, res) => ({id, race, res: Object.assign({food: 0, wood: 0, stone: 0, coal: 0, gold: 0, know: 0}, res), sup: 0, cap: 0, alive: true, ai: null, up: {w: 0, a: 0}, tech: {}, bhp: 1, cons: 0, pw: {sup: 0, dem: 0, eff: 1}});
 // set up a fresh realm: map, clans, castles, herds and the ecological baselines
 function buildWorld(set, races, seed) {
-  const map = genMap(seed, MAPS[set.map], races.length);
+  const war = set.ch === 2;
+  const map = genMap(seed, MAPS[set.map], races.length, set.ch);
   EXP = null;
   initState(set, seed);
   rebuildBlock(); astarInit(); gridInit(); fogInit(); CHUNKS.clear();
-  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : {food: 200, wood: 200, stone: 50, gold: 100}) : {food: 300, wood: 300, stone: 100, gold: 150})));
+  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : war ? {food: 380, wood: 450, stone: 200, coal: 30, gold: 260} : {food: 200, wood: 200, stone: 50, gold: 100}) : war ? {food: 500, wood: 500, stone: 200, gold: 400} : {food: 300, wood: 300, stone: 100, gold: 150})));
   G.wild = G.players.length; G.players.push(Object.assign(newPlayer(G.wild, 'wild', {}), {wild: 1}));
+  if (war) { G.neutral = G.players.length; G.players.push(Object.assign(newPlayer(G.neutral, 'free', {}), {wild: 1, free: 1})); G.boss = 1 + (Math.random() * (races.length - 1) | 0); }
   TEAM = G.players.map(p => CLANS[p.race].col);
   for (const r of map.res) mkRes(r);
+  if (war) for (const st of map.sites) mkBuilding(G.neutral, st.type, st.tx, st.ty, true);
   for (let i = 0; i < MW * MH; i++) if (FORESTM[i]) G.forestTiles.push(i);
   // herds
   map.herds.forEach((h, k) => {
@@ -3494,6 +4145,7 @@ function buildWorld(set, races, seed) {
     for (let j = 0; j < h.n; j++) { const np = nearestPassable(h.tx + (j % 3) - 1, h.ty + ((j / 3) | 0) - 1, 4); if (np) { const u = mkUnit(G.wild, h.sp, (np[0] + 0.5) * T, (np[1] + 0.5) * T); u.herd = herd.id; } }
   });
   map.starts.forEach((st, i) => {
+    if (war && i === 0) { exiles(st); return; }
     const hq = mkBuilding(i, 'hq', st.tx - 2, st.ty - 2, true), p = G.players[i];
     const a0 = Math.atan2(MH / 2 - st.ty, MW / 2 - st.tx);
     for (let k = 0; k < 4; k++) {
@@ -3501,7 +4153,16 @@ function buildWorld(set, races, seed) {
       if (i > 0 || (!set.tut && !set.demo)) { const r = nearestRes(u.x, u.y, 'tree', 16 * T, i); if (r) orderUnits([u], 'mine', r.x, r.y, r); }
     }
     if (p.race === 'human') { mkUnit(i, 'king', hq.x + Math.cos(a0) * 3.2 * T, hq.y + Math.sin(a0) * 3.2 * T + 20); cam.x = hq.x; cam.y = hq.y; cam.z = 1; }
-    else { p.ai = newAI(i); for (let k = 0; k < 2; k++) mkUnit(i, 'u1', hq.x + Math.cos(a0 + k) * 4 * T, hq.y + Math.sin(a0 + k) * 4 * T); }
+    else {
+      p.ai = newAI(i); for (let k = 0; k < 2; k++) mkUnit(i, 'u1', hq.x + Math.cos(a0 + k) * 4 * T, hq.y + Math.sin(a0 + k) * 4 * T);
+      if (war) {
+        mkUnit(i, 'u1', hq.x + Math.cos(a0 - 1) * 4 * T, hq.y + Math.sin(a0 - 1) * 4 * T); mkUnit(i, 'u2', hq.x + Math.cos(a0 + 2) * 4 * T, hq.y + Math.sin(a0 + 2) * 4 * T);
+        const hero = mkUnit(i, 'hero', hq.x + Math.cos(a0) * 4.5 * T, hq.y + Math.sin(a0) * 4.5 * T);
+        hq.hpx = 2.5; hq.hp *= 2.5; // rival strongholds are tough to crack
+        if (i === G.boss) { hero.hpx = 1.5; hero.hp *= 1.5; p.bhp = 1.5; hq.hp *= 1.5; }
+        fortify(i, hq);
+      }
+    }
   });
   // ecological baselines the State of the Land page compares against
   let trees = 0, fish = 0; for (const e of G.ents) if (e.k === 'r') { if (e.kind === 'tree') trees++; else if (e.kind === 'fish') fish += e.max; }
@@ -3510,13 +4171,38 @@ function buildWorld(set, races, seed) {
   minimapBase();
   return map;
 }
+// chapter 2: the survivors arrive at the edge of the realm with no castle
+function exiles(st) {
+  const x0 = (st.tx + 0.5) * T, y0 = (st.ty + 0.5) * T, a0 = Math.atan2(MH / 2 - st.ty, MW / 2 - st.tx);
+  const put = (type, a, r) => { const np = nearestPassable(Math.round(st.tx + Math.cos(a) * r), Math.round(st.ty + Math.sin(a) * r), 5); if (np) return mkUnit(0, type, (np[0] + 0.5) * T, (np[1] + 0.5) * T); return mkUnit(0, type, x0, y0); };
+  put('king', a0, 0.5);
+  for (let k = 0; k < 5; k++) put('worker', a0 + Math.PI + (k - 2) * 0.5, 2.2);
+  for (let k = 0; k < 3; k++) put('sword', a0 + (k - 1) * 0.6, 2);
+  for (let k = 0; k < 2; k++) put('archer', a0 + Math.PI / 2 + k * Math.PI, 2.5);
+  cam.x = x0; cam.y = y0; cam.z = 1;
+  G.exile = 1; G.exileAt = {x: x0, y: y0};
+}
+// rival strongholds start behind a ring of walls
+function fortify(i, hq) {
+  const cx = hq.tx + 2, cy = hq.ty + 2, R = 7;
+  for (let y = cy - R; y < cy + R; y++) for (let x = cx - R; x < cx + R; x++) {
+    if (Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) < R - 0.5) continue;
+    if (!inMap(x, y) || BLOCK[y * MW + x] !== 0 || !BUILDABLE[TERR[y * MW + x]] || x < 2 || y < 2 || x > MW - 3 || y > MH - 3) continue;
+    mkBuilding(i, 'wall', x, y, true);
+  }
+}
 function newGame(set) {
   set = Object.assign({}, set);
   const foes = (set.foes && set.foes.length ? set.foes : ['dwarf', 'orc']).slice(0, 3);
   set.foes = foes;
-  buildWorld(set, ['human'].concat(foes), (Math.random() * 1e9) | 0);
+  if (set.ch === 2) set.foes = RIVALS.slice();
+  buildWorld(set, ['human'].concat(set.foes), (Math.random() * 1e9) | 0);
   startPlaying();
-  if (!set.tut) {
+  if (set.ch === 2) {
+    G.approval = 55;
+    toast('The Dark Kings have driven you into exile. Found a new castle!', 'bad');
+    setTimeout(() => { if (G && !G.demo && !G.over && G.exileAt) stewardSay('br_exile', BRIEF.exile, G.exileAt.x, G.exileAt.y, 1e9); }, 1800);
+  } else if (!set.tut) {
     toast('Long live the King! Rule well: the people vote every spring.', 'good');
     setTimeout(() => { if (G && !G.demo && !G.over) stewardSay('hello', 'Welcome, Your Majesty. Your villagers are cutting wood. Build <b>cottages</b> for more people, a <b>fishing dock</b> and <b>farms</b> for food, and a <b>mine</b> by the quarry. And remember: <b>take only what the land can grow back.</b>', null, null, 1); }, 2500);
   }
@@ -3530,6 +4216,82 @@ function startPlaying() {
   gridBuild(); updateFog(); powerCalc(G.players[0], 0); G.fac = approvalFactors();
   uiDirty(); renderPanel(); updateTop(); renderObj();
   TUT.steps = null; TUT.t = 0; if (G.set.tut) tutRender(true); else { $('tut').classList.add('hidden'); $('toasts').style.top = ''; }
+}
+
+/* ============================== EXILE CUTSCENE ============================== */
+// Before Chapter 2: the night the Dark Kings burned the castle, told in four painted scenes.
+const CINE = {on: false, i: 0, t: 0, cb: null, parts: []};
+const CINE_TXT = [
+  'Six years you ruled the Crowned Houses well. But beyond the mountains, four Dark Kings were watching.',
+  'You sent envoys to make peace. They came back as heads on spears. In one night the four clans marched on your castle together.',
+  'The walls fell. The castle burned. In the smoke, a handful of your people escaped with their King.',
+  'Over the mountains lies the Ashen Marches, where every clan is at war with every other. There will be no treaties here. Only war.'
+];
+function playCine(cb) {
+  CINE.on = true; CINE.i = 0; CINE.t = 0; CINE.cb = cb; CINE.parts = [];
+  $('cine').classList.remove('hidden'); cineText(); sfx('horn');
+}
+function cineText() { $('cineTxt').innerHTML = CINE_TXT[CINE.i]; $('cineNext').textContent = CINE.i === CINE_TXT.length - 1 ? 'Lead your people into exile' : 'Continue'; }
+function cineEnd() { CINE.on = false; $('cine').classList.add('hidden'); const cb = CINE.cb; CINE.cb = null; if (cb) cb(); }
+$('cineNext').addEventListener('click', () => { sfx('click'); if (CINE.i < CINE_TXT.length - 1) { CINE.i++; CINE.t = 0; cineText(); if (CINE.i === 2) sfx('collapse'); } else cineEnd(); });
+$('cineSkip').addEventListener('click', () => { sfx('click'); cineEnd(); });
+function drawCine(dt) {
+  const cv = $('cineCv'), w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== Math.floor(w * d) || cv.height !== Math.floor(h * d)) { cv.width = w * d; cv.height = h * d; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
+  CINE.t += dt; const t = performance.now() / 1000, sc = CINE.i, burn = sc >= 1 ? clamp((sc === 1 ? CINE.t / 4 : 1), 0, 1) : 0;
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, sc === 0 ? '#0c1020' : '#120608'); sky.addColorStop(0.55, sc === 0 ? '#2a2a48' : sc === 3 ? '#2a1a20' : '#6a1a10'); sky.addColorStop(1, '#0a0604');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { const x = hash2(i, 1, 3) * w, y = hash2(i, 2, 3) * h * 0.5; c.globalAlpha = 0.3 + 0.5 * hash2(i, 3, 3) * (0.6 + 0.4 * Math.sin(t * 2 + i)); circ(c, x, y, 1, '#fff'); } c.globalAlpha = 1;
+  if (sc !== 3) { c.globalAlpha = 0.9; circ(c, w * 0.8, h * 0.18, Math.min(w, h) * 0.05, sc === 0 ? '#e8e0c8' : '#d86040'); c.globalAlpha = 1; }
+  const gy = h * 0.72;
+  c.fillStyle = '#1a1410'; c.beginPath(); c.moveTo(0, gy); for (let x = 0; x <= w; x += 30) c.lineTo(x, gy - 40 - Math.sin(x / 120) * 30 - hash2(x | 0, 0, 7) * 20); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+  c.fillStyle = '#0e0a06'; c.fillRect(0, gy, w, h - gy);
+  if (sc < 3) {
+    // the castle
+    const cx = w * 0.5, s = Math.min(w, h) * 0.0026;
+    c.save(); c.translate(cx, gy); c.scale(s * 100, s * 100);
+    const col = burn > 0.5 && sc >= 2 ? '#140c08' : '#2a221c';
+    c.fillStyle = col; c.fillRect(-1.2, -0.7, 2.4, 0.7); c.fillRect(-1.5, -1.25, 0.45, 1.25); c.fillRect(1.05, -1.25, 0.45, 1.25); c.fillRect(-0.35, -1.6, 0.7, 1);
+    for (let i = 0; i < 5; i++) { c.fillRect(-1.2 + i * 0.55, -0.82, 0.25, 0.14); }
+    if (sc < 2) { c.fillStyle = '#ffd27a'; c.fillRect(-0.12, -1.35, 0.1, 0.16); c.fillRect(0.06, -1.35, 0.1, 0.16); c.fillRect(-1.35, -1, 0.12, 0.14); c.fillRect(1.2, -1, 0.12, 0.14); }
+    c.restore();
+    if (burn > 0) {
+      glow(c, cx, gy - 60 * s * 40 / 4, 260 * s * 40 / 4, '#ff6a20', 0.35 * burn);
+      if (Math.random() < 0.9) for (let k = 0; k < 3; k++) CINE.parts.push({x: cx + rnd(-150, 150) * s * 40 / 4, y: gy - rnd(0, 160) * s * 40 / 4, vx: rnd(-10, 10), vy: rnd(-70, -30), l: rnd(1, 2.2), m: 2.2, s: rnd(1.5, 3.5)});
+    }
+    // the four dark armies with their banners
+    if (sc >= 1) {
+      const cols = RIVALS.map(r => CLANS[r].col), adv = clamp(sc === 1 ? CINE.t / 5 : 1, 0, 1);
+      for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 28; i++) {
+        const x = cx + side * (w * 0.55 - adv * w * 0.25 - (i % 7) * 14) + Math.sin(t * 3 + i) * 1.5, y = gy + 6 + (i / 7 | 0) * 9;
+        c.fillStyle = '#060404'; c.fillRect(x - 2.5, y - 10, 5, 10); circ(c, x, y - 12, 2.6, '#060404'); line(c, x + 3, y - 2, x + 5, y - 18, '#060404', 1.2);
+        if (i % 7 === 0) { line(c, x, y - 10, x, y - 30, '#060404', 1.4); poly(c, [x, y - 30, x + 12 * -side, y - 27 + Math.sin(t * 4 + i) * 2, x, y - 23], cols[(i / 7 + (side > 0 ? 2 : 0)) % 4 | 0]); }
+      }
+    }
+  } else {
+    // the exiles cross the mountains
+    const n = 11;
+    for (let i = 0; i < n; i++) {
+      const f = ((CINE.t * 0.03 + i / n * 0.35) % 1), x = w * (0.15 + f * 0.7), y = gy - 30 - Math.sin(f * Math.PI) * 60 - (i % 3) * 3;
+      c.fillStyle = '#080606'; c.fillRect(x - 2, y - 9, 4, 9); circ(c, x, y - 11, 2.4, '#080606');
+      if (i === 4) poly(c, [x - 3, y - 13, x - 3, y - 16, x - 1, y - 14.5, x, y - 17, x + 1, y - 14.5, x + 3, y - 16, x + 3, y - 13], '#ffd24a');
+    }
+    for (let k = 0; k < 2; k++) CINE.parts.push({x: rnd(0, w), y: -5, vx: rnd(-6, 6), vy: rnd(15, 35), l: 6, m: 6, s: rnd(1, 2), ash: 1});
+  }
+  for (let i = CINE.parts.length - 1; i >= 0; i--) {
+    const p = CINE.parts[i]; p.l -= dt; if (p.l <= 0 || CINE.parts.length > 400) { CINE.parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.ash) { c.fillStyle = 'rgba(170,160,150,' + (0.5 * p.l / p.m) + ')'; c.fillRect(p.x, p.y, p.s, p.s); }
+    else { c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.l / p.m; circ(c, p.x, p.y, p.s, p.l > 1.2 ? '#ffd27a' : '#ff6a20'); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  }
+}
+function startChapter2(base) {
+  const set = Object.assign({}, base || SETUP, {ch: 2, tut: null, tutStep: 0});
+  $('over').classList.add('hidden'); $('menu').classList.add('hidden');
+  if (G && G.demo) G = null;
+  playCine(() => { G = null; newGame(set); sfx('fanfare'); });
 }
 
 /* ============================== TITLE SCREEN DEMO ============================== */
@@ -3659,7 +4421,7 @@ function drawTutMark(c) {
 }
 function startTutorial() {
   TUT.seen = {}; TUT.min = false; TUT.shown = -1;
-  newGame({map: 'large', diff: 'easy', speed: 'normal', foes: ['dwarf'], tut: 1, tutStep: 0});
+  newGame({map: 'large', diff: 'easy', speed: 'normal', foes: ['dwarf'], tut: 1, tutStep: 0, ch: 1});
   for (const p of G.players) if (p.ai) p.ai.nextAtk = 1e12;
   G.approval = 70;
   tutRender(true);
@@ -3674,22 +4436,36 @@ function helpHTML() {
     '<h4>Living land</h4>Trees regrow, but saplings only sprout <b>next to living trees</b>. Fish shoals regrow fastest when about half full; empty them and they collapse. Herds breed when at least two animals remain, never in winter, and need forest around them. Smoke makes people sick and thins the fish. <b>The Land</b> page shows how the realm is doing.' +
     '<h4>The vote</h4>Every spring your people vote. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose once and an uprising starts: get approval over 50% by the end of the next season. Lose twice and you are overthrown.' +
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
+    '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
 }
 
 /* ============================== MENUS ============================== */
-const SETUP = Object.assign({map: 'large', diff: 'normal', speed: 'normal', foes: ['dwarf', 'orc', 'wizard']}, JSON.parse(localStorage.getItem('blw_setup') || '{}'));
+const SETUP = Object.assign({map: 'large', diff: 'normal', speed: 'normal', foes: ['dwarf', 'orc', 'wizard'], ch: 1}, JSON.parse(localStorage.getItem('blw_setup') || '{}'));
+if (SETUP.ch === 2 && !ch2Unlocked()) SETUP.ch = 1;
 let menuAnim = true;
 function buildSetup() {
-  $('lvlRow').innerHTML = LEVELS_INFO.map((L, i) => '<div class="lvl' + (i === 0 ? ' on' : '') + (L.on ? '' : ' lock') + '"><div class="ln">' + (L.on ? '' : '🔒 ') + L.n + '</div><div class="ld">' + L.d + '</div></div>').join('');
-  const C = CLANS.human;
-  $('clanBox').innerHTML = '<div class="ch"><img src="' + icon('human', 'u', 'king') + '"><div><div class="ct" style="color:' + C.col + '">You rule: ' + C.short + '</div><div class="cs">' + C.name + '</div></div></div>' +
+  const open = L => L.ch === 1 || (L.ch === 2 && ch2Unlocked());
+  $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch === 2 && !open(L) ? 'Win Chapter 1 to unlock' : L.d) + '</div></div>').join('');
+  const C = CLANS.human, war = SETUP.ch === 2;
+  $('clanBox').innerHTML = war ? '<div class="ch"><img src="' + icon('orc', 'u', 'hero') + '"><div><div class="ct" style="color:#ff8a6a">Chapter 2: The Dark Kings</div><div class="cs">The war years</div></div></div>' +
+    [['Story', 'The four clans burned your castle. Lead the survivors into exile and found a new stronghold in the Ashen Marches.'], ['Goal', 'Destroy every rival castle. There is no peace in this land, and no votes in wartime: keep up morale instead.'], ['New', 'Champions and a Dark King, rams and siege towers, gatehouses and boiling oil, spies, sellswords, Free Folk villages to capture, and clans that betray each other.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') :
+    '<div class="ch"><img src="' + icon('human', 'u', 'king') + '"><div><div class="ct" style="color:' + C.col + '">You rule: ' + C.short + '</div><div class="cs">' + C.name + '</div></div></div>' +
     [['Legend', C.myth], ['Economy', C.econ], ['Battle', C.mil], ['Challenge', C.weak]].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('');
+  $('foeLbl').textContent = war ? 'Rival clans: all four Dark Kings' : 'Rival clans';
+  $('foeRow').classList.toggle('lockd', war);
+  $('mStart').textContent = war ? 'Into Exile' : 'Claim the Throne';
   $('foeRow').innerHTML = RIVALS.map(r => '<button class="foe' + (SETUP.foes.includes(r) ? ' on' : '') + '" data-f="' + r + '"><img src="' + icon(r, 'u', 'u1') + '">' + CLANS[r].short + '</button>').join('');
   document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(SETUP[s.dataset.k]) === b.dataset.v)));
 }
+$('lvlRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return; const ch = +b.dataset.l;
+  if (ch === 2 && !ch2Unlocked()) { toast('Win Chapter 1 (the Age of Kings) to unlock The Dark Kings'); sfx('alert'); return; }
+  if (!ch) { toast('Coming soon'); return; }
+  SETUP.ch = ch; sfx('click'); buildSetup();
+});
 $('foeRow').addEventListener('click', e => {
-  const b = e.target.closest('[data-f]'); if (!b) return; const r = b.dataset.f, i = SETUP.foes.indexOf(r);
+  const b = e.target.closest('[data-f]'); if (!b || SETUP.ch === 2) return; const r = b.dataset.f, i = SETUP.foes.indexOf(r);
   if (i >= 0) { if (SETUP.foes.length > 1) SETUP.foes.splice(i, 1); else toast('Choose at least one rival'); }
   else { SETUP.foes.push(r); if (SETUP.foes.length > 3) SETUP.foes.shift(); }
   sfx('click'); buildSetup();
@@ -3706,7 +4482,7 @@ function askSound(cb) {
 }
 $('mNew').addEventListener('click', () => { audioUnlock(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('mBack').addEventListener('click', () => { $('mSetup').classList.add('hidden'); $('mMain').classList.remove('hidden'); });
-$('mStart').addEventListener('click', () => { audioUnlock(); localStorage.setItem('blw_setup', JSON.stringify(SETUP)); askSound(() => { G = null; newGame(SETUP); sfx('fanfare'); }); });
+$('mStart').addEventListener('click', () => { audioUnlock(); localStorage.setItem('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
 $('mTut').addEventListener('click', () => { audioUnlock(); askSound(() => { G = null; startTutorial(); sfx('fanfare'); }); });
 $('mContinue').addEventListener('click', () => { audioUnlock(); loadGame(latestSlot()); });
 $('mLoad').addEventListener('click', () => { audioUnlock(); openSlots('load'); });
@@ -3725,7 +4501,7 @@ function renderSlots() {
     const m = slotMeta(k), arm = SLOTUI.arm === k, del = SLOTUI.del === k;
     h += '<div class="slot' + (m ? '' : ' empty') + (arm ? ' arm' : '') + (!m && !save ? ' dis' : '') + '" data-s="' + k + '">' +
       (m && m.thumb ? '<img src="' + m.thumb + '">' : '<div class="st">' + (m ? '👑' : save ? '+' : '–') + '</div>') +
-      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
+      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === 2 ? 'Ch.2 · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
       (m ? '<div class="sd">' + (m.diff || '') + ' · ' + (m.map || '') + ' · approval ' + m.approval + '% · ' + fmtTime(m.time || 0) + ' played</div><div class="sd">' + fmtWhen(m.at) + '</div>' : '<div class="sd">' + (save ? 'Tap to save here' : 'No game saved') + '</div>') +
       (arm ? '<div class="sw">Tap again to overwrite</div>' : '') + '</div>' +
       (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
@@ -3758,6 +4534,7 @@ $('pQuit').addEventListener('click', () => { saveGame(true); G = null; showMenu(
 $('mMusic').addEventListener('click', e => { e.stopPropagation(); PREF.music = !PREF.music; savePrefs(); audioUnlock(); refreshMusicBtn(); });
 function refreshMusicBtn() { $('mMusic').classList.toggle('off', !PREF.music); $('mMusic').title = PREF.music ? 'Music on' : 'Music off'; }
 refreshMusicBtn();
+$('oNext').addEventListener('click', () => { audioUnlock(); const set = G ? G.set : SETUP; SETUP.ch = 2; try { localStorage.setItem('blw_setup', JSON.stringify(SETUP)); } catch (e) {} startChapter2({map: set.map, diff: set.diff, speed: set.speed}); });
 $('oNew').addEventListener('click', () => { G = null; showMenu(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('oMenu').addEventListener('click', () => { G = null; showMenu(); });
 function refreshPauseLabels() {
@@ -3768,7 +4545,7 @@ function refreshPauseLabels() {
 }
 function showMenu() {
   $('pause').classList.add('hidden'); $('over').classList.add('hidden'); $('vote').classList.add('hidden'); $('slots').classList.add('hidden'); $('menu').classList.remove('hidden');
-  $('advisor').classList.add('hidden'); $('tut').classList.add('hidden');
+  $('advisor').classList.add('hidden'); $('tut').classList.add('hidden'); $('cine').classList.add('hidden'); CINE.on = false;
   $('mMain').classList.remove('hidden'); $('mSetup').classList.add('hidden');
   refreshMenuSaves();
   if (!G || !G.demo) { try { startDemo(); } catch (e) { console.error(e); G = null; $('menu').classList.remove('demo'); applyLayout(); } }
@@ -3807,6 +4584,7 @@ function frame(now) {
     }
   } catch (err) { console.error(err); }
   if (menuAnim && !$('menu').classList.contains('hidden')) menuRender();
+  if (CINE.on) { try { drawCine(dt); } catch (err) { console.error(err); } }
   musicTick();
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => audioUnlock(), {passive: true}));
