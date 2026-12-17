@@ -725,7 +725,7 @@ const SEA = {
     myth: 'Cousins of the Northmen, the Fjordborn left the frozen coast in dragon-headed longships. They believe that a warrior who dies at sea rides the storm-wind home, and that every coast is a gift from the gods to whoever lands on it first. Their skalds sing of raids, not of trade.',
     econ: 'Loots enemy stores: every blow against an enemy building carries off food and gold. The Mead Hall makes loot 50% richer.', mil: 'Fast longships that carry 6 warriors, fire-arrow drakkars, and the huge Dreadship with its war horn.', weak: 'Little trade and weak cannons. Must keep raiding to stay rich.',
     bonus: 'Your warriors and ships loot food and gold from every enemy building they strike. Longships row: the wind barely slows them.',
-    goal: {k: 'loot', n: 700, d: 'Loot 700 food and gold', hint: 'Load warriors onto a <b>Longship</b> (select it and tap <b>Take Aboard</b>), sail to an enemy coast, <b>Land Crew</b>, and attack their buildings.'},
+    goal: {k: 'loot', n: 1500, d: 'Loot 1500 food and gold', hint: 'Load warriors onto a <b>Longship</b> (select it and tap <b>Take Aboard</b>), sail to an enemy coast, <b>Land Crew</b>, and attack their buildings.'},
     n: {worker: 'Thrall', marine: 'Berserker', archer: 'Axe Thrower', hq: 'Fjord Hall', house: 'Longhouse', special: 'Mead Hall', cog: 'Knarr', boat: 'Fishing Faering', settler: 'Settler Knarr', yard: 'Boat Shed'},
     landP: {marine: {hp: 150, dmg: 15, range: 20, cd: 0.9, speed: 68, proj: 'melee'}, archer: {hp: 85, dmg: 11, range: 130, cd: 1.3, speed: 66, proj: 'axe'}},
     ships: {
@@ -740,7 +740,7 @@ const SEA = {
     myth: 'No one is born into the Brotherhood: they are runaways, mutineers and outcasts from every clan, bound by the Code of the Black Tide. They answer to no king, share every prize equally, and believe the sea belongs to whoever is brave enough to take it.',
     econ: 'Plunder: every enemy ship you sink pays gold, and a Rum Tavern doubles it. Cheap, fast ships.', mil: 'Quick sloops, brigantines whose crews board and capture damaged ships, and the dreaded Black Galleon.', weak: 'Hated by everyone. Little industry: lives off plunder.',
     bonus: 'Sinking an enemy ship pays plunder in gold. Brigantines can board and capture badly damaged ships.',
-    goal: {k: 'loot', n: 800, d: 'Plunder 800 gold', hint: 'Hunt enemy ships with your <b>Sloops</b>, or sink the sea serpents near wrecks. Each sinking pays plunder. A <b>Rum Tavern</b> doubles it.'},
+    goal: {k: 'loot', n: 1200, d: 'Plunder 1200 gold', hint: 'Hunt enemy ships with your <b>Sloops</b>, or sink the sea serpents near wrecks. Each sinking pays plunder. A <b>Rum Tavern</b> doubles it.'},
     n: {worker: 'Deckhand', marine: 'Cutlass Buccaneer', archer: 'Pistoleer', hq: 'Pirate Cove', house: 'Shanty', special: 'Rum Tavern', cog: 'Smuggler\'s Lugger', boat: 'Fishing Dory', settler: 'Prize Sloop', yard: 'Careening Yard'},
     landP: {marine: {hp: 130, dmg: 13, range: 20, cd: 0.95, speed: 66, proj: 'melee'}, archer: {hp: 75, dmg: 15, range: 140, cd: 1.8, proj: 'shot'}},
     ships: {
@@ -3680,12 +3680,16 @@ function sailFrame(dt) {
 
 /* ---------- the rival clans at sea ---------- */
 function aiTargetSail(p, opts) {
-  const a = p.ai, k = p.race, canP = opts.some(q => q.id === 0) && G.time > aiD().first;
-  if (canP && a.provoked === 0) return 0;
+  // Chapter 1 is gentle: nobody sails on your harbour before 1.5x the first-attack time (10 min on Normal)
+  // unless you struck first, and the raiders pick you less often than in the open sandbox
+  const c1 = G.set.ch === 21, a = p.ai, k = p.race, canP = opts.some(q => q.id === 0) && G.time > aiD().first * (c1 ? 1.5 : 1);
+  if (opts.some(q => q.id === 0) && a.provoked === 0) return 0;
   if (G.time < aiD().first * 0.8) return null;
-  const rv = opts.filter(q => q.id !== 0);
-  if (k === 'pirate') { if (canP && Math.random() < 0.55) return 0; const m = rv.find(q => q.race === 'merch' || q.race === 'fish'); return m ? m.id : rv.length ? rv[0].id : canP ? 0 : null; }
-  if (k === 'viking') { if (canP && Math.random() < 0.45) return 0; return rv.length ? rv[Math.random() * rv.length | 0].id : canP ? 0 : null; }
+  // in Chapter 1 the raiders sail half as often, and spare a beaten clan (under 7 buildings) so the sea stays busy
+  let rv = opts.filter(q => q.id !== 0);
+  if (c1) { rv = rv.filter(q => G.ents.filter(e => e.k === 'b' && !e.dead && e.owner === q.id).length >= 7); if (Math.random() < 0.45) rv = []; }
+  if (k === 'pirate') { if (canP && Math.random() < (c1 ? 0.3 : 0.55)) return 0; const m = rv.find(q => q.race === 'merch' || q.race === 'fish'); return m ? m.id : rv.length ? rv[0].id : canP ? 0 : null; }
+  if (k === 'viking') { if (canP && Math.random() < (c1 ? 0.25 : 0.45)) return 0; return rv.length ? rv[Math.random() * rv.length | 0].id : canP ? 0 : null; }
   // the peaceful clans only fight raiders
   const raid = rv.find(q => q.race === 'pirate' || q.race === 'viking');
   if (raid && Math.random() < 0.5) return raid.id;
@@ -3771,7 +3775,7 @@ function sailWorld(set, races, seed) {
     const t1 = SEA[i === 0 ? CLANS.human.pclan : p.race].ships.t1.key;
     if (i === 0) { const w = mkUnit(0, t1, sx + Math.cos(st.a + 1.2) * 2 * T, sy + Math.sin(st.a + 1.2) * 2 * T); w.ang = st.a; cam.x = hq.x; cam.y = hq.y; cam.z = 1; }
     else {
-      p.ai = newAI(i); hq.hpx = 2; hq.hp *= 2;
+      p.ai = newAI(i); hq.hpx = set.ch === 21 ? 3 : 2; hq.hp *= hq.hpx;
       for (let k = 0; k < 2; k++) { const w = mkUnit(i, t1, sx + Math.cos(st.a + k * 1.5) * 2 * T, sy + Math.sin(st.a + k * 1.5) * 2 * T); w.ang = st.a; }
       mkUnit(i, 'marine', hq.x + Math.cos(a0) * 3 * T, hq.y + Math.sin(a0) * 3 * T);
       mkBuilding(i, 'battery', ...(() => { for (let r = 3; r < 8; r++) for (let k = 0; k < 16; k++) { const a = st.a + (k / 16 - 0.5) * 2.4, x = Math.round(st.tx + Math.cos(a) * r - 1), y = Math.round(st.ty + Math.sin(a) * r - 1); if (canPlace(i, 'battery', x, y, true)) return [x, y]; } return [st.tx + 3, st.ty + 3]; })(), true);
