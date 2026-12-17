@@ -1896,7 +1896,7 @@ function damage(t, amt, src, w) {
   const p = G.players[t.owner];
   if (p.ai && owner >= 0 && owner !== t.owner && G.players[owner] && !G.players[owner].wild) {
     p.ai.hit = {x: t.x, y: t.y, t: G.time, by: owner};
-    if (owner === 0 && p.ai.provoked < 0 && src && src.k === 'u' && src.o && (src.o.t === 'amove' || (src.o.t === 'attack' && !src.o.auto))) { p.ai.provoked = 0; if (atPeace(0, t.owner)) { delete G.peace[peaceKey(0, t.owner)]; toast('You attacked ' + CLANS[p.race].short + ' and broke the peace!', 'bad'); } }
+    if (owner === 0 && p.ai.provoked < 0 && src && src.k === 'u' && src.o && !(hqOf(0) && dist(t.x, t.y, hqOf(0).x, hqOf(0).y) < 18 * T) && (src.o.t === 'amove' || (src.o.t === 'attack' && !src.o.auto))) { p.ai.provoked = 0; if (atPeace(0, t.owner)) { delete G.peace[peaceKey(0, t.owner)]; toast('You attacked ' + CLANS[p.race].short + ' and broke the peace!', 'bad'); } }
   }
   if (t.owner === 0 && owner > 0 && !G.players[owner].wild) {
     if (G.time - G.alertT > 12) { G.alertT = G.time; G.alertPos = {x: t.x, y: t.y}; toast('⚠ We are under attack! (tap to view)', 'bad', () => { cam.x = G.alertPos.x; cam.y = G.alertPos.y; }); sfx('horn'); }
@@ -2092,18 +2092,18 @@ function aiTick(p) {
   // war parties
   if (G.time > a.nextAtk && army.length >= Math.min(a.wave, amax)) {
     const tgt = aiTarget(p);
-    if (chap() === 2 ? tgt != null : tgt) {
+    if (tgt != null) {
       const hq2 = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === tgt && e.type === 'hq');
       if (hq2) {
         let party = army.filter(u => !u.capT || G.time > u.capT);
-        if (chap() === 2 && tgt === 0) { // raids on the player grow over time; the rest guard home
-          const n = D.wave + 3 * (a.pRaids || 0) + (p.id === G.boss ? 2 : 0);
+        if (tgt === 0) { // raids on the player grow over time; the rest guard home
+          const n = chap() === 2 ? D.wave + 3 * (a.pRaids || 0) + (p.id === G.boss ? 2 : 0) : Math.max(3, D.wave - 2) + 2 * (a.pRaids || 0);
           party = party.filter(u => u.type !== 'hero' || (a.pRaids || 0) >= 1).sort((x, y) => dist(x.x, x.y, hq.x, hq.y) - dist(y.x, y.y, hq.x, hq.y)).slice(0, n);
           a.pRaids = (a.pRaids || 0) + 1;
         }
         orderUnits(party, 'amove', hq2.x, hq2.y);
         if (chap() === 2 && tgt !== 0 && !G.demo && Math.random() < 0.7) news('⚔ The ' + CLANS[p.race].short + ' march to war against the ' + CLANS[G.players[tgt].race].short + '.', '#e8c8a0');
-        if (tgt === 0 && !G.demo) { G.raidPos = {x: hq.x, y: hq.y}; toast('⚔ A ' + CLANS[p.race].short + ' war party is marching on your lands! (tap)', 'bad', () => { const u = army[0]; if (u && !u.dead) { cam.x = u.x; cam.y = u.y; } }); sfx('horn'); }
+        if (tgt === 0 && !G.demo) { G.raidPos = {x: hq.x, y: hq.y}; toast('⚔ A ' + CLANS[p.race].short + ' war party is marching on your lands! (tap)', 'bad', () => { const u = party[0]; if (u && !u.dead) { cam.x = u.x; cam.y = u.y; } }); sfx('horn'); }
       }
     }
     a.nextAtk = G.time + D.interval / (C.aggro || 1) * rnd(0.85, 1.15) * (chap() === 2 ? 0.75 : 1); a.wave += D.grow + (chap() === 2 && p.id === G.boss ? 1 : 0);
@@ -2127,8 +2127,15 @@ function aiTarget(p) {
     rv.sort((x, y) => { const hx = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === x.id && e.type === 'hq'), hy = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === y.id && e.type === 'hq'); return dist(hq.x, hq.y, hx.x, hx.y) - dist(hq.x, hq.y, hy.x, hy.y); });
     return (Math.random() < 0.7 ? rv[0] : rv[Math.random() * rv.length | 0]).id;
   }
-  if (!G.demo && opts.some(q => q.id === 0) && (p.ai.provoked === 0 || Math.random() < 0.8)) return 0;
-  return opts[Math.random() * opts.length | 0].id;
+  // Chapter 1: gentle raids on the player. None in the tutorial; none before 1.5x the usual first-attack time
+  // (10 min on Normal) or within 5 min of finishing the tutorial, unless the player struck first.
+  // Rival-vs-rival raids keep their old rate (about 1 attempt in 5).
+  const hasP = !G.demo && opts.some(q => q.id === 0);
+  const early = G.set.tut || G.time < aiD().first * 1.5 || G.time < (G.tutEndT || -1e9) + 300;
+  if (hasP && p.ai.provoked === 0 && !G.set.tut) return 0;
+  if (hasP && Math.random() < 0.8) return !early && Math.random() < 0.55 ? 0 : null;
+  const rv = opts.filter(q => q.id !== 0);
+  return rv.length ? rv[Math.random() * rv.length | 0].id : null;
 }
 // diplomacy: what a clan wants before it will sign a treaty with you
 const armyPower = o => G.ents.reduce((s, e) => s + (e.k === 'u' && !e.dead && e.owner === o && !US(e).worker ? US(e).pop : 0), 0);
@@ -3895,7 +3902,7 @@ function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'exileAt', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT'];
+const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -4376,7 +4383,7 @@ function tutAdvance(skipped) {
   tutRender(true);
 }
 function endTutorial(done) {
-  G.set.tut = null; TUT.steps = null; $('tut').classList.add('hidden'); $('toasts').style.top = '';
+  G.set.tut = null; G.tutEndT = G.time; TUT.steps = null; $('tut').classList.add('hidden'); $('toasts').style.top = '';
   for (const x of document.querySelectorAll('#pGrid .btn.tut')) x.classList.remove('tut');
   renderObj();
   if (done) { try { localStorage.setItem('blw_trained', '1'); } catch (e) {} toast('🎓 Tutorial complete! Keep ruling this realm, or start a New Kingdom from the ☰ menu.', 'good'); sfx('fanfare'); }
