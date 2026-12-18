@@ -209,6 +209,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .slot.arm{border-color:var(--gd);box-shadow:inset 0 0 12px rgba(232,184,74,.3)}
 .slot.dis{opacity:.4}
 .slot .sx{width:42px;height:42px;border-radius:9px;border:1px solid rgba(255,100,80,.5);background:rgba(0,0,0,.2);color:#ff9a8a;font-size:15px;font-weight:800;flex:none}
+.slot .sx.ex{border-color:rgba(232,184,74,.5);color:#ffd27a;margin-right:6px}
 .slot .sx.arm{background:rgba(255,60,60,.3);color:#fff;font-size:11px}
 .ssub{text-align:center;font-size:12px;color:var(--dim);letter-spacing:1px;margin:2px 0 4px}
 .ov>.ovbox,.ov>.mbox{margin:auto}
@@ -336,6 +337,10 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="big" id="sTitle">SAVE GAME</div>
     <div class="ssub" id="sSub"></div>
     <div id="sList"></div>
+    <button class="mbtn alt" id="sFileOut">📁 Save to a File</button>
+    <button class="mbtn alt" id="sFileIn">📂 Open a Save File</button>
+    <input type="file" id="sFilePick" accept=".json,.blw,application/json,text/plain" style="display:none">
+    <div class="ssub" id="sFileNote" style="margin-top:2px">Files are kept in your phone's Files app, safe even if the browser clears its data.</div>
     <button class="mbtn alt" id="sBack">Back</button>
   </div>
 </div>
@@ -6501,7 +6506,7 @@ function newSailGame(set) {
 function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let b = 0; for (let k = 0; k < 8; k++) if (EXP[i + k]) b |= 1 << k; s += String.fromCharCode(b + 256); } return s; }
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
-const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
+const slotName = k => k === 'blw_save' ? 'Autosave' : k === 'blw_file' ? 'Your save file' : 'Slot ' + k.slice(8);
 const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner', 'exped', 'expN'];
 function saveThumb() {
   try {
@@ -6595,14 +6600,18 @@ function zunpack(str) {
 // older saves were stored uncompressed: shrink them once, which frees most of the browser's save space
 function compactSaves() { for (const k of SLOTS) { try { const v = localStorage.getItem(k); if (v && v[0] !== '~') localStorage.setItem(k, zpack(v)); } catch (e) {} } }
 compactSaves(); idbInit();
+// the game as it stands now: the packed save and its slot label
+function buildSave() {
+  const data = {v: 1, pclan: CLANS.human.pclan || null, set: G.set, seed: G.seed, players: G.players, ents: G.ents.filter(e => !e.dead), exp: encodeExp(), cam: {x: cam.x, y: cam.y, z: cam.z}};
+    for (const k of SAVE_KEYS) data[k] = G[k];
+    const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
+  return {json: zpack(JSON.stringify(data)), meta};
+}
 function saveGame(silent, key) {
   if (!G || G.over || G.demo) return false;
   key = key || 'blw_save';
   try {
-    const data = {v: 1, pclan: CLANS.human.pclan || null, set: G.set, seed: G.seed, players: G.players, ents: G.ents.filter(e => !e.dead), exp: encodeExp(), cam: {x: cam.x, y: cam.y, z: cam.z}};
-    for (const k of SAVE_KEYS) data[k] = G[k];
-    const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
-    const json = zpack(JSON.stringify(data));
+    const {json, meta} = buildSave();
     const fail = () => toast('Save failed: this browser has no storage space left for ' + slotName(key) + '. Delete an old save, or free space in Settings → Safari → Advanced → Website Data.', 'bad');
     if (!storePut(key, json, fail)) throw new Error('storage full');
     const mj = JSON.stringify(meta);
@@ -7280,11 +7289,13 @@ function renderSlots() {
       '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === 22 ? 'Spice Winds · ' : m.ch >= 20 ? 'Age of Sail · ' : m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
       (m ? '<div class="sd">' + (m.diff || '') + ' · ' + (m.map || '') + ' · approval ' + m.approval + '% · ' + fmtTime(m.time || 0) + ' played</div><div class="sd">' + fmtWhen(m.at) + '</div>' : '<div class="sd">' + (save ? 'Tap to save here' : 'No game saved') + '</div>') +
       (arm ? '<div class="sw">Tap again to overwrite</div>' : '') + '</div>' +
-      (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
+      (m && !save ? '<button class="sx ex" data-exp="' + k + '" title="Save to a file">⬇</button>' : '') + (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
   }
   $('sList').innerHTML = h;
+  $('sFileOut').classList.toggle('hidden', !save);
 }
 $('sList').addEventListener('click', e => {
+  const x = e.target.closest('[data-exp]'); if (x) { const k = x.dataset.exp; exportSave(saveData(k), slotMeta(k)); return; }
   const d = e.target.closest('[data-del]');
   if (d) { const k = d.dataset.del; if (SLOTUI.del === k) { deleteSlot(k); SLOTUI.del = null; toast(slotName(k) + ' deleted'); refreshMenuSaves(); } else { SLOTUI.del = k; SLOTUI.arm = null; } sfx('click'); renderSlots(); return; }
   const row = e.target.closest('[data-s]'); if (!row) return;
@@ -7295,16 +7306,58 @@ $('sList').addEventListener('click', e => {
     else renderSlots();
   } else if (has) { audioUnlock(); if (!loadGame(k)) renderSlots(); }
 });
+/* ---------- save files: keep a copy in the phone's Files app, or bring a game to another device ---------- */
+function fileNameFor(m) {
+  const ch = m && m.ch, nm = !m ? 'game' : m.tut ? 'tutorial' : ch === 22 ? 'spice-winds' : ch === 21 ? 'age-of-sail' : ch === 20 ? 'open-seas' : 'chapter' + (ch || 1);
+  const d = new Date(m && m.at || Date.now()), p2 = n => String(n).padStart(2, '0');
+  return 'battle-lords-war-' + nm + '-year' + (m && m.year || 1) + '-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json';
+}
+async function exportSave(json, meta) {
+  if (!json) { toast('Nothing saved there yet', 'bad'); return; }
+  const m = Object.assign({}, meta || {}); delete m.thumb;
+  const text = JSON.stringify({game: 'Battle Lords War', v: 1, meta: m, save: json}), name = fileNameFor(m);
+  let file = null; try { file = new File([text], name, {type: 'application/json'}); } catch (e) {}
+  // iPhone: the share sheet has "Save to Files"; elsewhere a normal download
+  if (file && navigator.canShare && navigator.share) {
+    try { if (navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Battle Lords War save'}); toast('Save file ready: choose "Save to Files" to keep it on your phone', 'good'); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], {type: 'application/json'})), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Save file downloaded: ' + name, 'good');
+  } catch (e) { toast('Could not make the save file: ' + (e && e.message || e), 'bad'); }
+}
+$('sFileOut').addEventListener('click', () => {
+  if (!G || G.demo || G.over) { toast('Start or load a game first', 'bad'); return; }
+  try { const s = buildSave(); exportSave(s.json, s.meta); sfx('ready'); } catch (e) { toast('Could not make the save file: ' + (e && e.message || e), 'bad'); }
+});
+$('sFileIn').addEventListener('click', () => { audioUnlock(); $('sFilePick').value = ''; $('sFilePick').click(); });
+$('sFilePick').addEventListener('change', () => {
+  const f = $('sFilePick').files && $('sFilePick').files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onerror = () => toast('Could not read that file', 'bad');
+  rd.onload = () => {
+    let w = null, data = null;
+    try { w = JSON.parse(rd.result); data = JSON.parse(zunpack(w.save)); } catch (e) { data = null; }
+    if (!w || w.game !== 'Battle Lords War' || !data || data.v !== 1) { toast('That is not a Battle Lords War save file', 'bad'); sfx('alert'); return; }
+    // load it, then keep it as the autosave so Continue finds it next time
+    SAVED.set('blw_file', w.save); SAVED.set('blw_file_m', JSON.stringify(w.meta || {}));
+    $('pause').classList.add('hidden');
+    if (loadGame('blw_file')) { SAVED.delete('blw_file'); SAVED.delete('blw_file_m'); G.paused = false; saveGame(true); sfx('ready'); }
+  };
+  rd.readAsText(f);
+});
 $('sBack').addEventListener('click', () => { $('slots').classList.add('hidden'); if (G && !G.demo) refreshPauseLabels(); else refreshMenuSaves(); });
 function refreshMenuSaves() {
-  const any = hasSave(); $('mContinue').classList.toggle('hidden', !any); $('mLoad').classList.toggle('hidden', !any);
+  const any = hasSave(); $('mContinue').classList.toggle('hidden', !any); $('mLoad').classList.remove('hidden'); // Load is always there: it can open a save file
   // say where Continue will take you
   const m = any ? slotMeta(latestSlot()) : null, ch = m && m.ch, nm = !m ? '' : m.tut ? 'Tutorial' : ch === 22 ? 'The Spice Winds' : ch === 21 ? 'Age of Sail' : ch === 20 ? 'Open Seas' : ch === 3 ? 'Birth of the Dragon' : ch === 2 ? 'The Dark Kings' : 'Age of Kings';
   $('mContinue').innerHTML = m ? 'Continue<span style="display:block;font-size:11px;letter-spacing:1px;opacity:.8">' + nm + ' · Year ' + m.year + ', ' + SEASONS[m.season || 0].n + '</span>' : 'Continue Reign';
 }
 $('pResume').addEventListener('click', () => { $('pause').classList.add('hidden'); if (G && !G.lessonPause && !G.voteOpen) G.paused = false; });
 $('pSave').addEventListener('click', () => openSlots('save'));
-$('pLoad').addEventListener('click', () => { if (hasSave()) openSlots('load'); });
+$('pLoad').addEventListener('click', () => openSlots('load'));
 $('pLayout').addEventListener('click', () => { const ks = ['auto', 'portrait', 'landscape']; PREF.layout = ks[(ks.indexOf(PREF.layout) + 1) % 3]; savePrefs(); applyLayout(); refreshPauseLabels(); uiDirty(); });
 $('pSound').addEventListener('click', () => { PREF.sound = !PREF.sound; savePrefs(); refreshPauseLabels(); });
 $('pMusic').addEventListener('click', () => { PREF.music = !PREF.music; savePrefs(); refreshPauseLabels(); audioUnlock(); refreshMusicBtn(); });
