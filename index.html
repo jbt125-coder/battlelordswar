@@ -412,6 +412,15 @@ const MEAT = {deer: 60, boar: 90};
 const ROT_TIME = 75;                           // carcasses rot after this many seconds
 // people eat: food per second
 const EAT = {worker: 0.04, mil: 0.05};
+// the School: villagers walk in and come out as naturalists (shared by the Age of Kings and the Age of Sail)
+const SCHOOL_B = (name, kg) => ({name, size: 3, hp: 700, cost: {wood: 120, stone: 40, know: 30}, time: 38, know: 0.15, school: 1, trains: ['botanist', 'zoologist', 'biologist'], sight: 6,
+  desc: 'Makes a little ' + kg + ' and teaches villagers to be Botanists, Zoologists and Marine Biologists. Tap one and a villager walks over to study.'});
+const SPEC = (o) => Object.assign({hp: 50, armor: 0, dmg: 0, range: 0, cd: 1, speed: 60, sight: 7, time: 22, pop: 1, r: 7, proj: 'none', study: 1, eat: EAT.worker}, o);
+const SCHOOL_U = () => ({
+  botanist: SPEC({name: 'Botanist', spec: 'bot', cost: {food: 40, know: 20}, desc: 'Leave a botanist anywhere and they plant saplings around them that grow into trees. The forest near them regrows three times faster. Keep them away from your farms!'}),
+  zoologist: SPEC({name: 'Zoologist', spec: 'zoo', cost: {food: 50, know: 30}, desc: 'Tap Expedition (80 food): they set off for 90 seconds and come home with 4 deer or boar that start a new herd near your home.'}),
+  biologist: SPEC({name: 'Marine Biologist', spec: 'bio', cost: {food: 40, know: 25}, desc: 'Stand them on a shore: they restock fish shoals nearby, even collapsed ones. Whales near them breed twice as fast and their calves cannot be hunted.'})
+});
 
 const PLAY_CLAN = 'human';
 const RIVALS = ['dwarf', 'orc', 'wizard', 'barb'];
@@ -438,7 +447,8 @@ const HUMAN_B = {
   wall:     {name: 'Stone Wall', size: 1, hp: 500, cost: {stone: 6}, time: 4, wall: 1, sight: 2, desc: 'Drag a line of wall. Your own people pass through the gates; enemies must break through.'},
   ballista: {name: 'Ballista Tower', size: 2, hp: 1000, cost: {stone: 100, wood: 60, gold: 30}, time: 38, sight: 10, ch: 3, w: {dmg: 26, range: 300, cd: 2.2, proj: 'bolt', aa: 3}, desc: 'A giant crossbow on a tower. Shoots far and hits flying beasts very hard: the best weapon against the Dragon.'},
   well:     {name: 'Well', size: 2, hp: 300, cost: {stone: 40, wood: 20}, time: 15, sight: 5, ch: 3, well: 1, desc: 'Villagers douse fires: puts out burning buildings and trees close by.'},
-  gatehouse: {name: 'Gatehouse', size: 2, hp: 1500, cost: {stone: 110, wood: 40}, time: 35, gate: 1, sight: 8, ch: 2, w: {dmg: 9, range: 200, cd: 1.2, proj: 'arrow'}, desc: 'A fortified gate with archers. Your people walk through; enemies must batter it down. Place it in a gap in your walls.'}
+  gatehouse: {name: 'Gatehouse', size: 2, hp: 1500, cost: {stone: 110, wood: 40}, time: 35, gate: 1, sight: 8, ch: 2, w: {dmg: 9, range: 200, cd: 1.2, proj: 'arrow'}, desc: 'A fortified gate with archers. Your people walk through; enemies must batter it down. Place it in a gap in your walls.'},
+  school: SCHOOL_B('School', 'knowledge (📜)')
 };
 const HUMAN_U = {
   worker:   {name: 'Villager', hp: 45, armor: 0, dmg: 4, range: 100, cd: 1.3, speed: 62, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'arrow', worker: 1, eat: EAT.worker, desc: 'Gathers, builds, fishes and hunts.'},
@@ -452,9 +462,10 @@ const HUMAN_U = {
   slayer:   {name: 'Sir Aldric', title: 'the Dragonslayer', hp: 650, armor: 4, dmg: 26, range: 26, cd: 1, speed: 74, sight: 9, cost: {food: 100, gold: 250}, time: 45, pop: 2, r: 10, proj: 'melee', hero: 1, aa: 1, vsDr: 4, eat: EAT.mil, ch: 3, quest: 1, desc: 'The last of the old dragonslayers. Four times the damage to the Dragon and its brood, and his spear can reach it in the air.'},
   stower:   {name: 'Siege Tower', hp: 520, armor: 4, dmg: 10, range: 210, cd: 0.8, speed: 34, sight: 9, cost: {wood: 220, stone: 40, gold: 60}, time: 40, pop: 3, r: 14, proj: 'arrow', eat: 0.03, ch: 2, desc: 'A rolling tower of archers that shoots over walls. Slow but tough.'}
 };
+Object.assign(HUMAN_U, SCHOOL_U());
 const BUILD_CATS = [
   {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'farm', 'lumber', 'mine', 'dock', 'lodge', 'well']},
-  {k: 'pow', n: 'Power & Learning', g: '⚙', list: ['wheel', 'windmill', 'furnace', 'library', 'lab', 'smith']},
+  {k: 'pow', n: 'Power & Learning', g: '⚙', list: ['wheel', 'windmill', 'furnace', 'library', 'lab', 'smith', 'school']},
   {k: 'mil', n: 'Military', g: '🛡', list: ['barracks', 'stable', 'workshop', 'tower', 'wall', 'gatehouse', 'ballista']}
 ];
 
@@ -702,7 +713,7 @@ const SEA = {
     landP: {marine: {hp: 140, armor: 2, dmg: 11, range: 20, proj: 'melee'}, archer: {hp: 80, dmg: 14, range: 170, cd: 2, proj: 'shot'}},
     ships: {
       t1: {key: 'caravel', name: 'Caravel', hp: 300, dmg: 10, range: 210, cd: 1.8, speed: 118, sight: 12, cost: {wood: 120, gold: 40}, desc: 'A fast, light explorer with a few cannons. Sees far.'},
-      t2: {key: 'carrack', name: 'Armed Carrack', hp: 560, armor: 2, dmg: 14, range: 220, cd: 2, speed: 84, cost: {wood: 180, gold: 90}, pop: 3, r: 18, trade: 1.5, tier: 2, desc: 'A merchant warship: it can run trade voyages (1.5× profit) and fight its way home.'},
+      t2: {key: 'carrack', name: 'Armed Carrack', hp: 560, armor: 2, dmg: 14, range: 220, cd: 2, speed: 84, cost: {wood: 180, gold: 90}, pop: 3, r: 18, trade: 1.5, cargo: 4, tier: 2, desc: 'A merchant warship: it can run trade voyages (1.5× profit), fight its way home and carry 4 soldiers.'},
       t3: {key: 'galleon', name: 'Treasure Galleon', hp: 1150, armor: 3, dmg: 15, range: 240, cd: 2.4, speed: 64, sight: 10, cost: {wood: 300, gold: 220, stone: 60}, pop: 5, r: 24, broad: 3, trade: 2.5, tier: 3, desc: 'The pride of the Company. Fires a triple broadside and carries 2.5× the cargo of a cog.'}
     },
     techs: {t2: {name: 'Carrack Charts', g: '📜', desc: 'Your shipwrights learn to build the Armed Carrack.'}, t3: {name: 'Galleon Keel', g: '⚓', desc: 'Unlocks the Treasure Galleon.'}, cls: {key: 'ledger', name: 'Double-Entry Ledgers', g: '📒', desc: 'Every trade voyage earns 25% more gold.'}}
@@ -716,7 +727,7 @@ const SEA = {
     n: {worker: 'Fisher', marine: 'Netman', archer: 'Harpooner', hq: 'Fishing Harbour', house: 'Net House', special: 'Smokehouse', cog: 'Salt Trader', boat: 'Fishing Boat', settler: 'Settler Ketch', yard: 'Boatyard'},
     landP: {marine: {hp: 125, armor: 1, dmg: 10, range: 20, proj: 'melee'}, archer: {hp: 80, dmg: 12, range: 150, proj: 'spear', vsBeast: 2}},
     ships: {
-      t1: {key: 'whaler', name: 'Whaler', hp: 320, dmg: 15, range: 170, cd: 2, speed: 96, proj: 'harpoon', vsBeast: 2.5, cost: {wood: 110, gold: 30}, desc: 'A harpoon ship. Hunts whales for food and does 2.5× damage to sea monsters.'},
+      t1: {key: 'whaler', name: 'Whaler', hp: 320, dmg: 15, range: 170, cd: 2, speed: 96, proj: 'harpoon', vsBeast: 2.5, cargo: 4, cost: {wood: 110, gold: 30}, desc: 'A harpoon ship. Hunts whales for food, does 2.5× damage to sea monsters and carries 4 soldiers.'},
       t2: {key: 'trawler', name: 'Net Trawler', hp: 300, dmg: 0, range: 0, speed: 78, worker: 1, gath: ['fish', 'meat', 'wreck'], carry: 30, gSpeed: 1.6, cost: {wood: 160, gold: 40}, pop: 2, r: 18, tier: 2, desc: 'Hauls in 30 fish at a time, very fast. Powerful, but it empties a shoal quickly: watch the sea.'},
       t3: {key: 'ironwhale', name: 'Leviathan Hunter', hp: 950, armor: 4, dmg: 30, range: 210, cd: 2.3, speed: 70, proj: 'harpoon', vsBeast: 3, cost: {wood: 260, gold: 180, stone: 80}, pop: 5, r: 23, tier: 3, desc: 'An armoured harpoon gunship. Three times the damage to sea monsters: built to slay the Kraken.'}
     },
@@ -747,7 +758,7 @@ const SEA = {
     landP: {marine: {hp: 130, dmg: 13, range: 20, cd: 0.95, speed: 66, proj: 'melee'}, archer: {hp: 75, dmg: 15, range: 140, cd: 1.8, proj: 'shot'}},
     ships: {
       t1: {key: 'sloop', name: 'Pirate Sloop', hp: 290, dmg: 11, range: 200, cd: 1.7, speed: 128, cost: {wood: 100, gold: 30}, desc: 'Cheap and very fast. Hunts trade ships and fishing boats.'},
-      t2: {key: 'brig', name: 'Boarding Brigantine', hp: 540, armor: 2, dmg: 13, range: 190, cd: 1.9, speed: 102, board: 1, cost: {wood: 160, gold: 80}, pop: 3, r: 19, tier: 2, desc: 'When an enemy ship falls below a third of its health nearby, its crew boards and captures it for you.'},
+      t2: {key: 'brig', name: 'Boarding Brigantine', hp: 540, armor: 2, dmg: 13, range: 190, cd: 1.9, speed: 102, board: 1, cargo: 4, cost: {wood: 160, gold: 80}, pop: 3, r: 19, tier: 2, desc: 'When an enemy ship falls below a third of its health nearby, its crew boards and captures it for you. Carries 4 buccaneers.'},
       t3: {key: 'blackgal', name: 'The Black Galleon', hp: 1150, armor: 3, dmg: 16, range: 230, cd: 2.2, speed: 72, broad: 3, fear: 1, cost: {wood: 280, gold: 200, stone: 40}, pop: 5, r: 24, tier: 3, desc: 'A triple broadside, and its black sails strike fear: enemy ships nearby do 25% less damage.'}
     },
     techs: {t2: {name: 'Grappling Hooks', g: '🪝', desc: 'Unlocks the Boarding Brigantine.'}, t3: {name: 'The Black Flag', g: '🏴‍☠️', desc: 'Unlocks the Black Galleon.'}, cls: {key: 'powder', name: 'Powder Monkeys', g: '💥', desc: 'Your ships reload 25% faster.'}}
@@ -762,7 +773,7 @@ const SEA = {
     landP: {marine: {hp: 120, armor: 1, dmg: 11, range: 20, proj: 'melee', regen: 1}, archer: {hp: 75, dmg: 12, range: 180, cd: 1.3, speed: 64, proj: 'arrow'}},
     ships: {
       t1: {key: 'swan', name: 'Swan Ship', hp: 330, dmg: 11, range: 210, cd: 1.6, speed: 112, proj: 'orb', heal: 4, cost: {wood: 110, gold: 40, know: 10}, desc: 'Needs no wind. Heals every ship close to it.'},
-      t2: {key: 'dancer', name: 'Wavedancer', hp: 420, armor: 1, dmg: 19, range: 190, cd: 1.8, speed: 110, proj: 'orb', dive: 1, cost: {wood: 150, gold: 80, know: 20}, pop: 3, r: 18, tier: 2, desc: 'Dives beneath the waves: unseen and untouchable, but cannot shoot. Surface to strike.'},
+      t2: {key: 'dancer', name: 'Wavedancer', hp: 420, armor: 1, dmg: 19, range: 190, cd: 1.8, speed: 110, proj: 'orb', dive: 1, cargo: 4, cost: {wood: 150, gold: 80, know: 20}, pop: 3, r: 18, tier: 2, desc: 'Dives beneath the waves: unseen and untouchable, but cannot shoot. Surface to strike. Carries 4 soldiers.'},
       t3: {key: 'storm', name: 'Storm Caller', hp: 760, armor: 2, dmg: 20, range: 240, cd: 2, speed: 80, proj: 'orb', splash: 24, power: 'storm', cost: {wood: 220, gold: 160, know: 60}, pop: 5, r: 22, tier: 3, desc: 'Fires bursting moon-orbs, and can call down a storm on an enemy fleet (40🧭).'}
     },
     techs: {t2: {name: 'Song of the Deep', g: '🌊', desc: 'Unlocks the Wavedancer.'}, t3: {name: 'The Storm Choir', g: '⛈', desc: 'Unlocks the Storm Caller.'}, cls: {key: 'tides', name: 'Tide Song', g: '🎶', desc: 'Storms heal your ships instead of hurting them, and your ships sail 10% faster.'}}
@@ -784,7 +795,7 @@ const SEA_CAP = {
 function seaBuildings(k) {
   const S = SEA[k], n = S.n, t = SEA[k].ships;
   const b = {
-    hq:       {name: n.hq, size: 4, hp: 2600, cost: {}, time: 120, pop: 10, depot: 'all', place: 'shore', trains: ['worker', 'boat'], sight: 12, w: {dmg: 12, range: 230, cd: 1.6, proj: 'ball'}, desc: 'Your home port. Trains workers and fishing boats and stores everything.'},
+    hq:       {name: n.hq, size: 4, hp: 2600, cost: {wood: 300, stone: 100}, time: 90, pop: 10, depot: 'all', place: 'shore', trains: ['worker', 'boat'], sight: 12, w: {dmg: 12, range: 230, cd: 1.6, proj: 'ball'}, desc: 'Your home port. Trains workers and fishing boats and stores everything. If it is destroyed, a worker can build a new one on any shore.'},
     house:    {name: n.house, size: 2, hp: 350, cost: {wood: 50}, time: 18, pop: 5, sight: 4, desc: 'Homes for 5 more people (or crew).'},
     lumber:   {name: 'Lumber Camp', size: 2, hp: 400, cost: {wood: 60}, time: 20, depot: ['tree'], sight: 6, desc: 'Drop-off point for wood. Ships eat forests: plant your camps beside them.'},
     mine:     {name: 'Quarry', size: 2, hp: 500, cost: {wood: 80}, time: 25, depot: ['stone', 'gold'], place: 'deposit', sight: 6, desc: 'Must be built beside stone or gold.'},
@@ -796,6 +807,7 @@ function seaBuildings(k) {
     battery:  {name: 'Cannon Battery', size: 2, hp: 1000, cost: {stone: 90, wood: 40}, time: 35, place: 'shore', sight: 10, w: {dmg: 18, range: 260, cd: 2, proj: 'ball', splash: 12}, desc: 'Shore cannons that pound any enemy ship or monster in range. Built on a shore.'},
     seafort:  {name: 'Sea Fort', size: 3, hp: 2400, cost: {stone: 160, wood: 80}, time: 50, place: 'shore', sight: 12, fort: 1, w: {dmg: 30, range: 300, cd: 2.4, proj: 'ball', splash: 16}, desc: 'A star-shaped stone fort with heavy cannon. Guards a harbour, a coast or a Spice Isle against whole fleets. Built on a shore.'},
     lighthouse: {name: 'Lighthouse', size: 2, hp: 600, cost: {stone: 80, wood: 40}, time: 30, place: 'shore', sight: 18, light: 1, desc: 'Sees far out to sea, and your ships near it are repaired 3 HP a second. Built on a shore.'},
+    school:   SCHOOL_B('Naturalists\' School', 'sea-lore (🧭)'),
     outpost:  {name: 'Colony', size: 3, hp: 1200, cost: {wood: 160, stone: 40, food: 60}, time: 50, pop: 5, depot: 'all', trains: ['worker'], sight: 10, colony: 1, w: {dmg: 8, range: 200, cd: 1.6, proj: 'arrow'}, desc: 'A new port on another island: stores everything, trains workers, and lets you build there.'}
   };
   const sp = {
@@ -816,6 +828,7 @@ function seaUnits(k) {
     boat: SH({name: n.boat, hp: 120, dmg: 0, range: 0, speed: 82, sight: 7, worker: 1, gath: ['fish', 'meat', 'wreck'], carry: 10, cost: {wood: 60}, time: 16, pop: 1, r: 12, proj: 'none', desc: 'Fishes shoals, butchers dead whales and salvages wrecks. Lands its catch at a Harbour or Fishery.'}),
     settler: SH({name: n.settler, hp: 280, dmg: 0, range: 0, speed: 84, cargo: 8, cost: {wood: 110, food: 40}, time: 24, pop: 1, r: 15, proj: 'none', desc: 'Carries up to 8 people. Take workers aboard, land them on a new island and build a Colony.'}),
     captain: SH(Object.assign({name: SEA_CAP[k].ship, hp: 1500, armor: 3, dmg: 24, range: 230, cd: 1.8, speed: 96, sight: 12, cost: {wood: 260, gold: 220}, time: 50, pop: 4, r: 24, flag: 1, tier: 3, regen: 2, power: SEA_CAP[k].power, desc: 'Flagship of ' + SEA_CAP[k].name + '. Only one may sail at a time; if she sinks, the captain needs 2 minutes to find a new ship. ' + SEA_CAP[k].pd}, SEA_CAP[k].x)),
+    ...SCHOOL_U(),
     cog: SH({name: n.cog, hp: 260, dmg: 0, range: 0, speed: 80, trade: 1, cost: {wood: 110, gold: 30}, time: 26, pop: 2, r: 15, proj: 'none', desc: 'Sails between your harbour and a free port (or your own Trading House), earning gold each voyage. Longer routes pay more.'})
   };
   for (const tk of ['t1', 't2', 't3']) {
@@ -840,13 +853,13 @@ function seaTechs(k) {
 // the player's kit is copied into the Humans' slot so the rest of the game can treat it the same way
 function sailCats(k) {
   return [
-    {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'lumber', 'mine', 'lodge', 'dock', 'outpost'].concat(k === 'fish' ? ['smokehouse'] : k === 'merch' ? ['market'] : k === 'elf' ? ['moonwell'] : [])},
-    {k: 'pow', n: 'Ships & Learning', g: '⚓', list: ['shipyard', 'academy', 'lighthouse']},
+    {k: 'eco', n: 'Economy', g: '🌾', list: ['hq', 'house', 'lumber', 'mine', 'lodge', 'dock', 'outpost'].concat(k === 'fish' ? ['smokehouse'] : k === 'merch' ? ['market'] : k === 'elf' ? ['moonwell'] : [])},
+    {k: 'pow', n: 'Ships & Learning', g: '⚓', list: ['shipyard', 'academy', 'lighthouse', 'school']},
     {k: 'mil', n: 'Defence', g: '🛡', list: ['garrison', 'battery', 'seafort'].concat(k === 'viking' ? ['meadhall'] : k === 'pirate' ? ['tavern'] : [])}
   ];
 }
 function sailTrainAt(k) {
-  const t = SEA[k].ships, o = {worker: 'hq', boat: 'hq', settler: 'shipyard', cog: 'shipyard', marine: 'garrison', archer: 'garrison'};
+  const t = SEA[k].ships, o = {worker: 'hq', boat: 'hq', settler: 'shipyard', cog: 'shipyard', marine: 'garrison', archer: 'garrison', botanist: 'school', zoologist: 'school', biologist: 'school'};
   o[t.t1.key] = 'shipyard'; o[t.t2.key] = 'shipyard'; o[t.t3.key] = 'shipyard'; o.captain = 'shipyard';
   return o;
 }
@@ -1700,6 +1713,7 @@ function canTrain(b, utype) {
     if (G.capT && G.time < (G.capT[b.owner] || 0)) return 'The Captain is drying out (' + Math.ceil(G.capT[b.owner] - G.time) + 's)';
     if (p.ai && G.time < 600 / aiD().mult) return 'Not yet';
   }
+  if (st.study && !studentFor(b)) return 'No villager free to go to school';
   if (freeWorker(b, utype)) return '';
   return notEnough(st.cost, p);
 }
@@ -1713,6 +1727,7 @@ function freeWorker(b, utype) {
 function enqueue(b, utype) {
   const why = canTrain(b, utype); if (why) return why;
   const p = G.players[b.owner], st = CLANS[b.race].units[utype];
+  if (st.study) return sendStudent(b, utype);
   if (freeWorker(b, utype)) { b.q.push({u: utype, t: 0, free: 1}); if (b.owner === 0) toast('Your people rally: a ' + st.name.toLowerCase() + ' joins you for free. Send them to hunt or farm!', 'good'); return ''; }
   pay(p, st.cost); b.q.push({u: utype, t: 0});
   return '';
@@ -1720,17 +1735,34 @@ function enqueue(b, utype) {
 function cancelQueue(b, idx) {
   const it = b.q[idx]; if (!it) return;
   if (!it.free) refund(G.players[b.owner], CLANS[b.race].units[it.u].cost); b.q.splice(idx, 1);
+  if (it.stu) spawnUnit(b, 'worker'); // the student goes back to work
 }
-// blacksmith: Weapons +10% damage, Armor +1, three levels each, one at a time
+// blacksmith: Weapons +10% damage, Armor +1, three levels each; queue them all and they are forged one after another
+const smithHas = (e, k) => (e.res && e.res.k === k) || (e.rq && e.rq.some(r => r.k === k));
+// the highest level done, being forged or queued
+function smithPlan(o, k) {
+  let lv = upLv(o, k);
+  for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === o) { if (e.res && e.res.k === k) lv = Math.max(lv, e.res.lv); if (e.rq) for (const r of e.rq) if (r.k === k) lv = Math.max(lv, r.lv); }
+  return lv;
+}
+const smithList = b => [b.res].concat(b.rq || []).filter(Boolean);
 function startSmith(b, k) {
-  const p = G.players[b.owner], lv = upLv(b.owner, k) + 1;
+  const p = G.players[b.owner], lv = smithPlan(b.owner, k) + 1;
   if (!b.built) return 'Still under construction';
-  if (b.res) return 'The forge is busy';
-  if (lv > 3) return 'Fully upgraded';
-  if (G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.res && e.res.k === k)) return 'Already being forged';
+  if (lv > 3) return upLv(b.owner, k) >= 3 ? 'Fully upgraded' : 'Every level is already queued';
+  if (G.ents.some(e => e !== b && e.k === 'b' && !e.dead && e.owner === b.owner && smithHas(e, k))) return 'Already being forged at another Blacksmith';
   const c = smithCost(lv); const why = notEnough(c, p); if (why) return why;
-  pay(p, c); b.res = {k, lv, t: 0, time: 30 + 15 * lv};
+  pay(p, c); const it = {k, lv, t: 0, time: 30 + 15 * lv};
+  if (!b.res) b.res = it; else (b.rq = b.rq || []).push(it);
   return '';
+}
+// cancel an upgrade (0 = the one on the anvil): later levels of the same upgrade are cancelled with it, and everything is refunded
+function cancelSmith(b, idx) {
+  const p = G.players[b.owner], list = smithList(b), it = list[idx]; if (!it) return;
+  const drop = list.filter((r, i) => i >= idx && r.k === it.k);
+  for (const r of drop) refund(p, smithCost(r.lv));
+  const keep = list.filter(r => !drop.includes(r));
+  b.res = keep.shift() || null; b.rq = keep;
 }
 function startTech(b, k) {
   const p = G.players[b.owner], T0 = TECHS[k];
@@ -1747,7 +1779,7 @@ function sellValue(b) { const st = BS(b), f = 0.5 * clamp(b.hp / maxHP(b), 0, 1)
 function sellBuilding(b) {
   const p = G.players[b.owner], v = sellValue(b);
   for (let i = b.q.length - 1; i >= 0; i--) cancelQueue(b, i);
-  if (b.res) { refund(p, smithCost(b.res.lv)); b.res = null; }
+  while (b.res) cancelSmith(b, 0);
   if (b.tres) { refund(p, TECHS[b.tres.k].cost); b.tres = null; }
   refund(p, v);
   if (inView(b.x, b.y)) { explode(b.x, b.y, 18, false, 'dust'); floatText(b.x, b.y - 20, '+' + costStr(v), '#ffe08a'); }
@@ -1850,7 +1882,7 @@ function economy(dt) {
         if (!win) { const f = st.food * b.fert * (crop ? 1.5 : 1) * mill * dt; p.res.food += f; G.stats.food += f; b.grow = (b.grow || 0) + dt; }
         if (crop) b.fert = Math.min(1, b.fert + dt * 0.002);
         else if (!win) b.fert = Math.max(0.35, b.fert - dt * 0.0006);
-      } else if (G.wind && st.know) p.res.know += st.know * dt;
+      } else if ((G.wind || st.school) && st.know) p.res.know += st.know * dt;
       else if (b.type === 'library') p.res.know += st.know * (hasTech(p.id, 'press') ? 2 : 1) * eff * dt;
       else if (b.type === 'house') houses++;
     }
@@ -1866,7 +1898,7 @@ function starveOne(p) {
   const all = playerUnits(p.id).filter(u => u.type !== 'king' && !u.nav), nw = all.filter(u => US(u).worker).length;
   const us = all.filter(u => !US(u).worker || nw > 2);
   if (!us.length) return;
-  const rank = u => (US(u).worker ? 2 : 0) + (u.o.t === 'idle' ? 0 : 1);
+  const rank = u => (US(u).worker || US(u).spec ? 2 : 0) + (u.o.t === 'idle' ? 0 : 1);
   us.sort((a, b) => rank(a) - rank(b));
   const u = us[0];
   G.lastHunger = G.time; G.stats.starved++;
@@ -1878,6 +1910,7 @@ function starveOne(p) {
 }
 // ---- living resources: run once per second ----
 function ecologyTick() {
+  schoolTick();
   const win = isWinter(), sm = G.smoke;
   // fish: logistic growth, slower in winter, below ~12% the shoal can't recover (unless restocked)
   let fishP = 0;
@@ -1914,7 +1947,7 @@ function ecologyTick() {
     h.cx += (mem.reduce((s, e) => s + e.x, 0) / N / T - h.cx) * 0.05; h.cy += (mem.reduce((s, e) => s + e.y, 0) / N / T - h.cy) * 0.05;
     const K = HERD_K[h.sp] * h.ff * (ward ? 1.25 : 1);
     if (N <= 2 && h.byP && !h.warnP) { h.warnP = 1; lessonAt('lastpair', h.cx * T, h.cy * T); }
-    if (N >= 2 && !win) h.acc += HERD_R[h.sp] * (ward ? 1.5 : 1) * N * (1 - N / K);
+    if (N >= 2 && !win) h.acc += HERD_R[h.sp] * (ward ? 1.5 : 1) * (h.bio > G.time ? 2 : 1) * N * (1 - N / K);
     else if (N > K) h.acc -= 0.004 * (N - K);
     if (h.acc >= 1) { h.acc -= 1; const m = mem[Math.random() * N | 0], np = nearestPassable(tileOf(m.x) + (Math.random() * 3 | 0) - 1, tileOf(m.y) + (Math.random() * 3 | 0) - 1, 3, h.sea); if (np) { const c = mkUnit(G.wild, h.sp, (np[0] + .5) * T, (np[1] + .5) * T); c.herd = h.id; c.hp *= 0.6; c.young = G.time + 40; } }
     else if (h.acc <= -1) { h.acc += 1; const m = mem[0]; if (m) kill(m, -1); }
@@ -2038,8 +2071,9 @@ function update(dt) {
     if (e.dead || e.k === 'r') continue;
     const p = G.players[e.owner]; if (p.wild) continue;
     if (e.k === 'u') { p.sup += US(e).pop; if (e.cargo) for (const c of e.cargo) p.sup += US(c).pop; }
-    else { if (e.q.length && e.q[0].on) p.sup += CLANS[e.race].units[e.q[0].u].pop; if (e.built) p.cap += BS(e).pop || 0; }
+    else { for (const q of e.q) if (q.on) p.sup += CLANS[e.race].units[q.u].pop; if (e.built) p.cap += BS(e).pop || 0; }
   }
+  if (G.exped) for (const x of G.exped) G.players[x.owner].sup += 1;
   for (const p of G.players) p.cap = Math.min(200, p.cap);
   economy(dt);
   const k = kingOf(0); G.kingPos = k ? {x: k.x, y: k.y} : null;
@@ -2175,6 +2209,7 @@ function updateUnit(u, dt) {
       if (u.scanT <= 0) { u.scanT = 0.5; if (!st.worker && st.dmg) { const t = findTarget(u, st.sight * T); if (t) u.o = {t: 'attack', id: t.id, auto: 1, hx: u.x, hy: u.y}; } }
       if (st.worker && u.owner !== 0) { u.idleT = (u.idleT || 0) + dt; if (u.idleT >= 4) { u.idleT = 0; autoMine(u); } }
       if (st.worker && u.owner === 0) u.idleT = (u.idleT || 0) + dt;
+      if (st.spec) specIdle(u, st, dt);
       u.aim = angLerp(u.aim, u.ang, dt * 3);
       break;
     }
@@ -2228,6 +2263,7 @@ function updateUnit(u, dt) {
     case 'board': boardStep(u, st, dt, spd); break;
     case 'trade': tradeStep(u, st, dt, spd); break;
     case 'contract': conStep(u, st, dt, spd); break;
+    case 'study': studyStep(u, st, dt, spd); break;
     case 'build': buildStep(u, st, dt, spd); break;
   }
   separate(u, dt);
@@ -2283,7 +2319,7 @@ function mineStep(u, st, dt, spd) {
     }
   } else { // carrying home
     const d = nearestDepot(u, u.ck);
-    if (!d) { if (u.owner === 0 && G.time - (G.noDepotT || -99) > 8) { G.noDepotT = G.time; toast('Nowhere to drop off ' + RNAME[KIND2RES[u.ck]] + '. Build a ' + (u.ck === 'tree' ? 'Lumber Camp' : u.ck === 'fish' ? 'Fishing Dock' : u.ck === 'meat' ? 'Hunting Lodge' : 'Mine') + ' or keep your Castle standing.', 'bad'); } u.o = {t: 'idle'}; return; }
+    if (!d) { if (u.owner === 0 && G.time - (G.noDepotT || -99) > 8) { G.noDepotT = G.time; toast('Nowhere to drop off ' + RNAME[KIND2RES[u.ck]] + '. Build a ' + (u.ck === 'tree' ? 'Lumber Camp' : u.ck === 'fish' ? 'Fishing Dock' : u.ck === 'meat' ? 'Hunting Lodge' : 'Mine') + ' or keep your ' + (G.wind ? HUMAN_B.hq.name : 'Castle') + ' standing.', 'bad'); } u.o = {t: 'idle'}; return; }
     if (edgeDist(u.x, u.y, d) <= u.r + 22) {
       let key = KIND2RES[u.ck], amt = u.carry;
       if (p.ai) { if (DEPOSIT[u.ck]) { key = 'gold'; if (u.ck !== 'gold') amt *= 0.6; } amt *= aiD().mult; }
@@ -2379,9 +2415,9 @@ function updateBuilding(b, dt) {
   if (b.res) {
     b.res.t += dt * sp;
     if (b.res.t >= b.res.time) {
-      p.up = p.up || {w: 0, a: 0}; p.up[b.res.k] = b.res.lv;
+      p.up = p.up || {w: 0, a: 0}; p.up[b.res.k] = Math.max(p.up[b.res.k] || 0, b.res.lv);
       if (b.owner === 0) { toast(SMITH_UP[b.res.k].name + ' upgraded to level ' + b.res.lv, 'good'); sfx('ready'); uiDirty(); }
-      b.res = null;
+      b.res = (b.rq && b.rq.shift()) || null; // next in the queue
     }
   }
   if (b.q.length) {
@@ -2428,6 +2464,7 @@ function fire(src, tgt, w) {
 }
 function damage(t, amt, src, w) {
   if (!t || t.dead || t.k === 'r' || t.dive) return;
+  if (t.prot > G.time && t.young > G.time) { if (src && src.owner === 0 && G.time - (G.protToastT || -99) > 20) { G.protToastT = G.time; toast('Your marine biologist protects the whale calves: hunt the grown whales instead', 'bad'); } return; }
   const st = S(t);
   let a = amt * (t.k === 'b' ? ((w && w.vsB) || 1) : 1);
   const owner = src ? src.owner : -1;
@@ -3814,7 +3851,8 @@ function sailCheckEnd() {
   const alive = G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && (e.type === 'hq' || BS(e).colony));
   if (!alive) {
     const anyone = G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && (US(e).worker && !e.nav || cargoN(e)));
-    if (!anyone || !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0)) { G.players[0].alive = false; gameOver(false, 'port'); return; }
+    // with workers left you can still raise a new harbour: only lost with no buildings and nothing to build one with
+    if (!anyone || (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0) && !afford(G.players[0], HUMAN_B.hq.cost))) { G.players[0].alive = false; gameOver(false, 'port'); return; }
   }
   if (G.set.ch === 22) { if (!spiceCheckEnd() && G.players.filter(q => q.ai).length && G.players.every(q => !q.ai || !q.alive)) gameOver(true); return; }
   if (G.set.ch === 21) { if (G.krakenDead && goalDone() && G.sq.colony) gameOver(true); }
@@ -4224,6 +4262,150 @@ function sailTips() {
   if (G.time > 150 && !has('mine')) stewardSay('sb_quarry', SBRIEF.quarry, null, null, 1e9);
   if (G.time > 260 && has('shipyard') && !has('academy')) stewardSay('sb_acad', SBRIEF.academy, null, null, 1e9);
 }
+/* ============================== THE SCHOOL: botanists, zoologists and marine biologists ============================== */
+// Villagers walk to the School and come out as naturalists who help the land and the sea heal.
+const EXPED_TIME = 90, EXPED_COST = {food: 80}, EXPED_N = 4;
+// a villager free to go and study: idle ones first, then the nearest
+function studentFor(b) {
+  let best = null, bd = 1e18;
+  for (const e of G.ents) {
+    if (e.k !== 'u' || e.dead || e.owner !== b.owner || e.nav || !US(e).worker || e.o.t === 'study') continue;
+    const d = dist(e.x, e.y, b.x, b.y) + (e.o.t === 'idle' ? 0 : 3000) + (e.o.t === 'build' ? 6000 : 0) + (e.carry ? 1500 : 0);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+const studentsTo = b => G.ents.filter(e => e.k === 'u' && !e.dead && e.o.t === 'study' && e.o.bid === b.id).length;
+function sendStudent(b, utype) {
+  const u = studentFor(b), st = CLANS[b.race].units[utype];
+  if (!u) return 'No villager free to go to school';
+  u.o = {t: 'study', bid: b.id, u: utype}; u.path = null; u.carry = 0;
+  if (b.owner === 0) { toast('A ' + US(u).name.toLowerCase() + ' walks to the School to become a ' + st.name); sfx('ack'); uiDirty(); }
+  return '';
+}
+function studyStep(u, st, dt, spd) {
+  const b = get(u.o.bid);
+  if (!b || b.k !== 'b' || !b.built) { u.o = {t: 'idle'}; u.path = null; return; }
+  if (edgeDist(u.x, u.y, b) <= u.r + 22) { enrol(u, b); return; }
+  if (!u.path || G.time > (u.repT || 0)) { setPath(u, b.x, b.y); u.repT = G.time + 2.5; }
+  if (moveStep(u, dt, spd) && edgeDist(u.x, u.y, b) < 2.5 * T) enrol(u, b);
+}
+// the villager goes inside: lessons are paid for at the door
+function enrol(u, b) {
+  const p = G.players[u.owner], ut = u.o.u, ust = CLANS[b.race].units[ut];
+  const why = b.q.length >= QMAX ? 'The School is full' : notEnough(ust.cost, p);
+  if (why) { u.o = {t: 'idle'}; u.path = null; if (u.owner === 0) toast(why + ': the ' + US(u).name.toLowerCase() + ' waits outside the School', 'bad'); return; }
+  pay(p, ust.cost); b.q.push({u: ut, t: 0, stu: 1, on: 1});
+  u.dead = 1; G.dirty = true; G.byId.delete(u.id); u.o = {t: 'idle'}; u.path = null;
+  const si = G.sel.indexOf(u.id); if (si >= 0) G.sel.splice(si, 1);
+  if (u.owner === 0) { if (inView(b.x, b.y)) floatText(b.x, b.y - 24, '📚 ' + ust.name, '#cfe8ff'); uiDirty(); }
+}
+/* ---------- what each naturalist does when left alone ---------- */
+function specIdle(u, st, dt) {
+  u.specT = (u.specT || Math.random() * 2) - dt;
+  if (u.specT > 0) return;
+  u.specT = st.spec === 'bio' ? 4 : 5;
+  if (st.spec === 'bot') botanize(u);
+  else if (st.spec === 'bio') marineWork(u);
+}
+// the botanist nurses the trees around them and plants new saplings on open ground
+function botanize(u) {
+  if (isWinter()) return;
+  const tx = tileOf(u.x), ty = tileOf(u.y);
+  let near = 0;
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    if (!inMap(tx + x, ty + y)) continue;
+    const id = TREEAT[(ty + y) * MW + tx + x]; if (!id) continue;
+    const r = get(id); if (!r) continue;
+    if (r.amount < r.max) r.amount = Math.min(r.max, r.amount + 3.2);
+    if (Math.abs(x) <= 4 && Math.abs(y) <= 4) near++;
+  }
+  if (near >= 18) return;
+  for (let k = 0; k < 14; k++) {
+    const x = tx + (Math.random() * 9 | 0) - 4, y = ty + (Math.random() * 9 | 0) - 4;
+    if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) < 1 || !plantOK(x, y)) continue;
+    const before = G.ents.length; sprout(x, y); if (G.ents.length === before) continue;
+    if (!FORESTM[y * MW + x]) { FORESTM[y * MW + x] = 1; G.forestTiles.push(y * MW + x); }
+    if (u.owner === 0) { G.stats.planted = (G.stats.planted || 0) + 1; if (inView(u.x, u.y)) floatText((x + 0.5) * T, (y + 0.5) * T - 10, '🌱', '#9fe08a'); }
+    return;
+  }
+}
+// open ground, and never right beside a building, a deposit or the coast's last walkway
+function plantOK(x, y) {
+  if (!inMap(x, y) || x < 2 || y < 2 || x >= MW - 2 || y >= MH - 2) return false;
+  const i = y * MW + x;
+  if (BLOCK[i] !== 0 || TREEAT[i] || !BUILDABLE[TERR[i]] || TERR[i] === 7 || TERR[i] === 6) return false;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const b = BLOCK[(y + oy) * MW + x + ox]; if (b === 2 || b === 4 || (b === 3 && !TREEAT[(y + oy) * MW + x + ox])) return false; }
+  return true;
+}
+// the marine biologist restocks shoals and watches over the whale pods
+function marineWork(u) {
+  const R = 9 * T;
+  for (const e of G.ents) {
+    if (e.dead || Math.abs(e.x - u.x) > R || Math.abs(e.y - u.y) > R) continue;
+    if (e.k === 'r' && e.kind === 'fish' && e.amount < e.max * 0.6) {
+      e.amount = Math.min(e.max * 0.6, e.amount + e.max * 0.03);
+      if (u.owner === 0 && inView(e.x, e.y) && Math.random() < 0.5) floatText(e.x, e.y - 8, '+🐟', '#9fd8ff');
+    } else if (e.k === 'u' && e.type === 'whale') {
+      e.prot = G.time + 6;
+      const h = e.herd && G.herds.find(h => h.id === e.herd); if (h) h.bio = G.time + 6;
+    }
+  }
+}
+/* ---------- the zoologist's expedition ---------- */
+function startExped(u) {
+  const p = G.players[u.owner];
+  if (G.exped && G.exped.some(x => x.owner === u.owner && x.back > G.time && x.uid === u.id)) return 'Already on an expedition';
+  const why = notEnough(EXPED_COST, p); if (why) return why;
+  pay(p, EXPED_COST);
+  G.exped = G.exped || []; G.expN = (G.expN || 0) + 1;
+  G.exped.push({type: u.type, race: u.race, owner: u.owner, hp: u.hp, uid: u.id, back: G.time + EXPED_TIME, x: u.x, y: u.y, sp: G.expN % 3 === 0 ? 'boar' : 'deer'});
+  if (inView(u.x, u.y)) { explode(u.x, u.y, 10, false, 'dust'); floatText(u.x, u.y - 16, '🧭 off exploring', '#ffe08a'); }
+  u.dead = 1; G.dirty = true; G.byId.delete(u.id); u.o = {t: 'idle'}; u.path = null;
+  const si = G.sel.indexOf(u.id); if (si >= 0) G.sel.splice(si, 1);
+  if (u.owner === 0) { toast('🧭 The expedition sets out' + (G.wind ? ' by sea' : '') + '. Back in ' + EXPED_TIME + ' seconds with animals for a new herd.', 'good'); sfx('ack'); uiDirty(); }
+  return '';
+}
+function expedHome(x) {
+  // home: the nearest Harbour, Castle, Colony or School, else wherever they left from
+  let home = null, bd = 1e18;
+  for (const e of G.ents) if (e.k === 'b' && !e.dead && e.built && e.owner === x.owner && (e.type === 'hq' || e.type === 'outpost' || e.type === 'school')) { const d = dist(e.x, e.y, x.x, x.y); if (d < bd) { bd = d; home = e; } }
+  let zx = x.x, zy = x.y;
+  if (home) { const sp = spawnPoint(home, MW / 2, MH / 2, false); zx = sp[0]; zy = sp[1]; }
+  else { const np = nearestPassable(tileOf(x.x), tileOf(x.y), 6); if (!np) return; zx = (np[0] + 0.5) * T; zy = (np[1] + 0.5) * T; }
+  const z = mkUnit(x.owner, x.type, zx, zy, x.race); z.hp = Math.min(US(z).hp, x.hp || US(z).hp);
+  // a meadow near the woods, on the same island
+  const hx = tileOf(home ? home.x : zx), hy = tileOf(home ? home.y : zy), isl = G.wind ? isleAt(zx, zy) : -1;
+  let best = null, bs = -1;
+  for (let k = 0; k < 60; k++) {
+    const a = Math.random() * TAU, d = 5 + Math.random() * 8, tx = Math.round(hx + Math.cos(a) * d), ty = Math.round(hy + Math.sin(a) * d);
+    if (!passable(tx, ty) || !BUILDABLE[TERR[ty * MW + tx]]) continue;
+    if (G.wind && isleAt((tx + 0.5) * T, (ty + 0.5) * T) !== isl) continue;
+    let n = 0; for (let y = -6; y <= 6; y++) for (let xx = -6; xx <= 6; xx++) if (inMap(tx + xx, ty + y) && TREEAT[(ty + y) * MW + tx + xx]) n++;
+    if (n > bs) { bs = n; best = [tx, ty]; }
+  }
+  if (!best) best = [tileOf(zx), tileOf(zy)];
+  const id = G.herds.reduce((m, h) => Math.max(m, h.id), 0) + 1;
+  let t0 = 0; for (let y = -9; y <= 9; y++) for (let xx = -9; xx <= 9; xx++) if (inMap(best[0] + xx, best[1] + y) && TREEAT[(best[1] + y) * MW + best[0] + xx]) t0++;
+  const h = {id, sp: x.sp, cx: best[0], cy: best[1], acc: 0, ff: 1, t0: Math.max(20, t0), n: EXPED_N, extinct: 0, byP: 0, warnP: 0, sea: 0, brought: 1};
+  G.herds.push(h);
+  for (let j = 0; j < EXPED_N; j++) { const np = nearestPassable(best[0] + (j % 2), best[1] + (j >> 1), 4); if (np) { const a = mkUnit(G.wild, x.sp, (np[0] + 0.5) * T, (np[1] + 0.5) * T); a.herd = id; } }
+  if (x.owner === 0) {
+    G.stats.herdsBrought = (G.stats.herdsBrought || 0) + 1;
+    const wx = (best[0] + 0.5) * T, wy = (best[1] + 0.5) * T;
+    toast('🦌 The ' + US(z).name.toLowerCase() + ' is home with ' + EXPED_N + ' ' + (x.sp === 'deer' ? 'deer' : 'boar') + '! Let the new herd grow before you hunt it.', 'good', () => { cam.x = wx; cam.y = wy; });
+    sfx('ready');
+  }
+}
+/* ---------- once a second ---------- */
+function schoolTick() {
+  if (G.exped && G.exped.length) for (let i = G.exped.length - 1; i >= 0; i--) if (G.time >= G.exped[i].back) { const x = G.exped.splice(i, 1)[0]; expedHome(x); }
+  if (!G.stw.br_school && hasBuilt(0, 'school')) stewardSay('br_school', SCHOOL_TIP, null, null, 1e9);
+  // the Age of Sail: a lost harbour can be raised again
+  if (G.wind && G.time > 5 && !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq') && G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker && !e.nav))
+    stewardSay('hq_lost', 'Your <b>' + HUMAN_B.hq.name + '</b> has fallen! Select a worker, tap <b>Build → Economy → ' + HUMAN_B.hq.name + '</b> (' + costStr(HUMAN_B.hq.cost) + ') and raise a new one on any shore. You can only have one at a time.', null, null, 240);
+}
+const SCHOOL_TIP = 'Your <b>School</b> is open. Select it and tap a lesson: a villager walks over and comes out as a naturalist.<br>🌱 <b>Botanists</b> plant saplings wherever you leave them and make the forest regrow faster.<br>🧭 <b>Zoologists</b> go on <b>Expeditions</b> and bring home 4 deer or boar for a new herd.<br>🐟 <b>Marine Biologists</b> restock fish shoals by the shore and protect whale calves.';
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
 function ell(c, x, y, rx, ry, f, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -4453,6 +4635,9 @@ function drawUnit(c, u, col, tm) {
   else if (dwarf && !st.worker) { ell(c, 0, hy - 2, r * 0.46, r * 0.3, '#8a8a92'); }
   else if (u.type === 'sword' || u.type === 'knight') { ell(c, 0, hy - 1.5, r * 0.44, r * 0.34, '#a0a4aa'); }
   else if (u.type === 'archer') { ell(c, 0, hy - 1.5, r * 0.46, r * 0.36, shade(col, -0.2)); }
+  else if (st.spec === 'bot') { ell(c, 0, hy - 1.5, r * 0.7, r * 0.2, '#d8c080'); ell(c, 0, hy - 3, r * 0.34, r * 0.26, '#c8b070'); line(c, -r * 0.33, hy - 2, r * 0.33, hy - 2, '#3a9a3a', 1.4); }
+  else if (st.spec === 'zoo') { ell(c, 0, hy - 1, r * 0.6, r * 0.18, '#b8a078'); ell(c, 0, hy - 2.6, r * 0.4, r * 0.34, '#d8c098'); }
+  else if (st.spec === 'bio') { ell(c, 0, hy - 2, r * 0.44, r * 0.26, '#2a6ab0'); ell(c, face * r * 0.32, hy - 1, r * 0.26, r * 0.1, '#1a4a80'); }
   else if (st.worker && rc === 'human') { ell(c, 0, hy - 2, r * 0.42, r * 0.22, '#c8a060'); }
   // weapon / tool, swung toward the target
   c.save(); c.translate(face * r * 0.45, by - r * 0.1); c.scale(face, 1);
@@ -4464,6 +4649,10 @@ function drawUnit(c, u, col, tm) {
     else if (job === 'fish') { line(c, 0, 4, 6, -14, '#8a6a3a', 1.2); line(c, 6, -14, 9, 4, 'rgba(255,255,255,.6)', 0.6); }
     else if (DEPOSIT[job] || job === 'build') { line(c, 0, 4, 0, -9, '#6a4a2a', 1.8); line(c, -4, -8, 4, -9, '#aaa', 2); }
     else if (job === 'hunt' || st.proj !== 'melee') { c.strokeStyle = '#7a5a2a'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, -3, 7, -1.2, 1.2); c.stroke(); }
+  } else if (st.spec) {
+    if (st.spec === 'bot') { line(c, 0, 4, 0, -6, '#6a4a2a', 1.4); circ(c, 0, -8, 3.2, '#4aa84a'); circ(c, 2.2, -6, 2.2, '#6ac85a'); }
+    else if (st.spec === 'zoo') { rrf(c, -2, -7, 5, 7, 1, '#7a4a2a'); line(c, -1, -6, 2, -6, '#f0e8d0', 0.8); line(c, -1, -4, 2, -4, '#f0e8d0', 0.8); }
+    else { line(c, 0, 4, 3, -12, '#8a6a3a', 1.2); ell(c, 4, -13, 3.5, 2.6, 'rgba(200,230,255,.65)'); }
   } else if (st.proj === 'melee') {
     if (rc === 'dwarf' || rc === 'barb' || rc === 'orc') { line(c, 0, 5, 0, -11, '#6a4a2a', 2); poly(c, [0, -11, 6, -9, 6, -4, 0, -6], '#c8ccd2'); }
     else if (u.type === 'knight') { line(c, -2, 6, 0, -20, '#8a6a3a', 2); poly(c, [-1.5, -20, 0, -25, 1.5, -20], '#ddd'); }
@@ -4575,6 +4764,16 @@ function hut(c, x, y, w, h, S, roofKind, wallCol, roofCol) {
 }
 function door(c, x, y, w, h, col) { rrf(c, x - w / 2, y - h, w, h, w / 2.2, col || '#3a2414'); }
 function banner(c, x, y, col, tm) { line(c, x, y, x, y - 18, '#4a3420', 1.5); const f = Math.sin(tm * 4) * 2; poly(c, [x, y - 18, x + 10, y - 16 + f, x, y - 12], col); }
+// the School: a schoolhouse with a bell, a sapling and a globe in the yard
+function drawSchool(c, s, S, rk, wallCol, roofCol, tm) {
+  const h = s / 2;
+  hut(c, -h + 6, -h + 12, s - 12, s - 20, S, rk, wallCol, roofCol);
+  rrf(c, -4, -h + 1, 8, 12, 1, wallCol); poly(c, [-6, -h + 2, 0, -h - 7, 6, -h + 2], roofCol); circ(c, 0, -h + 6 + Math.sin(tm * 2) * 0.4, 2.2, '#e8c050');
+  for (let i = 0; i < 3; i++) rrf(c, -h + 12 + i * (s - 30) / 2, h - 17, 6, 6, 1, '#bfe0f0');
+  door(c, 0, h - 8, 8, 11);
+  line(c, -h + 8, h - 4, -h + 8, h - 10, '#6a4a2a', 1.6); circ(c, -h + 8, h - 12, 5, '#3a8a3a'); circ(c, -h + 10, h - 10, 3, '#4aa84a');
+  line(c, h - 9, h - 3, h - 9, h - 7, '#7a5a30', 1.4); circ(c, h - 9, h - 11, 4.5, '#3a7ab0'); ell(c, h - 10, h - 12, 2, 1.4, '#5ab04a');
+}
 function tower(c, x, y, r, h, S, col, tm, flag) {
   c.fillStyle = 'rgba(0,0,0,.25)'; ell(c, x + 3, y + 3, r, r * 0.5, 'rgba(0,0,0,.25)');
   rrf(c, x - r, y - h, r * 2, h, 2, S.stone); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + r * 0.3, y - h, r * 0.7, h);
@@ -4619,6 +4818,7 @@ function drawBuilding(c, race, type, s, col, tm, b) {
       case 'wheel': { hut(c, -h + 4, -h + 6, s - 22, s - 12, S, 'gable', '#c8c0b0', '#6a5a4a'); const a = tm * 1.5; c.save(); c.translate(h - 10, 2); circ(c, 0, 0, 12, '#5a3e24'); circ(c, 0, 0, 9, '#7a5a34'); c.strokeStyle = '#3a2814'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a + i * TAU / 6) * 12, Math.sin(a + i * TAU / 6) * 12); c.stroke(); } c.restore(); break; }
       case 'windmill': { rrf(c, -10, -h + 10, 20, s - 14, 4, '#d8d0c0'); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(2, -h + 10, 8, s - 14); poly(c, [-12, -h + 12, 0, -h - 4, 12, -h + 12], '#8a4a2a'); door(c, 0, h - 4, 7, 9); const a = tm * 1.2; c.save(); c.translate(0, -h + 8); for (let i = 0; i < 4; i++) { c.save(); c.rotate(a + i * Math.PI / 2); line(c, 0, 0, 0, -22, '#5a3a20', 2); c.fillStyle = 'rgba(240,230,210,.9)'; c.fillRect(1, -21, 6, 14); c.restore(); } circ(c, 0, 0, 2.5, '#3a2a1a'); c.restore(); break; }
       case 'furnace': { hut(c, -h + 4, -h + 8, s - 10, s - 12, S, 'gable', '#a0583a', '#5a3a2a'); rrf(c, 6, -h - 10, 10, h + 8, 2, '#7a4a32'); if (b && b.lit) glow(c, -4, h - 8, 12, '#ff8a2a', 0.6 + 0.2 * Math.sin(tm * 9)); rrf(c, -10, h - 14, 12, 8, 3, b && b.lit ? '#ffb040' : '#2a1a10'); break; }
+      case 'school': drawSchool(c, s, S, 'gable', '#e8dcc0', '#a84a32', tm); break;
       case 'library': hut(c, -h + 4, -h + 6, s - 8, s - 10, S, 'gable', '#e8e0d0', '#3a5a8a'); for (let i = 0; i < 4; i++) rrf(c, -h + 10 + i * (s - 22) / 3, h - 18, 4, 14, 1, '#f8f4ea'); door(c, 0, h - 4, 9, 12, '#4a3020'); poly(c, [-7, -h + 14, 0, -h + 11, 7, -h + 14, 7, -h + 20, 0, -h + 17, -7, -h + 20], '#f8f0d0', '#7a5a30', 0.8); break;
       case 'lab': hut(c, -h + 4, -h + 10, s - 8, s - 12, S, 'gable', '#d0c8b8', '#5a6a4a'); tower(c, h - 14, h - 10, 9, 34, S, col, tm, false); ell(c, h - 14, h - 46, 9, 7, '#6a8a9a'); glow(c, -6, -h + 18, 10, '#7aff9a', 0.4 + 0.2 * Math.sin(tm * 3)); circ(c, -6, -h + 18, 3, '#aaffc0'); break;
       case 'smith': { hut(c, -h + 4, -h + 6, s - 10, s - 18, S, 'gable', '#b8a890', '#4a4a4a'); rrf(c, h - 14, -h - 6, 9, h, 2, '#7a5a4a'); rrf(c, -10, h - 14, 16, 6, 2, '#3a3a3e'); rrf(c, -6, h - 20, 8, 6, 1, '#4a4a50'); glow(c, 10, h - 12, 10, '#ff8a2a', 0.5 + 0.25 * Math.sin(tm * 7)); break; }
@@ -5008,6 +5208,7 @@ function drawSeaBuilding(c, race, type, s, col, tm, b) {
       mast(-h + 8, h - 4, 22);
       break;
     }
+    case 'school': drawSchool(c, s, S, rk, S.wall, S.roof, tm); break;
     case 'academy': rrf(c, -h + 8, -h + 12, s - 16, s - 20, 3, S.wall); hut(c, -h + 8, -h + 6, s - 16, s * 0.4, S, rk, S.wall, S.roof); tower(c, h - 14, h - 10, 8, 34, S, col, tm, false); ell(c, h - 14, h - 46, 7, 5, '#3a6e8a'); line(c, h - 14, h - 46, h - 2, h - 54, '#c8a040', 2); circ(c, -6, 4, 7, '#3a7ab0'); c.strokeStyle = '#c8a040'; c.lineWidth = 1; c.beginPath(); c.ellipse(-6, 4, 7, 2.5, 0.4, 0, TAU); c.stroke(); break;
     case 'garrison': c.strokeStyle = '#6a4a2a'; c.lineWidth = 3; rr(c, -h + 4, -h + 6, s - 8, s - 10, 6); c.stroke(); hut(c, -h + 12, -h + 10, s * 0.5, s * 0.5, S, rk, S.wall2, S.roof2); for (let i = 0; i < 3; i++) { line(c, 4 + i * 8, h - 8, 4 + i * 8, h - 22, '#8a6a3a', 1.4); poly(c, [3 + i * 8, h - 22, 4 + i * 8, h - 27, 5 + i * 8, h - 22], '#ccc'); } mast(h - 8, -h + 10, 16); break;
     case 'battery': {
@@ -5361,7 +5562,7 @@ function headHTML(imgSrc, name, sub, extra) {
 }
 function hpBar(f) { return '<div class="hpbar"><i style="width:' + Math.round(clamp(f, 0, 1) * 100) + '%"></i></div>'; }
 function meter(label, v, col, txt) { v = clamp(v, 0, 100); return '<div class="meter"><span>' + label + '</span><div class="mb"><i style="width:' + Math.round(v) + '%;background:' + (col || barCol(v)) + '"></i></div><b>' + (txt != null ? txt : Math.round(v)) + '</b></div>'; }
-const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop', xbowman: 'barracks', slayer: 'hq'};
+const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop', xbowman: 'barracks', slayer: 'hq', botanist: 'school', zoologist: 'school', biologist: 'school'};
 const nextVoteIn = () => { const left = (4 - sIdx()) % 4 || 4; return (left - 1) * SEASON_LEN + (SEASON_LEN - G.seasonT); };
 const rivalSettled = () => G.players.some(q => q.ai && (!q.alive || atPeace(0, q.id)));
 function fishStatus(r) {
@@ -5402,6 +5603,7 @@ function renderPanel() {
     grid += btn('back', 'Back', {g: '↩'});
     for (const k of cat.list) {
       const st = HUMAN_B[k], req = reqMet(0, k); if (!chOk(st)) continue;
+      if (k === 'hq' && G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) continue; // a new harbour only once the old one is gone
       grid += btn('b:' + k, st.name, {img: icon('human', 'b', k), cost: req ? costStr(st.cost) + (st.wall ? ' each' : '') : 'Needs ' + HUMAN_B[reqOf('human', k)].name, dis: !afford(p, st.cost) || !req});
     }
   } else if (G.page === 'train') {
@@ -5540,24 +5742,26 @@ function renderPanel() {
       if (b.type === 'village') sub += ' · +7🪙/min · stores goods';
       if (st.camp) sub += ' · sellswords serve ' + Math.round(MERC_TIME / 60) + ' min';
       if (b.type === 'library') sub += ' · ' + (st.know * (hasTech(0, 'press') ? 2 : 1) * 60 * p.pw.eff).toFixed(0) + '📜/min · seats ' + st.seats * (hasTech(0, 'press') ? 2 : 1);
+      if (st.school) { const n = studentsTo(b); sub += ' · ' + (st.know * 60).toFixed(0) + RICON.know + '/min' + (n ? ' · ' + n + ' on the way' : ''); }
       if (b.wait) sub += ' · <b style="color:#ff7a7a">NEED ' + (G.wind ? 'MORE ' + HUMAN_B.house.name.toUpperCase() + 'S' : 'A COTTAGE') + '</b>';
-      if (st.know && G.wind) sub += ' · ' + (st.know * 60).toFixed(0) + '🧭/min';
+      if (st.know && G.wind && !st.school) sub += ' · ' + (st.know * 60).toFixed(0) + '🧭/min';
     }
     let extra = hpBar(b.hp / mh);
     if (b.tres) extra += '<div class="sub" style="color:#a8ffc8">Researching ' + TECHS[b.tres.k].name + '</div><div class="pbar"><i id="dynT"></i></div>';
-    if (b.res) extra += '<div class="sub" style="color:#ffd27a">Forging ' + SMITH_UP[b.res.k].name + ' ' + b.res.lv + '</div><div class="pbar"><i id="dynR"></i></div>';
+    if (b.res) extra += '<div class="sub" style="color:#ffd27a">Forging ' + SMITH_UP[b.res.k].name + ' ' + b.res.lv + (b.rq && b.rq.length ? ' · ' + b.rq.length + ' more queued (tap one to cancel)' : '') + '</div><div class="pbar"><i id="dynR"></i></div>' +
+      '<div class="qrow">' + smithList(b).map((r, i) => '<button class="qi" data-a="cs:' + i + '" style="font-size:15px;font-weight:bold;color:#ffe8b0">' + SMITH_UP[r.k].g + r.lv + '</button>').join('') + '</div>';
     if (b.q.length) extra += '<div class="qrow">' + b.q.map((q, i) => '<button class="qi" data-a="cq:' + i + '"><img src="' + icon(b.race, 'u', q.u) + '">' + (i === 0 ? '<div class="pbar"><i id="dynQ"></i></div>' : '') + '</button>').join('') + '</div>';
     head = headHTML(icon(b.race, 'b', b.type), st.name, sub, extra);
     if (!b.built) grid = btn('cancelSite', 'Cancel', {g: '✕', cls: 'red', cost: 'refund 75%'});
     else {
-      for (const k of trainsOf(b)) { const u = HUMAN_U[k], why = canTrain(b, k), n = b.q.filter(q => q.u === k).length; grid += btn('q:' + k, u.name, {img: icon('human', 'u', k), cost: k === 'king' && kingOf(0) ? 'Reigning' : u.tech && !hasTech(0, u.tech) ? '🔒 ' + TECHS[u.tech].name : costStr(u.cost), dis: !!why, q: n ? '×' + n : ''}); }
+      for (const k of trainsOf(b)) { const u = HUMAN_U[k], why = canTrain(b, k), n = b.q.filter(q => q.u === k).length; grid += btn('q:' + k, u.name, {img: icon('human', 'u', k), cost: k === 'king' && kingOf(0) ? 'Reigning' : u.study && !studentFor(b) ? 'Needs a villager' : u.tech && !hasTech(0, u.tech) ? '🔒 ' + TECHS[u.tech].name : costStr(u.cost), dis: !!why, q: n ? '×' + n : ''}); }
       if (st.trains || st.camp) grid += btn('rally', 'Rally', {g: '⚑'});
       if (st.camp) for (const k of Object.keys(HIRE)) { const H = HIRE[k], wait = G.time < (b.hireT || 0); grid += btn('hire:' + k, H.n, {img: icon('free', 'u', H.u), cost: wait ? 'in ' + Math.ceil(b.hireT - G.time) + 's' : costStr(H.cost), dis: wait || !afford(p, H.cost)}); }
       if (st.market && G.wind) grid += btn('sellfur', 'Sell Furs', {g: '🦊', cost: Math.floor(p.res.coal) + '🦊 → ' + Math.round(Math.floor(p.res.coal) * furPrice(0) * 0.8) + '🪙', dis: p.res.coal < 1});
       if (b.type === 'hq') grid += G.wind ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('sea', 'The Sea', {g: '🌊', cls: 'eco'}) : chap() === 3 ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('dragon', 'Dragon', {g: '🐉'}) : chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
       if (b.type === 'furnace') grid += btn('furn', b.on ? 'Turn Off' : 'Light Fire', {g: b.on ? '🔥' : '❄', cls: b.on ? 'red' : 'grn', cost: b.on ? 'stop the smoke' : '1⚫ per 3s'});
       if (st.lab) for (const k of Object.keys(TECHS)) { if (!chOk(TECHS[k])) continue; const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k, rq = T0.req && !hasTech(0, T0.req); grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : rq ? 'After ' + TECHS[T0.req].name : costStr(T0.cost), dis: has || rq || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
-      if (st.smith) for (const k of ['w', 'a']) { const lv = upLv(0, k), c = smithCost(lv + 1); grid += btn('sm:' + k, SMITH_UP[k].name + (lv >= 3 ? ' MAX' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: lv >= 3 ? 'Level 3' : costStr(c), dis: lv >= 3 || !!b.res || !afford(p, c)}); }
+      if (st.smith) for (const k of ['w', 'a']) { const lv = smithPlan(0, k), done = upLv(0, k) >= 3, c = smithCost(lv + 1), n = smithList(b).filter(r => r.k === k).length; grid += btn('sm:' + k, SMITH_UP[k].name + (done ? ' MAX' : lv >= 3 ? '' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: done ? 'Level 3' : lv >= 3 ? 'All queued' : costStr(c), dis: lv >= 3 || !afford(p, c), q: n ? '×' + n : ''}); }
       if (b.type !== 'hq' && !st.site) { const armed = G.sellArm && G.sellArm.id === b.id && G.time < G.sellArm.t; grid += btn('sell', armed ? 'Confirm' : 'Sell', {g: '💰', cls: 'red', cost: '+' + costStr(sellValue(b))}); }
     }
     grid += btn('desel', 'Close', {g: '✕'});
@@ -5574,7 +5778,7 @@ function renderPanel() {
     const king = warCh() && us.find(u => u.type === 'king');
     grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker && !G.exile ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : hasWorker ? btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
       (king ? btn('cry', 'Rally Cry', {g: '📯', cost: G.time < (king.pcd || 0) ? Math.ceil(king.pcd - G.time) + 's' : 'heal & +30%', dis: G.time < (king.pcd || 0), cls: G.time < (king.pcd || 0) ? '' : 'hot'}) : '') +
-      (G.wind ? sailUnitBtns(us) : '') + (us.some(u => !US(u).worker) ? btn('callarmy', 'Army', {g: '🛡', cost: 'call all ' + armyAll(us).length}) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
+      (G.wind ? sailUnitBtns(us) : '') + (us.some(u => US(u).spec === 'zoo') ? btn('exped', 'Expedition', {g: '🧭', cost: costStr(EXPED_COST) + ' · ' + EXPED_TIME + 's', dis: !afford(p, EXPED_COST), cls: 'eco'}) : '') + (us.some(u => !US(u).worker && !US(u).spec) ? btn('callarmy', 'Army', {g: '🛡', cost: 'call all ' + armyAll(us).length}) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
   }
   const key = head + '|' + grid;
   if (key !== UIK) { UIK = key; $('pHead').innerHTML = head; $('pGrid').innerHTML = grid; }
@@ -5584,7 +5788,8 @@ function orderName(u) {
   const o = u.o;
   if (o.t === 'mine') return o.kind === 'tree' ? 'chopping wood' : o.kind === 'fish' ? 'fishing' : o.kind === 'meat' ? 'carrying meat' : 'mining ' + o.kind;
   if (o.t === 'mine' && o.kind === 'wreck') return 'salvaging';
-  return {trade: o.ph === 'b' ? 'sailing to trade' : 'sailing home', board: 'boarding', idle: 'idle', move: u.nav ? 'sailing' : 'moving', amove: u.nav ? 'on the attack' : 'marching', patrol: 'patrolling', attack: 'fighting', hunt: 'hunting', build: 'building', hold: 'holding'}[o.t] || o.t;
+  if (o.t === 'idle' && US(u).spec) return {bot: isWinter() ? 'resting for winter' : 'planting trees', zoo: 'ready for an expedition', bio: 'caring for the sea'}[US(u).spec];
+  return {study: 'going to school', trade: o.ph === 'b' ? 'sailing to trade' : 'sailing home', board: 'boarding', idle: 'idle', move: u.nav ? 'sailing' : 'moving', amove: u.nav ? 'on the attack' : 'marching', patrol: 'patrolling', attack: 'fighting', hunt: 'hunting', build: 'building', hold: 'holding'}[o.t] || o.t;
 }
 function updateDyn() {
   const sel = selEnts();
@@ -5795,6 +6000,12 @@ function act(a) {
     case 'base': { const hq = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq'); if (hq) { cam.x = hq.x; cam.y = hq.y; } break; }
     case 'move': setMode('move', 'MOVE: tap a destination'); break;
     case 'amove': setMode('amove', 'ATTACK: tap a target area'); break;
+    case 'exped': {
+      const zs = us.filter(u => US(u).spec === 'zoo'); let msg = '', n = 0;
+      for (const z of zs) { const m = startExped(z); if (m) msg = m; else n++; }
+      if (!n && msg) toast(msg, 'bad');
+      uiDirty(); break;
+    }
     case 'callarmy': {
       // every fighting unit on the map (ships if ships are selected), then one tap calls them all there
       const all = armyAll(us);
@@ -5864,7 +6075,8 @@ function act(a) {
     case 'q': { const b = selEnts()[0]; if (b) { const why = enqueue(b, arg); if (why) toast(why, 'bad'); } break; }
     case 'cq': { const b = selEnts()[0]; if (b) cancelQueue(b, +arg); break; }
     case 'tr': { const b = selEnts()[0]; if (b) { const why = startTech(b, arg); if (why) toast(why, 'bad'); else toast('Researching ' + TECHS[arg].name + ' (' + TECHS[arg].time + 's)'); uiDirty(); } break; }
-    case 'sm': { const b = selEnts()[0]; if (b) { const why = startSmith(b, arg); if (why) toast(why, 'bad'); else toast('Forging ' + SMITH_UP[arg].name + ' ' + b.res.lv); uiDirty(); } break; }
+    case 'sm': { const b = selEnts()[0]; if (b) { const why = startSmith(b, arg); if (why) toast(why, 'bad'); else { const it = b.rq && b.rq.length ? b.rq[b.rq.length - 1] : b.res; toast((it === b.res ? 'Forging ' : 'Queued ') + SMITH_UP[arg].name + ' ' + it.lv); } uiDirty(); } break; }
+    case 'cs': { const b = selEnts()[0]; if (b) { cancelSmith(b, +arg); toast('Upgrade cancelled and refunded'); uiDirty(); } break; }
     case 'furn': { const b = selEnts()[0]; if (b) { b.on = b.on ? 0 : 1; toast(b.on ? 'The furnace is lit: 14 power, but smoky' : 'Furnace out: no smoke, no power'); } break; }
     case 'rally': setMode('rally', 'RALLY: tap where new units gather'); break;
     case 'env': {
@@ -6290,7 +6502,7 @@ function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner'];
+const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner', 'exped', 'expN'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -6948,11 +7160,12 @@ function helpHTML() {
   return '<h4>Controls</h4><b>Drag</b> to scroll, <b>pinch</b> or <b>+ −</b> to zoom. <b>Tap</b> a unit or building to select it; <b>double-tap</b> to select everyone nearby; <b>⬚</b> turns on box-select. With units selected, tap the ground to move, a tree, fish or deposit to gather, an animal to hunt, or an enemy to attack. <b>Build</b> → choose → tap the map to place → <b>Confirm</b>. Walls: tap the start, then the end.' +
     '<h4>Your kingdom</h4>Villagers gather <b>wood</b> (Lumber Camp), <b>stone, coal and gold</b> (only near a Mine), <b>fish</b> (only near a Fishing Dock) and <b>meat</b> from hunting (Hunting Lodge). Farms grow food except in winter. Cottages house people. Libraries, the Research Lab, the Blacksmith and the Siege Workshop need <b>power</b>: water wheels and windmills are clean, coal furnaces are strong but smoky.' +
     '<h4>Living land</h4>Trees regrow, but saplings only sprout <b>next to living trees</b>. Fish shoals regrow fastest when about half full; empty them and they collapse. Herds breed when at least two animals remain, never in winter, and need forest around them. Smoke makes people sick and thins the fish. <b>The Land</b> page shows how the realm is doing.' +
+    '<h4>The School</h4>Build it under <b>Power & Learning</b> (at sea: <b>Ships & Learning</b>). It makes a little 📜 knowledge (🧭 sea-lore at sea). Select it and tap a lesson: a free villager walks over and comes out as a naturalist. 🌱 <b>Botanists</b> plant saplings wherever you leave them, and the forest around them regrows three times faster (not in winter). 🧭 <b>Zoologists</b>: tap <b>Expedition</b> (80🍖) and they are gone for 90 seconds, then come home with 4 deer or boar that start a new herd. 🐟 <b>Marine Biologists</b> on a shore restock nearby fish shoals, even collapsed ones; whales near them breed twice as fast and their calves cannot be hunted.' +
     '<h4>The vote</h4>Every spring your people vote. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose once and an uprising starts: get approval over 50% by the end of the next season. Lose twice and you are overthrown.' +
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
     '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
     '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over <b>two clans</b>: each wants gold and a favour (Envoys). Then <b>Call the Banners</b> and slay the Dragon in its volcano: it can only die there, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
-    '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom right). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
+    '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom right). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Troops travel the same way: every clan\'s tier-2 warship carries 4 soldiers (Fisherfolk: the Whaler), and Viking ships carry 6 to 12. If your Harbour falls, a worker can build a new one on any shore (Build → Economy, 300🪵 100🪨) while you have none. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
     '<h4>Age of Sail Chapter 2: The Spice Winds</h4>Unlocks when you win Chapter 1. A race for the Spice Isles: anchor warships beside a <b>Spice Garden</b> (or land soldiers next to it) and hold the ground to claim it. Each garden earns spice glory every second; the <b>Cinnabar Crown</b> at the heart of the sea earns double. The first clan to reach the glory target wins. Ride the bright <b>currents</b> for speed. Build a <b>Sea Fort</b> to hold a garden, and research <b>Bombard Guns</b> to knock down your rivals\' gardens from the sea. Your <b>Captain</b> sails a unique flagship (built at the Shipyard, one at a time) with a special power. Free ports post <b>convoy contracts</b>: select a trade ship and tap Contract, then escort it past the pirates. Every autumn the <b>monsoon</b> brings storms, and from the second year the <b>Storm Leviathan</b>: kill it for 200 glory and rich wreckage.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
 }
