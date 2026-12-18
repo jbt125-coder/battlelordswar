@@ -1737,16 +1737,32 @@ function cancelQueue(b, idx) {
   if (!it.free) refund(G.players[b.owner], CLANS[b.race].units[it.u].cost); b.q.splice(idx, 1);
   if (it.stu) spawnUnit(b, 'worker'); // the student goes back to work
 }
-// blacksmith: Weapons +10% damage, Armor +1, three levels each, one at a time
+// blacksmith: Weapons +10% damage, Armor +1, three levels each; queue them all and they are forged one after another
+const smithHas = (e, k) => (e.res && e.res.k === k) || (e.rq && e.rq.some(r => r.k === k));
+// the highest level done, being forged or queued
+function smithPlan(o, k) {
+  let lv = upLv(o, k);
+  for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === o) { if (e.res && e.res.k === k) lv = Math.max(lv, e.res.lv); if (e.rq) for (const r of e.rq) if (r.k === k) lv = Math.max(lv, r.lv); }
+  return lv;
+}
+const smithList = b => [b.res].concat(b.rq || []).filter(Boolean);
 function startSmith(b, k) {
-  const p = G.players[b.owner], lv = upLv(b.owner, k) + 1;
+  const p = G.players[b.owner], lv = smithPlan(b.owner, k) + 1;
   if (!b.built) return 'Still under construction';
-  if (b.res) return 'The forge is busy';
-  if (lv > 3) return 'Fully upgraded';
-  if (G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.res && e.res.k === k)) return 'Already being forged';
+  if (lv > 3) return upLv(b.owner, k) >= 3 ? 'Fully upgraded' : 'Every level is already queued';
+  if (G.ents.some(e => e !== b && e.k === 'b' && !e.dead && e.owner === b.owner && smithHas(e, k))) return 'Already being forged at another Blacksmith';
   const c = smithCost(lv); const why = notEnough(c, p); if (why) return why;
-  pay(p, c); b.res = {k, lv, t: 0, time: 30 + 15 * lv};
+  pay(p, c); const it = {k, lv, t: 0, time: 30 + 15 * lv};
+  if (!b.res) b.res = it; else (b.rq = b.rq || []).push(it);
   return '';
+}
+// cancel an upgrade (0 = the one on the anvil): later levels of the same upgrade are cancelled with it, and everything is refunded
+function cancelSmith(b, idx) {
+  const p = G.players[b.owner], list = smithList(b), it = list[idx]; if (!it) return;
+  const drop = list.filter((r, i) => i >= idx && r.k === it.k);
+  for (const r of drop) refund(p, smithCost(r.lv));
+  const keep = list.filter(r => !drop.includes(r));
+  b.res = keep.shift() || null; b.rq = keep;
 }
 function startTech(b, k) {
   const p = G.players[b.owner], T0 = TECHS[k];
@@ -1763,7 +1779,7 @@ function sellValue(b) { const st = BS(b), f = 0.5 * clamp(b.hp / maxHP(b), 0, 1)
 function sellBuilding(b) {
   const p = G.players[b.owner], v = sellValue(b);
   for (let i = b.q.length - 1; i >= 0; i--) cancelQueue(b, i);
-  if (b.res) { refund(p, smithCost(b.res.lv)); b.res = null; }
+  while (b.res) cancelSmith(b, 0);
   if (b.tres) { refund(p, TECHS[b.tres.k].cost); b.tres = null; }
   refund(p, v);
   if (inView(b.x, b.y)) { explode(b.x, b.y, 18, false, 'dust'); floatText(b.x, b.y - 20, '+' + costStr(v), '#ffe08a'); }
@@ -2399,9 +2415,9 @@ function updateBuilding(b, dt) {
   if (b.res) {
     b.res.t += dt * sp;
     if (b.res.t >= b.res.time) {
-      p.up = p.up || {w: 0, a: 0}; p.up[b.res.k] = b.res.lv;
+      p.up = p.up || {w: 0, a: 0}; p.up[b.res.k] = Math.max(p.up[b.res.k] || 0, b.res.lv);
       if (b.owner === 0) { toast(SMITH_UP[b.res.k].name + ' upgraded to level ' + b.res.lv, 'good'); sfx('ready'); uiDirty(); }
-      b.res = null;
+      b.res = (b.rq && b.rq.shift()) || null; // next in the queue
     }
   }
   if (b.q.length) {
@@ -5732,7 +5748,8 @@ function renderPanel() {
     }
     let extra = hpBar(b.hp / mh);
     if (b.tres) extra += '<div class="sub" style="color:#a8ffc8">Researching ' + TECHS[b.tres.k].name + '</div><div class="pbar"><i id="dynT"></i></div>';
-    if (b.res) extra += '<div class="sub" style="color:#ffd27a">Forging ' + SMITH_UP[b.res.k].name + ' ' + b.res.lv + '</div><div class="pbar"><i id="dynR"></i></div>';
+    if (b.res) extra += '<div class="sub" style="color:#ffd27a">Forging ' + SMITH_UP[b.res.k].name + ' ' + b.res.lv + (b.rq && b.rq.length ? ' · ' + b.rq.length + ' more queued (tap one to cancel)' : '') + '</div><div class="pbar"><i id="dynR"></i></div>' +
+      '<div class="qrow">' + smithList(b).map((r, i) => '<button class="qi" data-a="cs:' + i + '" style="font-size:15px;font-weight:bold;color:#ffe8b0">' + SMITH_UP[r.k].g + r.lv + '</button>').join('') + '</div>';
     if (b.q.length) extra += '<div class="qrow">' + b.q.map((q, i) => '<button class="qi" data-a="cq:' + i + '"><img src="' + icon(b.race, 'u', q.u) + '">' + (i === 0 ? '<div class="pbar"><i id="dynQ"></i></div>' : '') + '</button>').join('') + '</div>';
     head = headHTML(icon(b.race, 'b', b.type), st.name, sub, extra);
     if (!b.built) grid = btn('cancelSite', 'Cancel', {g: '✕', cls: 'red', cost: 'refund 75%'});
@@ -5744,7 +5761,7 @@ function renderPanel() {
       if (b.type === 'hq') grid += G.wind ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('sea', 'The Sea', {g: '🌊', cls: 'eco'}) : chap() === 3 ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('dragon', 'Dragon', {g: '🐉'}) : chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
       if (b.type === 'furnace') grid += btn('furn', b.on ? 'Turn Off' : 'Light Fire', {g: b.on ? '🔥' : '❄', cls: b.on ? 'red' : 'grn', cost: b.on ? 'stop the smoke' : '1⚫ per 3s'});
       if (st.lab) for (const k of Object.keys(TECHS)) { if (!chOk(TECHS[k])) continue; const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k, rq = T0.req && !hasTech(0, T0.req); grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : rq ? 'After ' + TECHS[T0.req].name : costStr(T0.cost), dis: has || rq || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
-      if (st.smith) for (const k of ['w', 'a']) { const lv = upLv(0, k), c = smithCost(lv + 1); grid += btn('sm:' + k, SMITH_UP[k].name + (lv >= 3 ? ' MAX' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: lv >= 3 ? 'Level 3' : costStr(c), dis: lv >= 3 || !!b.res || !afford(p, c)}); }
+      if (st.smith) for (const k of ['w', 'a']) { const lv = smithPlan(0, k), done = upLv(0, k) >= 3, c = smithCost(lv + 1), n = smithList(b).filter(r => r.k === k).length; grid += btn('sm:' + k, SMITH_UP[k].name + (done ? ' MAX' : lv >= 3 ? '' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: done ? 'Level 3' : lv >= 3 ? 'All queued' : costStr(c), dis: lv >= 3 || !afford(p, c), q: n ? '×' + n : ''}); }
       if (b.type !== 'hq' && !st.site) { const armed = G.sellArm && G.sellArm.id === b.id && G.time < G.sellArm.t; grid += btn('sell', armed ? 'Confirm' : 'Sell', {g: '💰', cls: 'red', cost: '+' + costStr(sellValue(b))}); }
     }
     grid += btn('desel', 'Close', {g: '✕'});
@@ -6058,7 +6075,8 @@ function act(a) {
     case 'q': { const b = selEnts()[0]; if (b) { const why = enqueue(b, arg); if (why) toast(why, 'bad'); } break; }
     case 'cq': { const b = selEnts()[0]; if (b) cancelQueue(b, +arg); break; }
     case 'tr': { const b = selEnts()[0]; if (b) { const why = startTech(b, arg); if (why) toast(why, 'bad'); else toast('Researching ' + TECHS[arg].name + ' (' + TECHS[arg].time + 's)'); uiDirty(); } break; }
-    case 'sm': { const b = selEnts()[0]; if (b) { const why = startSmith(b, arg); if (why) toast(why, 'bad'); else toast('Forging ' + SMITH_UP[arg].name + ' ' + b.res.lv); uiDirty(); } break; }
+    case 'sm': { const b = selEnts()[0]; if (b) { const why = startSmith(b, arg); if (why) toast(why, 'bad'); else { const it = b.rq && b.rq.length ? b.rq[b.rq.length - 1] : b.res; toast((it === b.res ? 'Forging ' : 'Queued ') + SMITH_UP[arg].name + ' ' + it.lv); } uiDirty(); } break; }
+    case 'cs': { const b = selEnts()[0]; if (b) { cancelSmith(b, +arg); toast('Upgrade cancelled and refunded'); uiDirty(); } break; }
     case 'furn': { const b = selEnts()[0]; if (b) { b.on = b.on ? 0 : 1; toast(b.on ? 'The furnace is lit: 14 power, but smoky' : 'Furnace out: no smoke, no power'); } break; }
     case 'rally': setMode('rally', 'RALLY: tap where new units gather'); break;
     case 'env': {
