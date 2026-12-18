@@ -5537,7 +5537,7 @@ function icon(race, kind, type) {
 const ctx = $('cv').getContext('2d'), mctx = $('mm').getContext('2d');
 let UIK = '', uiTimer = 0, PANEL_COLLAPSED = false;
 const PREF = Object.assign({layout: 'auto', sound: true, music: true, mm: true, lessons: true, noAsk: false}, JSON.parse(localStorage.getItem('blw_prefs') || '{}'));
-const savePrefs = () => localStorage.setItem('blw_prefs', JSON.stringify(PREF));
+const savePrefs = () => { try { localStorage.setItem('blw_prefs', JSON.stringify(PREF)); } catch (e) {} };
 function uiDirty() { UIK = ''; }
 function toast(msg, cls, onTap) {
   if (G && G.demo) return;
@@ -6512,10 +6512,48 @@ function saveThumb() {
     return cv.toDataURL('image/jpeg', 0.75);
   } catch (e) { return ''; }
 }
-function slotMeta(key) { try { const m = localStorage.getItem(key + '_m'); return m ? JSON.parse(m) : null; } catch (e) { return null; } }
-function deleteSlot(key) { try { localStorage.removeItem(key); localStorage.removeItem(key + '_m'); } catch (e) {} }
+/* ---------- where saves live ----------
+   localStorage is tiny (about 5 MB) and shared by every game on this web address, so the saves also go to
+   IndexedDB, which has far more room. A copy in localStorage is kept only while it fits, and is always the newest. */
+const SAVED = new Map(); let SDB = null;
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { try { localStorage.removeItem(k); } catch (e2) {} return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const saveData = k => lsGet(k) || SAVED.get(k) || null;
+function idbPut(k, v, done) {
+  if (!SDB) { if (done) done(false); return; }
+  try { const tx = SDB.transaction('saves', 'readwrite'); tx.objectStore('saves').put(v, k); tx.oncomplete = () => done && done(true); tx.onerror = tx.onabort = () => done && done(false); } catch (e) { if (done) done(false); }
+}
+function idbDel(k) { if (SDB) try { SDB.transaction('saves', 'readwrite').objectStore('saves').delete(k); } catch (e) {} }
+// store a save: memory, localStorage if it fits, and IndexedDB (whose copy frees localStorage once written)
+function storePut(k, v, onFail) {
+  SAVED.set(k, v);
+  const ls = lsSet(k, v);
+  if (!SDB) { if (!ls && onFail) onFail(); return ls; }
+  idbPut(k, v, ok => { if (ok) { if (SAVED.get(k) === v && lsGet(k) === v) lsDel(k); } else if (!ls && onFail) onFail(); });
+  return true;
+}
+// at start: read every saved game, and move old saves out of localStorage to make room
+function idbInit() {
+  let rq; try { rq = indexedDB.open('blw', 1); } catch (e) { return; }
+  rq.onupgradeneeded = () => { try { rq.result.createObjectStore('saves'); } catch (e) {} };
+  rq.onerror = () => {};
+  rq.onsuccess = () => {
+    SDB = rq.result;
+    try {
+      const tx = SDB.transaction('saves', 'readonly'), cur = tx.objectStore('saves').openCursor();
+      cur.onsuccess = () => { const c = cur.result; if (c) { if (!SAVED.has(c.key)) SAVED.set(c.key, c.value); c.continue(); } };
+      tx.oncomplete = () => {
+        for (const k of SLOTS) for (const kk of [k, k + '_m']) { const v = lsGet(kk); if (v) { SAVED.set(kk, v); idbPut(kk, v, ok => { if (ok && kk === k && lsGet(kk) === v) lsDel(kk); }); } }
+        try { if (!G || G.demo) refreshMenuSaves(); } catch (e) {}
+      };
+    } catch (e) {}
+  };
+}
+function slotMeta(key) { try { const m = lsGet(key + '_m') || SAVED.get(key + '_m'); return m ? JSON.parse(m) : null; } catch (e) { return null; } }
+function deleteSlot(key) { for (const k of [key, key + '_m']) { lsDel(k); SAVED.delete(k); idbDel(k); } }
 function latestSlot() { let best = null, bt = -1; for (const k of SLOTS) { const m = slotMeta(k); if (m && (m.at || 0) > bt) { bt = m.at || 0; best = k; } } return best; }
-function hasSave() { return SLOTS.some(k => { try { return !!localStorage.getItem(k); } catch (e) { return false; } }); }
+function hasSave() { return SLOTS.some(k => !!saveData(k)); }
 /* save compression: LZW over the UTF-8 bytes, one code per UTF-16 unit (never a surrogate), marked with a leading '~' */
 const ZMAX = 0xD7FE;
 function zpack(s) {
@@ -6556,7 +6594,7 @@ function zunpack(str) {
 }
 // older saves were stored uncompressed: shrink them once, which frees most of the browser's save space
 function compactSaves() { for (const k of SLOTS) { try { const v = localStorage.getItem(k); if (v && v[0] !== '~') localStorage.setItem(k, zpack(v)); } catch (e) {} } }
-compactSaves();
+compactSaves(); idbInit();
 function saveGame(silent, key) {
   if (!G || G.over || G.demo) return false;
   key = key || 'blw_save';
@@ -6565,16 +6603,18 @@ function saveGame(silent, key) {
     for (const k of SAVE_KEYS) data[k] = G[k];
     const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
     const json = zpack(JSON.stringify(data));
-    // storage full? the old copy in this slot is about to be replaced anyway: drop it first and try again
-    try { localStorage.setItem(key, json); } catch (e) { localStorage.removeItem(key); localStorage.removeItem(key + '_m'); localStorage.setItem(key, json); }
-    try { localStorage.setItem(key + '_m', JSON.stringify(meta)); } catch (e) { meta.thumb = ''; localStorage.setItem(key + '_m', JSON.stringify(meta)); }
+    const fail = () => toast('Save failed: this browser has no storage space left for ' + slotName(key) + '. Delete an old save, or free space in Settings → Safari → Advanced → Website Data.', 'bad');
+    if (!storePut(key, json, fail)) throw new Error('storage full');
+    const mj = JSON.stringify(meta);
+    if (!lsSet(key + '_m', mj)) { meta.thumb = ''; lsSet(key + '_m', JSON.stringify(meta)); }
+    SAVED.set(key + '_m', mj); idbPut(key + '_m', mj);
     if (!silent) toast('Game saved to ' + slotName(key), 'good');
     return true;
-  } catch (err) { if (!silent) toast('Save failed: storage is full. Delete an old save.', 'bad'); return false; }
+  } catch (err) { if (!silent) toast(/full|quota/i.test(String(err && (err.name + err.message))) ? 'Save failed: this browser has no storage space left. Delete an old save.' : 'Save failed: ' + (err && err.message || err), 'bad'); return false; }
 }
 function loadGame(key) {
   key = key || latestSlot() || 'blw_save';
-  let data; try { data = JSON.parse(zunpack(localStorage.getItem(key) || 'null')); } catch (e) { data = null; }
+  let data; try { data = JSON.parse(zunpack(saveData(key) || 'null')); } catch (e) { data = null; }
   if (!data || data.v !== 1) { toast('No saved game found', 'bad'); return false; }
   const nClans = data.players.filter(p => !p.wild && !p.beast).length;
   const sea = data.set.ch >= 20;
@@ -7218,7 +7258,7 @@ function askSound(cb) {
 $('mNew').addEventListener('click', () => { audioUnlock(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('mBack').addEventListener('click', () => { $('mSetup').classList.add('hidden'); $('mMain').classList.remove('hidden'); });
 $('clanBox').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; SETUP.sclan = b.dataset.sc; sfx('click'); buildSetup(); });
-$('mStart').addEventListener('click', () => { audioUnlock(); localStorage.setItem('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch >= 20) { newSailGame(SETUP); sfx('fanfare'); return; } if (SETUP.ch === 3 && ch3Unlocked()) { startChapter3(SETUP); return; } if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
+$('mStart').addEventListener('click', () => { audioUnlock(); lsSet('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch >= 20) { newSailGame(SETUP); sfx('fanfare'); return; } if (SETUP.ch === 3 && ch3Unlocked()) { startChapter3(SETUP); return; } if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
 $('mTut').addEventListener('click', () => { audioUnlock(); askSound(() => { G = null; startTutorial(); sfx('fanfare'); }); });
 $('mContinue').addEventListener('click', () => { audioUnlock(); loadGame(latestSlot()); });
 $('mLoad').addEventListener('click', () => { audioUnlock(); openSlots('load'); });
