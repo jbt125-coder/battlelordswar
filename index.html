@@ -675,18 +675,20 @@ const QUESTS = {
   wizard: {cost: {gold: 200, know: 40}, task: 'liz', n: 15, d: 'Slay 15 of the Dragon\'s lizards'},
   barb: {cost: {gold: 250}, task: 'orcs', n: 10, d: 'Kill 10 Orc warriors'}
 };
-const DRAGON = {firstRaid: 330, raid: [200, 260], banCd: 300, fear: 0.25, regen: 7};
+const DRAGON = {firstRaid: 330, raid: [200, 260], banCd: 150, fear: 0.25, regen: 7};
 const BRIEF3 = {
   exile: 'Your Majesty, the Dragon burned everything. We are all that is left. We have reached the <b>Dragonlands</b>: found a new castle quickly. Tap <b>Found Castle</b>.',
-  rule: 'The Dragon <b>Ignarok</b> sleeps in the volcano at the heart of the realm. Its hide is too thick for our army alone: win over <b>two clans</b> with Envoys, then <b>Call the Banners</b> and slay it in its lair. The <b>Orcs</b> worship the Dragon and will never make peace.',
+  rule: 'The Dragon <b>Ignarok</b> sleeps in the volcano at the heart of the realm. Its hide is too thick for our army alone: win over the clans with Envoys (at least <b>two</b>), then strike it in its lair: a war horn calls every ally to fight beside you. Only <b>all your allies fighting together</b> can bring it below half its health. The <b>Orcs</b> worship the Dragon and will never make peace.',
   dragon: 'The Dragon is in the air! While it flies, only <b>archers, crossbowmen, towers</b> and <b>ballistas</b> can hit it, and it cannot be killed away from its lair. Build <b>Ballista Towers</b> and <b>Wells</b>.',
   nest: 'A <b>lizard nest</b>. It hatches lizards that raid every clan but the Orcs, and if it is left alone it <b>spreads</b> new nests. Burn it out early.',
   lair: 'There it is: the <b>Dragon\'s Lair</b>. On the ground the Dragon can be hit by anyone, but until <b>two clans</b> stand with us, our soldiers are too afraid to wound it (Dragonfear). Win allies with Envoys first.',
   hermit: 'An old hut. They say <b>Sir Aldric the Dragonslayer</b> lives here. Stand soldiers beside it to win him to our side.',
   slayer: '<b>Sir Aldric the Dragonslayer</b> rides with us! He does four times the damage to the Dragon and its lizards, and his spear reaches it in the air. If he falls, we can call him back at the Castle.',
   orcs: 'The Orcs bring the Dragon <b>tribute</b>: while their clan stands, the Dragon heals in its lair and burns hotter. Destroy the Orcs and it will grow weaker.',
-  allies: 'Two clans stand with us! The Dragonfear is broken. Select the Castle or open <b>The Dragon</b> page and <b>Call the Banners</b>: our allies march on the lair with us.',
+  allies: 'Two clans stand with us! The Dragonfear is broken. When our army strikes the Dragon at its lair, a war horn calls them to fight beside us (or open <b>The Dragon</b> page and <b>Call the Banners</b> early). Every ally must fight it together, so win over the third clan too if you can.',
   phase: 'The Dragon takes to the air and calls its brood! Hold your ground around the lair: when it lands again, strike.',
+  horn: 'The war horn sounds! Every clan that stands with us is marching on the lair from its own side. <b>Hold on until they arrive</b>: the Dragon can only be brought below half its health while <b>all</b> our allies fight it together.',
+  flee: 'The Dragon fled to heal! Alone, or with some of our allies missing, we can only bring it to <b>half its health</b>. It heals at the <b>Orc fortress</b> and then flies home. Win over every clan you can, then strike again when they all march with us (<b>Call the Banners</b> brings them early).',
   quests: 'In this land the clans may still listen to envoys, but each wants a <b>favour</b> as well as gold. Open <b>Envoys</b> to see what they ask.'
 };
 const US = e => CLANS[e.race].units[e.type];
@@ -2492,7 +2494,8 @@ function damage(t, amt, src, w) {
   }
   if (t.type === 'dragon') a = dragonHurt(t, a, owner);
   a = Math.max(a * 0.3, a - (st.armor || 0) - (t.k === 'u' ? upLv(t.owner, 'a') : 0));
-  t.hp -= a; t.hitT = G.time;
+  const hb = t.hp; t.hp -= a; t.hitT = G.time;
+  if (t.type === 'dragon') dragonFloor(t, hb, owner);
   if (t.type === 'dragon' && t.hp < 1 && !dragonCanDie(t)) t.hp = 1;
   if (G.wind) sailHit(t, a, src, owner);
   if (t.race === 'wild') {
@@ -3299,6 +3302,52 @@ function slayerJoins(b) {
   const u = mkUnit(0, 'slayer', b.x, b.y + b.sz * T / 2 + 14);
   stewardSay('br3_slayer', BRIEF3.slayer, u.x, u.y, 1e9); sfx('fanfare');
 }
+/* ---------- the united assault ----------
+   The Dragon can only be brought below half its health while every allied clan still standing has troops
+   fighting it. Alone (or with allies missing) it flies off at 50% to heal at the Orc fortress, then comes home. */
+const DRAGON_FLOOR = 0.5;
+function clanFighting(id, d) {
+  if (G.time - ((G.drHit && G.drHit[id]) || -99) < 15) return true;
+  let n = 0; query(d.x, d.y, 10 * T, e => { if (e.k === 'u' && !e.dead && e.owner === id && !US(e).worker && dist(e.x, e.y, d.x, d.y) < 10 * T) n++; });
+  return n >= 3;
+}
+function unitedNow(d) {
+  const al = allies(); if (al.length < 2) return false;
+  return al.every(q => clanFighting(q.id, d));
+}
+// called by damage() after every blow that lands on the Dragon
+function dragonFloor(t, hb, owner) {
+  if (owner == null || owner < 0 || owner === G.drake) return;
+  (G.drHit = G.drHit || {})[owner] = G.time;
+  const L = lairOf();
+  // your army strikes at the lair: the war horn sounds and the clans march
+  if (owner === 0 && L && dist(t.x, t.y, L.x, L.y) < 14 * T && (G.pact || 0) >= 2 && G.time >= (G.banT || 0)) {
+    if (!callBanners()) { toast('📯 A war horn sounds across the realm! Every allied clan marches on the Dragon from its own side.', 'good', () => { cam.x = L.x; cam.y = L.y; }); stewardSay('br3_horn', BRIEF3.horn, L.x, L.y, 1e9); }
+  }
+  if (unitedNow(t)) return;
+  const floor = Math.min(maxHP(t) * DRAGON_FLOOR, hb);
+  if (t.hp < floor) { t.hp = floor; dragonFlee(); }
+}
+function dragonFlee() {
+  const D = G.dr, d = dragonOf(), L = lairOf(); if (!D || !d || !L || D.st === 'flee' || D.st === 'heal') return;
+  const op = G.orcId >= 0 && G.players[G.orcId] && G.players[G.orcId].alive ? G.players[G.orcId] : null, orc = op ? hqOf(op.id) : null;
+  D.st = 'flee'; D.t = G.time; D.tgt = orc ? {x: orc.x, y: orc.y - 2 * T, o: op.id} : {x: L.x, y: L.y - 3 * T, o: -1};
+  const miss = allies().filter(q => !clanFighting(q.id, d)).map(q => CLANS[q.race].short);
+  news('🐉 Ignarok is wounded but not beaten, and flies ' + (orc ? 'to the Orc fortress' : 'high above its lair') + ' to heal!', '#ff9a6a');
+  toast('🐉 The Dragon escapes to heal' + (orc ? ' with the Orcs' : '') + '! ' + ((G.pact || 0) < 2 ? 'Win over the clans with Envoys: it cannot be beaten alone.' : miss.length ? 'Not every clan was fighting: ' + miss.join(', ') + ' missing.' : 'Every allied clan must fight it together.'), 'bad', () => { cam.x = d.x; cam.y = d.y; });
+  stewardSay('br3_flee', BRIEF3.flee, d.x, d.y, 1e9);
+  sfx('roar');
+  if (orc) orcsStrike(op, orc);
+}
+// while their god heals, the Orcs ride out against you
+function orcsStrike(op, orc) {
+  const me = hqOf(0); if (!me) return;
+  const army = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === op.id && !US(e).worker);
+  const lv = Math.round(6 / diffK()); for (let k = 0; k < lv; k++) { const a = k / lv * TAU; army.push(mkUnit(op.id, k % 3 === 2 ? 'u2' : 'u1', orc.x + Math.cos(a) * 4 * T, orc.y + Math.sin(a) * 4 * T)); }
+  orderUnits(army, 'amove', me.x, me.y);
+  if (op.ai) { op.ai.foe = 0; op.ai.foeT = G.time + 150; }
+  news('⚔ The Orcs ride out against you while their Dragon heals!', '#ff7a6a'); sfx('horn');
+}
 function callBanners() {
   const L = lairOf(), d = dragonOf();
   if (!L || !d) return 'The Dragon is already dead';
@@ -3311,10 +3360,14 @@ function callBanners() {
     // each ally raises a fresh host for the assault, on top of its standing army
     if (hq) { const lv = Math.round(8 / diffK()); for (let k = 0; k < lv; k++) { const a = k / lv * TAU; army.push(mkUnit(q.id, k % 3 === 2 ? 'u2' : 'u1', hq.x + Math.cos(a) * 4 * T, hq.y + Math.sin(a) * 4 * T)); } }
     for (const u of army) u.banner = G.time + 180;
-    orderUnits(army, 'amove', L.x + rnd(-2, 2) * T, L.y + 3 * T); n += army.length;
+    // each clan closes in from its own side of the lair
+    const ang = hq ? Math.atan2(hq.y - L.y, hq.x - L.x) : Math.random() * TAU;
+    orderUnits(army, 'amove', L.x + Math.cos(ang) * 3.5 * T, L.y + Math.sin(ang) * 3.5 * T); n += army.length;
     q.ai.nextAtk = Math.max(q.ai.nextAtk, G.time + 150);
   }
-  news('📯 The banners are called! ' + n + ' allied warriors march on the Dragon\'s lair.', '#ffd27a');
+  // the great battle: the Dragon fights harder against the whole realm
+  if (!G.dr.big) { G.dr.big = 1; d.hpx = (d.hpx || 1) * 1.25; d.hp *= 1.25; }
+  news('📯 The banners are called! ' + n + ' allied warriors march on the Dragon\'s lair from every side.', '#ffd27a');
   sfx('horn'); setTimeout(() => sfx('horn'), 600);
   return '';
 }
@@ -3407,6 +3460,15 @@ function dragonUnit(u, dt) {
     if (u.hp < maxHP(u) * 0.25) dragonState('home');
   } else if (D.st === 'home') {
     if (fly(roost.x, roost.y, st.speed)) dragonState('sleep');
+  } else if (D.st === 'flee') {
+    if (fly(D.tgt.x, D.tgt.y, st.speed)) { D.st = 'heal'; D.t = G.time; }
+  } else if (D.st === 'heal') {
+    // circles over the Orc fortress (or high over its lair) until it is whole again
+    const a = (G.time - D.t) * 0.6, cx = D.tgt.x + Math.cos(a) * 2.5 * T, cy = D.tgt.y + Math.sin(a) * 1.8 * T;
+    fly(cx, cy, st.speed * 0.6); breathe(u.x, u.y, st.range + 20);
+    u.hp = Math.min(maxHP(u), u.hp + maxHP(u) * (D.tgt.o >= 0 ? 0.02 : 0.01) * dt);
+    if (inView(u.x, u.y) && Math.random() < dt * 4) spark(u.x + rnd(-20, 20), u.y - (u.alt || 0) + rnd(-10, 10), '#8fff9a', 2);
+    if (u.hp >= maxHP(u) * 0.98) { dragonState('home'); news('🐉 Ignarok is healed and flies home to its lair.', '#ff9a6a'); }
   } else if (D.st === 'phase') {
     const a = (G.time - D.t) * 0.7, cx = L.x + Math.cos(a) * 4 * T, cy = L.y + Math.sin(a) * 3 * T;
     fly(cx, cy, st.speed * 0.7); breathe(L.x, L.y + 2 * T, 9 * T);
@@ -3479,7 +3541,7 @@ function dragonFrame(dt) {
 function dragonText() {
   const d = dragonOf(), D = G.dr;
   if (!D || D.dead || !d) return 'The Dragon is dead.';
-  const where = D.st === 'sleep' ? 'Sleeping in its lair' : D.st === 'phase' ? 'Circling its lair, calling the brood' : D.st === 'home' ? 'Flying home' : 'Raiding the ' + (D.tgt && G.players[D.tgt.o] ? (D.tgt.o === 0 ? 'your lands' : CLANS[G.players[D.tgt.o].race].short) : 'realm');
+  const where = D.st === 'flee' ? 'Fleeing to heal' : D.st === 'heal' ? 'Healing ' + (D.tgt && D.tgt.o >= 0 ? 'at the Orc fortress' : 'high above its lair') + ' (' + Math.round(d.hp / maxHP(d) * 100) + '%)' : D.st === 'sleep' ? 'Sleeping in its lair' : D.st === 'phase' ? 'Circling its lair, calling the brood' : D.st === 'home' ? 'Flying home' : 'Raiding the ' + (D.tgt && G.players[D.tgt.o] ? (D.tgt.o === 0 ? 'your lands' : CLANS[G.players[D.tgt.o].race].short) : 'realm');
   return where + (D.st === 'sleep' && G.time < D.next ? ' · wakes in about ' + fmtTime(D.next - G.time) : '');
 }
 /* ============================== PART II: THE AGE OF SAIL (simulation) ============================== */
@@ -5770,7 +5832,7 @@ function renderPanel() {
   } else if (G.page === 'dragon') {
     const d = dragonOf(), D = G.dr || {}, mh = d ? maxHP(d) : 1, nests = G.ents.filter(e => e.k === 'b' && !e.dead && e.type === 'nest').length, wait = G.time < (G.banT || 0);
     head = headHTML(icon('drake', 'u', 'dragon'), '🐉 Ignarok the Ash Dragon', d ? dragonText() : 'Slain!', (d ? hpBar(d.hp / mh) : '') +
-      '<div class="ecoL">Phase ' + ((D.phase || 0) + 1) + '/3 · ' + (G.tribute ? '<b style="color:#ff9a6a">Orc tribute: it heals in its lair</b>' : 'No Orc tribute') + ' · Allies ' + Math.min(2, G.pact || 0) + '/2 ' + ((G.pact || 0) >= 2 ? '(Dragonfear broken)' : '<b style="color:#ffd06a">(Dragonfear: your blows do 25%)</b>') + ' · ' + nests + ' lizard nest' + (nests === 1 ? '' : 's') + '</div>' +
+      '<div class="ecoL">Phase ' + ((D.phase || 0) + 1) + '/3 · ' + (G.tribute ? '<b style="color:#ff9a6a">Orc tribute: it heals in its lair</b>' : 'No Orc tribute') + ' · Allies ' + (G.pact || 0) + ' (need 2+, all must fight)' + (d && (G.pact || 0) >= 2 ? ' · fighting now: ' + (allies().filter(q => clanFighting(q.id, d)).map(q => CLANS[q.race].short).join(', ') || 'none') : '') + ' ' + ((G.pact || 0) >= 2 ? '(Dragonfear broken)' : '<b style="color:#ffd06a">(Dragonfear: your blows do 25%)</b>') + ' · ' + nests + ' lizard nest' + (nests === 1 ? '' : 's') + '</div>' +
       '<div class="ecoL">It can only die on the ground at its lair. In the air, only archers, crossbowmen, towers and ballistas reach it.</div>');
     grid = btn('banners', 'Call Banners', {g: '📯', cost: (G.pact || 0) < 2 ? 'need 2 allies' : wait ? 'in ' + Math.ceil(G.banT - G.time) + 's' : 'allies march', dis: (G.pact || 0) < 2 || wait || !d, cls: (G.pact || 0) >= 2 && !wait && d ? 'hot' : ''}) +
       btn('lookdr', 'Find Dragon', {g: '👁', dis: !d}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('back', 'Back', {g: '↩'});
@@ -7327,7 +7389,7 @@ function helpHTML() {
     '<h4>The vote</h4>Every spring your people vote. They judge <b>food, education, safety, health</b> and <b>the land</b>. Lose once and an uprising starts: get approval over 50% by the end of the next season. Lose twice and you are overthrown.' +
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
     '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
-    '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over <b>two clans</b>: each wants gold and a favour (Envoys). Then <b>Call the Banners</b> and slay the Dragon in its volcano: it can only die there, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
+    '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over the clans (at least <b>two</b>, all three is best): each wants gold and a favour (Envoys). When your army strikes the Dragon at its volcano a <b>war horn</b> sounds and every ally marches in from its own side (<b>Call the Banners</b> brings them early). The Dragon can only be brought below half its health while <b>all your allies fight it together</b>: alone it flees at 50% to heal at the Orc fortress, the Orcs attack you, and it flies home when healed. It can only die at its volcano, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
     '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom right). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Troops travel the same way: every clan\'s tier-2 warship carries 4 soldiers (Fisherfolk: the Whaler), and Viking ships carry 6 to 12. If your Harbour falls, a worker can build a new one on any shore (Build → Economy, 300🪵 100🪨) while you have none. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
     '<h4>Age of Sail Chapter 2: The Spice Winds</h4>Unlocks when you win Chapter 1. A race for the Spice Isles: anchor warships beside a <b>Spice Garden</b> (or land soldiers next to it) and hold the ground to claim it. Each garden earns spice glory every second; the <b>Cinnabar Crown</b> at the heart of the sea earns double. The first clan to reach the glory target wins. Ride the bright <b>currents</b> for speed. Build a <b>Sea Fort</b> to hold a garden, and research <b>Bombard Guns</b> to knock down your rivals\' gardens from the sea. Your <b>Captain</b> sails a unique flagship (built at the Shipyard, one at a time) with a special power. Free ports post <b>convoy contracts</b>: select a trade ship and tap Contract, then escort it past the pirates. Every autumn the <b>monsoon</b> brings storms, and from the second year the <b>Storm Leviathan</b>: kill it for 200 glory and rich wreckage.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
