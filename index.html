@@ -602,6 +602,7 @@ const LEVELS_INFO = [
   {n: 'The Dark Kings', d: 'Chapter 2 · the war years', ch: 2},
   {n: 'Birth of the Dragon', d: 'Chapter 3 · the dragon wakes', ch: 3},
   {n: 'Age of Sail', d: 'Part II · Chapter 1 · The Edge of the Map', ch: 21, sail: 1},
+  {n: 'The Spice Winds', d: 'Part II · Chapter 2 · the Spice Race', ch: 22, sail: 1},
   {n: 'Open Seas', d: 'Part II · free-play sandbox', ch: 20, sail: 1}
 ];
 // ---------- Chapter 2: the Dark Kings ----------
@@ -611,7 +612,8 @@ const warCh = () => chap() >= 2 && chap() < 20; // exile, Free Folk sites, merce
 try { if (!localStorage.getItem('blw_v2')) { if (['blw_prefs', 'blw_setup', 'blw_trained', 'blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'].some(k => localStorage.getItem(k) != null)) localStorage.setItem('blw_ch2', '1'); localStorage.setItem('blw_v2', '1'); } } catch (e) {}
 const ch2Unlocked = () => { try { return localStorage.getItem('blw_ch2') === '1'; } catch (e) { return false; } };
 const ch3Unlocked = () => { try { return localStorage.getItem('blw_ch3') === '1'; } catch (e) { return false; } };
-const chOpen = ch => ch === 1 || ch >= 20 || (ch === 2 && ch2Unlocked()) || (ch === 3 && ch3Unlocked());
+const sail2Unlocked = () => { try { return localStorage.getItem('blw_sail2') === '1'; } catch (e) { return false; } };
+const chOpen = ch => ch === 1 || (ch >= 20 && ch !== 22) || (ch === 22 && sail2Unlocked()) || (ch === 2 && ch2Unlocked()) || (ch === 3 && ch3Unlocked());
 const POWER = {
   slam: {n: 'Earthshaker', cd: 14},
   drums: {n: 'War Drums', cd: 20},
@@ -766,8 +768,17 @@ const SEA = {
     techs: {t2: {name: 'Song of the Deep', g: '🌊', desc: 'Unlocks the Wavedancer.'}, t3: {name: 'The Storm Choir', g: '⛈', desc: 'Unlocks the Storm Caller.'}, cls: {key: 'tides', name: 'Tide Song', g: '🎶', desc: 'Storms heal your ships instead of hurting them, and your ships sail 10% faster.'}}
   }
 };
-const SEA_POWER = {horn: {n: 'War Horn', cd: 30}, storm: {n: 'Call Storm', cd: 40, cost: {know: 40}}};
-POWER.horn = SEA_POWER.horn; POWER.storm = SEA_POWER.storm;
+const SEA_POWER = {horn: {n: 'War Horn', cd: 30}, storm: {n: 'Call Storm', cd: 40, cost: {know: 40}},
+  bribe: {n: 'Purse of Gold', cd: 60, g: '💰', c: '150🪙'}, harpoon: {n: 'Great Harpoon', cd: 25, g: '🔱', c: '350 dmg'}, ram: {n: 'Dragon Ram', cd: 30, g: '🐉', c: '300 dmg'}, chain: {n: 'Chain Shot', cd: 35, g: '⛓', c: 'slow all'}, tide: {n: 'Moon Tide', cd: 45, g: '🌙', c: 'heal fleet'}};
+Object.assign(POWER, SEA_POWER);
+// Chapter 2: every clan's captain sails a unique flagship with a power of its own
+const SEA_CAP = {
+  merch: {name: 'Commodore Goldwake', ship: 'The Golden Ledger', power: 'bribe', pd: 'Purse of Gold: bribes the nearest enemy ship (not a flagship) to change sides, for 150🪙.', x: {broad: 2, trade: 1}},
+  fish: {name: 'Old Gaffer Brine', ship: 'The Saltheart', power: 'harpoon', pd: 'Great Harpoon: one huge harpoon for 350 damage, triple against sea monsters.', x: {proj: 'harpoon', vsBeast: 2}},
+  viking: {name: 'Jarl Sigrun Stormborn', ship: 'Fenrir\'s Wake', power: 'ram', pd: 'Dragon Ram: rams an enemy ship for 300 damage and scatters the ships beside it.', x: {proj: 'spear', oars: 1, cargo: 8}},
+  pirate: {name: 'Captain Redmaw', ship: 'The Red Maw', power: 'chain', pd: 'Chain Shot: tears the rigging of every enemy ship nearby: 60 damage and half speed for 10 seconds.', x: {broad: 2, board: 1}},
+  elf: {name: 'Lady Silvermoon', ship: 'Moonwhisper', power: 'tide', pd: 'Moon Tide: heals every ship of yours within 8 tiles by 40% of its health.', x: {proj: 'orb', heal: 3}}
+};
 
 // buildings every sea clan can raise (names change per clan)
 function seaBuildings(k) {
@@ -779,10 +790,11 @@ function seaBuildings(k) {
     mine:     {name: 'Quarry', size: 2, hp: 500, cost: {wood: 80}, time: 25, depot: ['stone', 'gold'], place: 'deposit', sight: 6, desc: 'Must be built beside stone or gold.'},
     lodge:    {name: 'Trapper\'s Lodge', size: 2, hp: 350, cost: {wood: 60}, time: 20, depot: ['meat'], sight: 7, desc: 'Hunters bring game here: food, and furs (🦊) the merchants of the world will buy.'},
     dock:     {name: 'Fishery', size: 2, hp: 400, cost: {wood: 70}, time: 22, depot: ['fish', 'meat', 'wreck'], place: 'shore', sight: 8, desc: 'Fishing boats land fish, whale meat and salvage here. Built on a shore.'},
-    shipyard: {name: n.yard, size: 3, hp: 900, cost: {wood: 150}, time: 40, place: 'shore', trains: ['settler', 'cog', t.t1.key, t.t2.key, t.t3.key], sight: 8, yard: 1, desc: 'Builds every kind of ship. Built on a shore.'},
+    shipyard: {name: n.yard, size: 3, hp: 900, cost: {wood: 150}, time: 40, place: 'shore', trains: ['settler', 'cog', t.t1.key, t.t2.key, t.t3.key, 'captain'], sight: 8, yard: 1, desc: 'Builds every kind of ship. Built on a shore.'},
     academy:  {name: 'Navigators\' Academy', size: 3, hp: 700, cost: {wood: 120, stone: 60}, time: 40, know: 0.3, lab: 1, sight: 6, desc: 'Charts the seas (sea-lore 🧭) and researches new ships and better hulls.'},
     garrison: {name: 'Garrison', size: 3, hp: 900, cost: {wood: 140, stone: 30}, time: 38, trains: ['marine', 'archer'], sight: 6, desc: 'Trains ' + n.marine + 's and ' + n.archer + 's to defend your islands and to carry on raids.'},
     battery:  {name: 'Cannon Battery', size: 2, hp: 1000, cost: {stone: 90, wood: 40}, time: 35, place: 'shore', sight: 10, w: {dmg: 18, range: 260, cd: 2, proj: 'ball', splash: 12}, desc: 'Shore cannons that pound any enemy ship or monster in range. Built on a shore.'},
+    seafort:  {name: 'Sea Fort', size: 3, hp: 2400, cost: {stone: 160, wood: 80}, time: 50, place: 'shore', sight: 12, fort: 1, w: {dmg: 30, range: 300, cd: 2.4, proj: 'ball', splash: 16}, desc: 'A star-shaped stone fort with heavy cannon. Guards a harbour, a coast or a Spice Isle against whole fleets. Built on a shore.'},
     lighthouse: {name: 'Lighthouse', size: 2, hp: 600, cost: {stone: 80, wood: 40}, time: 30, place: 'shore', sight: 18, light: 1, desc: 'Sees far out to sea, and your ships near it are repaired 3 HP a second. Built on a shore.'},
     outpost:  {name: 'Colony', size: 3, hp: 1200, cost: {wood: 160, stone: 40, food: 60}, time: 50, pop: 5, depot: 'all', trains: ['worker'], sight: 10, colony: 1, w: {dmg: 8, range: 200, cd: 1.6, proj: 'arrow'}, desc: 'A new port on another island: stores everything, trains workers, and lets you build there.'}
   };
@@ -803,6 +815,7 @@ function seaUnits(k) {
     archer: LU(Object.assign({name: n.archer, cost: {food: 45, wood: 35}, desc: 'Ranged soldier. Can shoot at ships close to shore.'}, S.landP.archer)),
     boat: SH({name: n.boat, hp: 120, dmg: 0, range: 0, speed: 82, sight: 7, worker: 1, gath: ['fish', 'meat', 'wreck'], carry: 10, cost: {wood: 60}, time: 16, pop: 1, r: 12, proj: 'none', desc: 'Fishes shoals, butchers dead whales and salvages wrecks. Lands its catch at a Harbour or Fishery.'}),
     settler: SH({name: n.settler, hp: 280, dmg: 0, range: 0, speed: 84, cargo: 8, cost: {wood: 110, food: 40}, time: 24, pop: 1, r: 15, proj: 'none', desc: 'Carries up to 8 people. Take workers aboard, land them on a new island and build a Colony.'}),
+    captain: SH(Object.assign({name: SEA_CAP[k].ship, hp: 1500, armor: 3, dmg: 24, range: 230, cd: 1.8, speed: 96, sight: 12, cost: {wood: 260, gold: 220}, time: 50, pop: 4, r: 24, flag: 1, tier: 3, regen: 2, power: SEA_CAP[k].power, desc: 'Flagship of ' + SEA_CAP[k].name + '. Only one may sail at a time; if she sinks, the captain needs 2 minutes to find a new ship. ' + SEA_CAP[k].pd}, SEA_CAP[k].x)),
     cog: SH({name: n.cog, hp: 260, dmg: 0, range: 0, speed: 80, trade: 1, cost: {wood: 110, gold: 30}, time: 26, pop: 2, r: 15, proj: 'none', desc: 'Sails between your harbour and a free port (or your own Trading House), earning gold each voyage. Longer routes pay more.'})
   };
   for (const tk of ['t1', 't2', 't3']) {
@@ -820,6 +833,7 @@ function seaTechs(k) {
     hulls:   {name: 'Copper Hulls', g: '🛡', cost: {know: 70, gold: 70, stone: 40}, time: 50, desc: 'Your ships get 25% more health.'},
     gunnery: {name: 'Gunnery Drill', g: '💣', cost: {know: 80, gold: 60}, time: 50, desc: 'Your ships and batteries do 20% more damage.'},
     charts:  {name: 'Star Charts', g: '✨', cost: {know: 60, gold: 40}, time: 45, desc: 'Your ships sail 15% faster and see 2 tiles further.'},
+    siege:   {name: 'Bombard Guns', g: '💥', cost: {know: 90, gold: 90}, time: 50, desc: 'Your ships do 60% more damage to buildings and forts: lay siege from the sea.'},
     hatchery: {name: 'Fish Hatchery', g: '🐟', cost: {know: 70, gold: 40}, time: 50, desc: 'Fisheries restock nearby shoals: they regrow 60% faster and can recover from collapse.'}
   };
 }
@@ -828,16 +842,16 @@ function sailCats(k) {
   return [
     {k: 'eco', n: 'Economy', g: '🌾', list: ['house', 'lumber', 'mine', 'lodge', 'dock', 'outpost'].concat(k === 'fish' ? ['smokehouse'] : k === 'merch' ? ['market'] : k === 'elf' ? ['moonwell'] : [])},
     {k: 'pow', n: 'Ships & Learning', g: '⚓', list: ['shipyard', 'academy', 'lighthouse']},
-    {k: 'mil', n: 'Defence', g: '🛡', list: ['garrison', 'battery'].concat(k === 'viking' ? ['meadhall'] : k === 'pirate' ? ['tavern'] : [])}
+    {k: 'mil', n: 'Defence', g: '🛡', list: ['garrison', 'battery', 'seafort'].concat(k === 'viking' ? ['meadhall'] : k === 'pirate' ? ['tavern'] : [])}
   ];
 }
 function sailTrainAt(k) {
   const t = SEA[k].ships, o = {worker: 'hq', boat: 'hq', settler: 'shipyard', cog: 'shipyard', marine: 'garrison', archer: 'garrison'};
-  o[t.t1.key] = 'shipyard'; o[t.t2.key] = 'shipyard'; o[t.t3.key] = 'shipyard';
+  o[t.t1.key] = 'shipyard'; o[t.t2.key] = 'shipyard'; o[t.t3.key] = 'shipyard'; o.captain = 'shipyard';
   return o;
 }
 // AI build order for sea clans
-const SAIL_AI_ORDER = ['house', 'shipyard', 'lumber', 'house', 'dock', 'battery', 'house', 'garrison', 'shipyard', 'house', 'battery', 'house', 'lighthouse', 'house'];
+const SAIL_AI_ORDER = ['house', 'shipyard', 'lumber', 'house', 'dock', 'battery', 'house', 'garrison', 'shipyard', 'house', 'battery', 'house', 'lighthouse', 'house', 'seafort', 'house'];
 // register the five sea clans for the computer to play
 for (const k of SEA_CLANS) {
   const S = SEA[k];
@@ -885,11 +899,36 @@ const SBRIEF = {
 // the campaign of the Age of Sail
 const SAIL_CAMPAIGN = [
   {n: 'The Edge of the Map', ch: 21, open: 1, t: 'The Dragon is dead, but the old kingdoms are ash. Five peoples take to the sea in search of new land: the Merchants of the Gilded Compass, the Saltwind Fisherfolk, the Fjordborn Vikings, the pirates of the Black Tide and the Moonwake Elves. They find the Shattered Isles, a sea of islands with a whirlpool at its heart, where the Kraken of the Maw guards the only passage to the far ocean.', goal: 'Build a fleet, settle a second island, reach your clan\'s goal, then slay the Kraken.'},
-  {n: 'The Spice Winds', ch: 22, t: 'Beyond the Maw lie the Spice Isles and the great trade winds. Every clan races to claim the richest harbours. Convoys must be escorted through the storm belt, and the free ports raise their prices with every war.', goal: 'Coming soon: trade wars, convoys and the storm season.'},
-  {n: 'The Drowned Kingdom', ch: 23, t: 'The Elves reveal an old secret: an elven city sank beneath the waves a thousand years ago. Its relics lie scattered on the sea floor, and something enormous sleeps among its towers.', goal: 'Coming soon: diving for relics, sunken ruins and the Leviathan.'},
+  {n: 'The Spice Winds', ch: 22, open: 1, t: 'Beyond the Maw lie the Spice Isles, where pepper, clove and cinnamon grow wild and are worth more than gold. Great trade-wind currents race between them, and every autumn the monsoon blows, bringing the Storm Leviathan up from the deep. All five clans have followed you through the Maw. The first to win the Spice Race will rule the trade of the world.', goal: 'Claim Spice Isles and hold them to earn spice glory. Build Sea Forts, raise your Captain, run convoy contracts for the free ports, and be the first clan to reach the glory target.'},
+  {n: 'The Drowned Kingdom', ch: 23, t: 'The Elves reveal an old secret: an elven city sank beneath the waves a thousand years ago. Its relics lie scattered on the sea floor, and the Drowned King stirs among its towers.', goal: 'Coming soon: diving for relics, sunken ruins and the Leviathan.'},
   {n: 'The Black Tide', ch: 24, t: 'The Pirate King unites every outlaw crew into one armada and blockades the islands. The clans must decide: pay the tribute, or fight together.', goal: 'Coming soon: the pirate armada, alliances at sea and the siege of Skull Rock.'},
   {n: 'The World Serpent', ch: 25, t: 'At the end of the world, the great Serpent coils around the sea and begins to tighten. Only every fleet sailing as one can break its grip.', goal: 'Coming soon: the final battle of the Age of Sail.'}
 ];
+/* ============================== PART II, CHAPTER 2: THE SPICE WINDS (data) ============================== */
+// spice gardens grow on the Spice Isles; the Cinnabar Crown at the heart of the sea is worth double
+Object.assign(CLANS.free.b, {
+  spice: {name: 'Spice Garden', size: 3, hp: 1400, cost: {}, time: 1, site: 1, spice: 1, sight: 8, desc: 'Pepper, clove and cinnamon. Hold it to earn 2 spice glory every 5 seconds: land soldiers beside it, or anchor warships close by. Enemies who knock it down set it free again.'},
+  crown: {name: 'The Cinnabar Crown', size: 3, hp: 2600, cost: {}, time: 1, site: 1, spice: 2, sight: 9, desc: 'The richest spice garden in the world, on the island at the heart of the sea. Earns double glory. Every clan wants it.'}
+});
+// the Storm Leviathan rides in with the monsoon
+CLANS.deep.units.leviathan = {name: 'The Storm Leviathan', hp: 5200, armor: 3, dmg: 46, range: 90, cd: 2.4, speed: 58, sight: 11, cost: {}, time: 1, pop: 0, r: 34, proj: 'melee', splash: 36, eat: 0, beast: 1, ship: 1, deep: 1, boss: 1, regen: 2, desc: 'A whale the size of a fortress, wrapped in its own thunderstorm. It crosses the sea every monsoon, sinking whatever lies in its path. Kill it and its wreckage is worth a fortune.'};
+const SPICE_GOAL = {easy: 1200, normal: 1500, hard: 1800};
+const SPICE_RATE = 0.4; // glory a second for each spice garden held (the Crown counts twice)
+const PORT_NAMES = ['Saffron Bay', 'Port Clove', 'Ambergris', 'Tamarind Quay', 'Nutmeg Rock', 'Cardamom Cove'];
+Object.assign(LESSONS, {
+  current: {t: 'Trade-wind currents', m: 'The bright streaks on the sea are <b>currents</b>. A ship riding one sails up to 50% faster, but fighting against it is slow. Plan your voyages along them.'},
+  monsoon: {t: 'The monsoon', m: 'Every <b>autumn</b> the monsoon blows: storms come three times as often and twice as big. Keep your fleet near harbour or ride the storms out behind a Lighthouse.'}
+});
+const SBRIEF22 = {
+  hello: 'We are through the Maw, Admiral! These are the <b>Spice Isles</b>. Spice gardens grow on the islands around us, and the richest of all, the <b>Cinnabar Crown</b>, lies at the heart of the sea. Every clan is racing for them. Build a <b>Shipyard</b>, then send warships or soldiers to claim the nearest garden.',
+  spice: 'A <b>Spice Garden</b>! Anchor warships beside it, or land soldiers next to it, and hold the ground to claim it. Every garden we hold earns spice glory. The first clan to reach the target wins the race.',
+  fort: 'We hold our first Spice Isle! The others will come for it. Carry workers there on a Settler ship and build a <b>Sea Fort</b> on its shore: its heavy cannon can hold off a fleet.',
+  captain: 'Our shipwrights can now build a <b>flagship</b> for our Captain, at the Shipyard. Only one may sail at a time, and each clan\'s Captain has a special power.',
+  contract: 'The free ports have posted a <b>convoy contract</b>: carry spice from one port to another before time runs out. Select a trade ship and tap <b>Contract</b>. Pirates will try to intercept it, so send an escort!',
+  monsoon: 'The <b>monsoon</b> is blowing! Storms will sweep the sea all autumn. Keep the fleet close to harbour.',
+  leviathan: 'Look to windward! <b>The Storm Leviathan</b> rides the monsoon. It sinks anything in its path, but if we kill it, its wreckage is worth a fortune and the free ports will sing of us.',
+  lead: 'A rival clan is ahead in the Spice Race! Take one of their gardens: knock it down with cannon, then hold the ground.'
+};
 /* ============================== UTIL ============================== */
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1119,7 +1158,8 @@ function genMap(seed, size, nClans, ch) {
 }
 /* ============================== THE SHATTERED ISLES (sea map) ============================== */
 // Terrain 8 is deep ocean: only ships sail it. Shallow sea (3) rings every island; fish live there.
-function genSeaMap(seed, size, nClans) {
+function genSeaMap(seed, size, nClans, mode) {
+  const spiceM = mode === 'spice';
   MW = MH = size;
   const N = size, R = mulberry(seed ^ 0x5ea), s = seed % 997;
   TERR = new Uint8Array(N * N).fill(8); FORESTM = new Uint8Array(N * N);
@@ -1129,11 +1169,16 @@ function genSeaMap(seed, size, nClans) {
   const homeR = Math.round(N * 0.1);
   for (let i = 0; i < nClans; i++) isl.push({cx: Math.round(homes[i][0] * N), cy: Math.round(homes[i][1] * N), r: homeR, home: i});
   const maw = {x: N >> 1, y: N >> 1};
+  // the Spice Isles: six gardens in a ring between the home islands, and the Cinnabar Crown at the heart
+  if (spiceM) {
+    isl.push({cx: maw.x, cy: maw.y, r: Math.round(N * 0.05) + 2, spice: 2});
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, d = N * 0.3; isl.push({cx: Math.round(maw.x + Math.cos(a) * d), cy: Math.round(maw.y + Math.sin(a) * d), r: 5 + (R() * 2 | 0), spice: 1}); }
+  }
   // scatter smaller islands, never too close to another island or the Maw
   const want = N >= 150 ? 20 : 14;
   for (let tries = 0; tries < 900 && isl.length < nClans + want; tries++) {
     const r = Math.round(4 + R() * (N >= 150 ? 6 : 5)), cx = Math.round(8 + r + R() * (N - 16 - 2 * r)), cy = Math.round(8 + r + R() * (N - 16 - 2 * r));
-    if (dist(cx, cy, maw.x, maw.y) < 16 + r) continue;
+    if (dist(cx, cy, maw.x, maw.y) < (spiceM ? 12 : 16) + r) continue;
     if (isl.some(o => dist(cx, cy, o.cx, o.cy) < o.r + r + 9)) continue;
     isl.push({cx, cy, r});
   }
@@ -1184,7 +1229,7 @@ function genSeaMap(seed, size, nClans) {
   const freeLand = (x, y) => inb(x, y) && !taken[I(x, y)] && (TERR[I(x, y)] === 0 || TERR[I(x, y)] === 1 || TERR[I(x, y)] === 5);
   const nearStart = (x, y, r) => starts.some(st => dist(x, y, st.tx, st.ty) < r);
   // every small island keeps a clearing in the middle where a colony can stand
-  const clearing = (x, y) => isl.some(o => o.home == null && dist(x, y, o.cx, o.cy) < Math.max(2.5, o.r * 0.45));
+  const clearing = (x, y) => isl.some(o => o.home == null && dist(x, y, o.cx, o.cy) < (o.spice ? o.r + 3 : Math.max(2.5, o.r * 0.45)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (!freeLand(x, y) || nearStart(x, y, 5) || clearing(x, y)) continue;
     const f = fbm(x / 6 + 100, y / 6 + 100, s + 51);
@@ -1226,7 +1271,7 @@ function genSeaMap(seed, size, nClans) {
     res.push({kind: 'wreck', tx: x, ty: y, amount: 140 + (R() * 260 | 0), max: 400}); taken[I(x, y)] = 1; k++;
   }
   // a few wrecks always lie around the Maw: the Kraken's victims
-  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4, x = Math.round(maw.x + Math.cos(a) * 9), y = Math.round(maw.y + Math.sin(a) * 9); res.push({kind: 'wreck', tx: x, ty: y, amount: 450, max: 450}); taken[I(x, y)] = 1; }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4, x = Math.round(maw.x + Math.cos(a) * (spiceM ? 14 : 9)), y = Math.round(maw.y + Math.sin(a) * (spiceM ? 14 : 9)); if (spiceM && TERR[I(x, y)] !== 8 && TERR[I(x, y)] !== 3) continue; res.push({kind: 'wreck', tx: x, ty: y, amount: 450, max: 450}); taken[I(x, y)] = 1; }
   const whales = [];
   for (let k = 0, t = 0; k < (N >= 150 ? 6 : 4) && t < 300; t++) {
     const x = 10 + (R() * (N - 20) | 0), y = 10 + (R() * (N - 20) | 0);
@@ -1235,7 +1280,7 @@ function genSeaMap(seed, size, nClans) {
     whales.push({sp: 'whale', tx: x, ty: y, n: 3 + (R() * 2 | 0)}); k++;
   }
   // free ports and moonstone shrines on the smaller islands
-  const small = isl.filter(o => o.home == null).sort((a, b) => b.r - a.r);
+  const small = isl.filter(o => o.home == null && !o.spice).sort((a, b) => b.r - a.r);
   const coastSpot = (o, sz) => {
     for (let t = 0; t < 60; t++) {
       const a = R() * TAU, d = o.r - 1 - R() * 2, x = Math.round(o.cx + Math.cos(a) * d - sz / 2), y = Math.round(o.cy + Math.sin(a) * d - sz / 2);
@@ -1250,12 +1295,18 @@ function genSeaMap(seed, size, nClans) {
     return null;
   };
   let ports = 0, shrines = 0;
+  for (const o of isl.filter(q => q.spice)) {
+    const c = coastSpot(o, 3) || coastSpot(o, 3) || [o.cx - 1, o.cy - 1];
+    for (let yy = c[1]; yy < c[1] + 3; yy++) for (let xx = c[0]; xx < c[0] + 3; xx++) if (inb(xx, yy) && isWater(TERR[I(xx, yy)])) TERR[I(xx, yy)] = 7;
+    sites.push({type: o.spice === 2 ? 'crown' : 'spice', tx: c[0], ty: c[1]});
+  }
   for (const o of small) {
-    if (ports < 3 && dist(o.cx, o.cy, starts[0].tx, starts[0].ty) > N * 0.25) { const c = coastSpot(o, 3); if (c) { sites.push({type: 'freeport', tx: c[0], ty: c[1]}); ports++; continue; } }
-    if (shrines < 4) { const c = coastSpot(o, 2); if (c) { sites.push({type: 'shrine', tx: c[0], ty: c[1]}); shrines++; } }
+    if (ports < (spiceM ? 4 : 3) && dist(o.cx, o.cy, starts[0].tx, starts[0].ty) > N * 0.25) { const c = coastSpot(o, 3); if (c) { sites.push({type: 'freeport', tx: c[0], ty: c[1]}); ports++; continue; } }
+    if (spiceM && ports < 4) { const c = coastSpot(o, 3); if (c) { sites.push({type: 'freeport', tx: c[0], ty: c[1]}); ports++; continue; } }
+    if (shrines < (spiceM ? 2 : 4)) { const c = coastSpot(o, 2); if (c) { sites.push({type: 'shrine', tx: c[0], ty: c[1]}); shrines++; } }
   }
   // remove trees that ended up under a site
-  const blocked = new Set(); for (const st of sites) { const sz = st.type === 'freeport' ? 3 : 2; for (let y = st.ty; y < st.ty + sz; y++) for (let x = st.tx; x < st.tx + sz; x++) blocked.add(I(x, y)); }
+  const blocked = new Set(); for (const st of sites) { const sz = st.type === 'shrine' ? 2 : 3; for (let y = st.ty; y < st.ty + sz; y++) for (let x = st.tx; x < st.tx + sz; x++) blocked.add(I(x, y)); }
   const res2 = res.filter(r => !blocked.has(I(r.tx, r.ty)));
   return {starts, res: res2, herds, whales, sites, maw, isl};
 }
@@ -1642,6 +1693,11 @@ function canTrain(b, utype) {
   if (st.tech && !p.ai && !hasTech(b.owner, st.tech)) return 'Research ' + TECHS[st.tech].name + ' at the Academy first';
   if (st.tech && p.ai && G.time < (st.tierK === 't3' ? 960 : 480) / aiD().mult) return 'Not yet';
   if (b.q.length >= QMAX) return 'Queue is full (' + QMAX + ' max)';
+  if (st.flag) {
+    if (G.ents.some(e => (e.k === 'u' && !e.dead && e.owner === b.owner && e.type === utype) || (e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === utype)))) return 'Your Captain already sails';
+    if (G.capT && G.time < (G.capT[b.owner] || 0)) return 'The Captain is drying out (' + Math.ceil(G.capT[b.owner] - G.time) + 's)';
+    if (p.ai && G.time < 600 / aiD().mult) return 'Not yet';
+  }
   if (freeWorker(b, utype)) return '';
   return notEnough(st.cost, p);
 }
@@ -2169,6 +2225,7 @@ function updateUnit(u, dt) {
     case 'mine': mineStep(u, st, dt, spd); break;
     case 'board': boardStep(u, st, dt, spd); break;
     case 'trade': tradeStep(u, st, dt, spd); break;
+    case 'contract': conStep(u, st, dt, spd); break;
     case 'build': buildStep(u, st, dt, spd); break;
   }
   separate(u, dt);
@@ -2347,7 +2404,7 @@ const PSPEED = {ball: 560, harpoon: 520, firearrow: 620, shot: 900, arrow: 720, 
 function fire(src, tgt, w) {
   if (src.dive) return;
   let mult = 1 + 0.1 * upLv(src.owner, 'w');
-  if (G.wind) { if (w.vsBeast && tgt.k === 'u' && (tgt.race === 'deep' || tgt.race === 'wild')) mult *= w.vsBeast; if ((src.k === 'b' || src.nav) && hasTech(src.owner, 'gunnery')) mult *= 1.2; if (src.feared > G.time) mult *= 0.75; }
+  if (G.wind) { if (w.vsBeast && tgt.k === 'u' && (tgt.race === 'deep' || tgt.race === 'wild')) mult *= w.vsBeast; if ((src.k === 'b' || src.nav) && hasTech(src.owner, 'gunnery')) mult *= 1.2; if (src.nav && tgt.k === 'b' && hasTech(src.owner, 'siege')) mult *= 1.6; if (src.feared > G.time) mult *= 0.75; }
   if (src.k === 'u' && src.owner === 0 && src.type !== 'king' && G.kingPos && dist(src.x, src.y, G.kingPos.x, G.kingPos.y) < 5 * T) mult *= 1.2;
   if (src.buffT > G.time) mult *= src.buffM || 1;
   if (src.k === 'u' && US(src).bOnly && tgt.k !== 'b') return;
@@ -2910,9 +2967,11 @@ function sitesTick(dt) {
     if (b.k !== 'b' || b.dead || !BS(b).site) continue;
     if (b.owner !== G.neutral) { b.cap = 0; continue; }
     const cnt = {};
-    query(b.x, b.y, b.sz * T / 2 + 3 * T, e => {
-      if (e.k !== 'u' || e.dead || e.race === 'wild' || e.race === 'drake' || e.race === 'deep' || e.nav || US(e).worker || US(e).bOnly) return;
-      if (edgeDist(e.x, e.y, b) > 2.5 * T) return;
+    // spice gardens can also be claimed by warships anchored close by
+    const bySea = BS(b).spice;
+    query(b.x, b.y, b.sz * T / 2 + 5 * T, e => {
+      if (e.k !== 'u' || e.dead || e.race === 'wild' || e.race === 'drake' || e.race === 'deep' || e.owner === G.deep || (e.nav && !(bySea && US(e).dmg > 0)) || US(e).worker || US(e).bOnly) return;
+      if (edgeDist(e.x, e.y, b) > (e.nav ? 4.5 : 2.5) * T) return;
       cnt[e.owner] = (cnt[e.owner] || 0) + 1;
     });
     const ks = Object.keys(cnt);
@@ -2966,7 +3025,7 @@ function castPower(u, t) {
   if (view) floatText(u.x, u.y - 30, P.n + '!', k === 'cry' ? '#ffe08a' : CLANS[u.race].col);
   const allies = rad => { const out = []; query(u.x, u.y, rad, e => { if (e.k === 'u' && !e.dead && e.owner === u.owner && !US(e).worker && dist(e.x, e.y, u.x, u.y) <= rad) out.push(e); }); return out; };
   switch (k) {
-    case 'horn': case 'storm': seaPower(u, t, k); break;
+    case 'horn': case 'storm': case 'bribe': case 'harpoon': case 'ram': case 'chain': case 'tide': seaPower(u, t, k); break;
     case 'slam':
       splash(u.x, u.y, 85, 48, u.owner, 1.5, null);
       if (view) { explode(u.x, u.y, 45, true, 'dust'); G.rings.push({x: u.x, y: u.y, r: 10, max: 90, c: '#e8b060', t: 0.5}); shake(6); sfx('collapse', u.x, u.y); }
@@ -3397,8 +3456,10 @@ function sailMul(u) {
     else { const f = 1 + 0.25 * Math.cos(u.ang - G.wind.a); m *= st.oars ? 1 + (f - 1) * 0.3 : f; }
     if (hasTech(u.owner, 'charts')) m *= 1.15;
     if (u.dive) m *= 1.2;
+    m *= curMul(u);
   }
   if (u.stormT > G.time) m *= 0.65;
+  if (u.slowT > G.time) m *= 0.5;
   return m;
 }
 
@@ -3406,22 +3467,25 @@ function sailMul(u) {
 function stormTick() {
   const win = isWinter();
   if (G.time > (G.stormNext || 0)) {
-    G.stormNext = G.time + rnd(90, 150) * (win ? 0.6 : 1);
-    if (G.storms.length < 3) {
+    const mon = monsoon();
+    G.stormNext = G.time + rnd(90, 150) * (win ? 0.6 : 1) * (mon ? 0.3 : 1);
+    if (G.storms.length < (mon ? 6 : 3)) {
       // a storm rises at the upwind edge and drifts across the sea
       const a = G.wind.a + Math.PI + rnd(-0.6, 0.6), cx = MW * T / 2, cy = MH * T / 2, R0 = MW * T * 0.48;
       const x = clamp(cx + Math.cos(a) * R0, 4 * T, (MW - 4) * T), y = clamp(cy + Math.sin(a) * R0, 4 * T, (MH - 4) * T);
-      G.storms.push({x, y, r: rnd(4, 6.5) * T, until: G.time + rnd(70, 110), owner: -1, sp: rnd(14, 22), born: G.time});
+      G.storms.push({x, y, r: rnd(4, 6.5) * T * (mon ? 1.4 : 1), until: G.time + rnd(70, 110), owner: -1, sp: rnd(14, 22), born: G.time});
     }
   }
   for (const s of G.storms) {
     const W = G.wind; s.x += Math.cos(W.a) * s.sp; s.y += Math.sin(W.a) * s.sp;
     if (s.tx != null) { s.x += (s.tx - s.x) * 0.05; s.y += (s.ty - s.y) * 0.05; }
+    if (s.lev) { const L = get(s.lev); if (L && !L.dead) { s.x = L.x; s.y = L.y; } else s.until = Math.min(s.until, G.time + 3); }
     query(s.x, s.y, s.r + 30, e => {
       if (e.dead || e.k !== 'u' || !e.nav || e.race === 'deep' || e.race === 'wild') return;
       if (dist(e.x, e.y, s.x, s.y) > s.r) return;
       if (s.owner >= 0 && (e.owner === s.owner || atPeace(e.owner, s.owner))) return;
       e.stormT = G.time + 1.5;
+      if (s.lev) return; // the Leviathan's own storm slows ships but its jaws do the damage
       if (eclan(e) === 'elf' && hasTech(e.owner, 'tides')) { e.hp = Math.min(maxHP(e), e.hp + 4); return; }
       damage(e, s.owner >= 0 ? 16 : 7, {owner: s.owner >= 0 ? s.owner : -1, dead: 0, k: 'fx', x: s.x, y: s.y}, null);
     });
@@ -3435,6 +3499,7 @@ function deepUnit(u, dt) {
   const st = US(u);
   u.cd -= dt; u.anim += dt * 60; u.scanT -= dt;
   if (st.regen && u.hp < maxHP(u) && G.time - (u.hitT || -99) > 12) u.hp = Math.min(maxHP(u), u.hp + st.regen * dt * 4);
+  if (u.type === 'leviathan') { levStep(u, st, dt); return; }
   if (u.type === 'kraken') {
     // the Kraken never leaves the Maw; it lashes out at any ship in reach
     let t = u.tid && get(u.tid);
@@ -3607,6 +3672,12 @@ function sailKilled(e, by) {
     mkRes({kind: 'wreck', tx: tileOf(e.x), ty: tileOf(e.y), amount: 900, max: 900});
     return;
   }
+  if (e.type === 'leviathan') { leviathanSlain(e, by); return; }
+  if (US(e).flag) {
+    G.capT = G.capT || {}; G.capT[e.owner] = G.time + 120;
+    if (e.owner === 0) toast('⚓ ' + SEA_CAP[pclan(0)].name + ' was fished from the sea. A new flagship can be built in 2 minutes.', 'bad');
+    else if (by === 0) toast('You sank the flagship ' + US(e).name + '!', 'good');
+  }
   if (!e.nav || e.race === 'wild') return;
   if (e.race === 'deep') { if (by === 0) G.sq.serp++; if (by >= 0 && pclan(by) === 'pirate') plunder(by, e, 60); return; }
   if (cargoN(e)) { if (e.owner === 0) { G.stats.lost += cargoN(e); toast(cargoN(e) + ' of your people drowned with the ' + US(e).name, 'bad'); } e.cargo = []; }
@@ -3623,6 +3694,7 @@ function plunder(owner, e, g) {
 }
 // War Horn and Call Storm
 function seaPower(u, t, k) {
+  if (CAP_POWERS.includes(k)) { capPower(u, t, k); return; }
   if (k === 'horn') {
     query(u.x, u.y, 7 * T, e => { if (e.k === 'u' && !e.dead && e.owner === u.owner && e.nav && dist(e.x, e.y, u.x, u.y) < 7 * T) { e.buffT = G.time + 12; e.buffM = 1.3; e.buffS = 1.25; } });
     if (inView(u.x, u.y)) { sfx('horn', u.x, u.y); G.rings.push({x: u.x, y: u.y, r: 10, max: 7 * T, t: 0.6, c: '#ffd27a'}); }
@@ -3682,6 +3754,7 @@ function sailTick() {
   for (const r of G.ents) if (r.k === 'r' && !r.dead && r.kind === 'wreck' && isVisibleAt(r.x, r.y)) { stewardSay('sb_wreck', SBRIEF.wreck, r.x, r.y, 1e9); break; }
   if (G.time > 40 && !G.stw.sb_wind) { lesson('wind'); G.stw.sb_wind = 1; }
   if (G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && e.type === 'trawler')) lesson('trawl');
+  aiCaptains(); spiceTick();
   sailObjectives();
 }
 function sailFrame(dt) {
@@ -3694,12 +3767,12 @@ function sailFrame(dt) {
 function aiTargetSail(p, opts) {
   // Chapter 1 is gentle: nobody sails on your harbour before 1.5x the first-attack time (10 min on Normal)
   // unless you struck first, and the raiders pick you less often than in the open sandbox
-  const c1 = G.set.ch === 21, a = p.ai, k = p.race, canP = opts.some(q => q.id === 0) && G.time > aiD().first * (c1 ? 1.5 : 1);
+  const c1 = G.set.ch === 21, a = p.ai, k = p.race, canP = opts.some(q => q.id === 0) && G.time > aiD().first * (c1 || G.set.ch === 22 ? 1.5 : 1);
   if (opts.some(q => q.id === 0) && a.provoked === 0) return 0;
   if (G.time < aiD().first * 0.8) return null;
   // in Chapter 1 the raiders sail half as often, and spare a beaten clan (under 7 buildings) so the sea stays busy
   let rv = opts.filter(q => q.id !== 0);
-  if (c1) { rv = rv.filter(q => G.ents.filter(e => e.k === 'b' && !e.dead && e.owner === q.id).length >= 7); if (Math.random() < 0.45) rv = []; }
+  if (c1 || G.set.ch === 22) { rv = rv.filter(q => G.ents.filter(e => e.k === 'b' && !e.dead && e.owner === q.id).length >= 7); if (Math.random() < 0.45) rv = []; }
   if (k === 'pirate') { if (canP && Math.random() < (c1 ? 0.3 : 0.55)) return 0; const m = rv.find(q => q.race === 'merch' || q.race === 'fish'); return m ? m.id : rv.length ? rv[0].id : canP ? 0 : null; }
   if (k === 'viking') { if (canP && Math.random() < (c1 ? 0.25 : 0.45)) return 0; return rv.length ? rv[Math.random() * rv.length | 0].id : canP ? 0 : null; }
   // the peaceful clans only fight raiders
@@ -3719,6 +3792,7 @@ const nearHarbourOf = (r, id) => G.ents.some(e => e.k === 'b' && !e.dead && e.ow
 
 /* ---------- the chapter ---------- */
 function sailObjectives() {
+  if (G.set.ch === 22 && !G.over) { spiceObjectives(); return; }
   if (G.set.ch !== 21 || G.over) return;
   const q = G.sq;
   q.yard = q.yard || +G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'shipyard' && e.built);
@@ -3739,6 +3813,7 @@ function sailCheckEnd() {
     const anyone = G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && (US(e).worker && !e.nav || cargoN(e)));
     if (!anyone || !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0)) { G.players[0].alive = false; gameOver(false, 'port'); return; }
   }
+  if (G.set.ch === 22) { if (!spiceCheckEnd() && G.players.filter(q => q.ai).length && G.players.every(q => !q.ai || !q.alive)) gameOver(true); return; }
   if (G.set.ch === 21) { if (G.krakenDead && goalDone() && G.sq.colony) gameOver(true); }
   else if (G.krakenDead && G.players.every(q => !q.ai || !q.alive)) gameOver(true);
   else if (G.players.filter(q => q.ai).length && G.players.every(q => !q.ai || !q.alive)) gameOver(true);
@@ -3746,7 +3821,7 @@ function sailCheckEnd() {
 
 /* ---------- a fresh sea ---------- */
 function sailWorld(set, races, seed) {
-  const map = genSeaMap(seed, SAIL_MAPS[set.map] || 128, races.length);
+  const map = genSeaMap(seed, SAIL_MAPS[set.map] || 128, races.length, set.ch === 22 ? 'spice' : null);
   EXP = null; ISLE = null;
   initState(set, seed);
   rebuildBlock(); astarInit(); gridInit(); fogInit(); CHUNKS.clear(); islandMap(); coastInit();
@@ -3763,8 +3838,10 @@ function sailWorld(set, races, seed) {
   for (let i = 0; i < MW * MH; i++) if (FORESTM[i]) G.forestTiles.push(i);
   // the Kraken in its whirlpool, and serpents in the deep
   G.mawAt = {x: (map.maw.x + 0.5) * T, y: (map.maw.y + 0.5) * T};
-  const kr = mkUnit(G.deep, 'kraken', G.mawAt.x, G.mawAt.y); kr.hx = kr.x; kr.hy = kr.y;
-  const kh = {easy: 0.75, normal: 1, hard: 1.3}[set.diff] || 1; kr.hpx = kh; kr.hp *= kh;
+  if (set.ch !== 22) {
+    const kr = mkUnit(G.deep, 'kraken', G.mawAt.x, G.mawAt.y); kr.hx = kr.x; kr.hy = kr.y;
+    const kh = {easy: 0.75, normal: 1, hard: 1.3}[set.diff] || 1; kr.hpx = kh; kr.hp *= kh;
+  }
   for (let k = 0; k < (MW >= 150 ? 7 : 5); k++) spawnSerpent();
   // herds on land and whale pods at sea
   map.herds.concat(map.whales).forEach((h, k) => {
@@ -3796,6 +3873,7 @@ function sailWorld(set, races, seed) {
   let trees = 0, fish = 0; for (const e of G.ents) if (e.k === 'r') { if (e.kind === 'tree') trees++; else if (e.kind === 'fish') fish += e.max; }
   G.eco.trees0 = G.eco.trees = trees; G.eco.fishK0 = G.eco.fishP = fish;
   G.eco.animals0 = G.eco.animals = G.ents.filter(e => e.k === 'u' && e.race === 'wild').length;
+  if (set.ch === 22) spiceWorld(); else { CURM = null; CURL = []; }
   minimapBase();
   return map;
 }
@@ -3834,7 +3912,7 @@ function sailCanHit(u, e) {
   if (e.dive) return false;
   const us = u.k === 'u' ? US(u) : null;
   // sea monsters hunt only in deep water, and only after the first few minutes
-  if (us && us.deep) return e.k === 'u' && !!e.nav && e.race !== 'deep' && (u.type === 'kraken' || (G.time > 180 && isDeep(tileOf(e.x), tileOf(e.y)) && !nearHarbour(e.x, e.y, 9)));
+  if (us && us.deep) return e.k === 'u' && !!e.nav && e.race !== 'deep' && (u.type === 'kraken' || u.type === 'leviathan' || (G.time > 180 && isDeep(tileOf(e.x), tileOf(e.y)) && !nearHarbour(e.x, e.y, 9)));
   if (e.k === 'u' && e.nav) return u.k === 'b' || !!u.nav || (us.range || 0) >= 60;
   if (u.k === 'u' && u.nav) return coastD(e) <= 4;
   return true;
@@ -3849,6 +3927,292 @@ function sailDeliver(u, d, key, amt) {
   return Math.round(amt);
 }
 Object.assign(PEACE, {merch: 150, fish: 120, viking: 320, pirate: 420, elf: 260});
+/* ============================== PART II, CHAPTER 2: THE SPICE WINDS (simulation) ============================== */
+const spiceCh = () => !!(G && G.set && G.set.ch === 22);
+const spiceSites = () => G.ents.filter(e => e.k === 'b' && !e.dead && BS(e).spice);
+const spiceGoal = () => SPICE_GOAL[G.set.diff] || 1500;
+const spiceOf = o => Math.floor((G.spice && G.spice[o]) || 0);
+
+/* ---------- trade-wind currents ---------- */
+// three great currents cross the sea; ships riding one sail much faster
+let CURA = null, CURM = null, CURL = [];
+function currentsInit(seed) {
+  CURA = new Float32Array(MW * MH); CURM = new Uint8Array(MW * MH); CURL = [];
+  const R = mulberry((seed ^ 0xc0ffee) >>> 0), N = MW, cx = N / 2, cy = N / 2;
+  for (let k = 0; k < 3; k++) {
+    const th = k / 3 * Math.PI + R() * 0.5, dx = Math.cos(th), dy = Math.sin(th), px = -dy, py = dx;
+    const off = (R() - 0.5) * N * 0.36, amp = N * (0.05 + R() * 0.05), lam = N * (0.12 + R() * 0.08), ph = R() * TAU, dir = R() < 0.5 ? 1 : -1;
+    const pts = [];
+    for (let s = -N * 0.75; s <= N * 0.75; s += 1) {
+      const w = off + amp * Math.sin(s / lam + ph), x = cx + dx * s + px * w, y = cy + dy * s + py * w;
+      if (x < 1 || y < 1 || x > N - 2 || y > N - 2) continue;
+      pts.push([x, y]);
+    }
+    if (dir < 0) pts.reverse();
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.min(pts.length - 1, i + 1)], b = pts[Math.max(0, i - 1)], ang = Math.atan2(a[1] - b[1], a[0] - b[0]);
+      const [x, y] = pts[i];
+      for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
+        const tx = Math.round(x + ox), ty = Math.round(y + oy);
+        if (!inMap(tx, ty) || ox * ox + oy * oy > 5) continue;
+        const j = ty * MW + tx; if (!isWater(TERR[j])) continue;
+        CURM[j] = 1; CURA[j] = ang;
+      }
+    }
+    CURL.push(pts.map(p => [(p[0] + 0.5) * T, (p[1] + 0.5) * T]));
+  }
+}
+function curMul(u) {
+  if (!CURM || !spiceCh()) return 1;
+  const tx = tileOf(u.x), ty = tileOf(u.y); if (!inMap(tx, ty)) return 1;
+  const j = ty * MW + tx; return CURM[j] ? 1 + 0.5 * Math.cos(u.ang - CURA[j]) : 1;
+}
+const onCurrent = u => { if (!CURM) return false; const tx = tileOf(u.x), ty = tileOf(u.y); return inMap(tx, ty) && !!CURM[ty * MW + tx]; };
+
+/* ---------- the monsoon and the Storm Leviathan ---------- */
+const monsoon = () => spiceCh() && sIdx() === 2;
+const leviathanOf = () => G.ents.find(e => e.k === 'u' && !e.dead && e.type === 'leviathan') || null;
+function spawnLeviathan() {
+  const a = G.wind.a + Math.PI + rnd(-0.4, 0.4), cx = MW * T / 2, cy = MH * T / 2, R0 = MW * T * 0.44;
+  for (let k = 0; k < 30; k++) {
+    const x = cx + Math.cos(a + k * 0.07 * (k % 2 ? 1 : -1)) * R0, y = cy + Math.sin(a + k * 0.07 * (k % 2 ? 1 : -1)) * R0;
+    const np = nearestPassable(tileOf(x), tileOf(y), 8, 1); if (!np || !isDeep(np[0], np[1])) continue;
+    const u = mkUnit(G.deep, 'leviathan', (np[0] + 0.5) * T, (np[1] + 0.5) * T);
+    const kh = {easy: 0.7, normal: 1, hard: 1.3}[G.set.diff] || 1; u.hpx = kh; u.hp *= kh;
+    u.gx = cx * 2 - u.x; u.gy = cy * 2 - u.y; u.leaveT = G.time + 210; u.ang = Math.atan2(u.gy - u.y, u.gx - u.x);
+    G.storms.push({x: u.x, y: u.y, r: 5.5 * T, until: G.time + 220, owner: -1, sp: 0, born: G.time, lev: u.id});
+    news('🐋 The Storm Leviathan rises with the monsoon!', '#9ad8ff');
+    if (!G.demo) stewardSay('s2_lev', SBRIEF22.leviathan, u.x, u.y, 1e9);
+    return u;
+  }
+  return null;
+}
+function levStep(u, st, dt) {
+  // it leaves when it reaches the far side of the sea
+  if (G.time > u.leaveT || dist(u.x, u.y, u.gx, u.gy) < 6 * T) {
+    u.dead = 1; G.dirty = true; G.byId.delete(u.id);
+    if (isVisible(u) || G.time > u.leaveT) news('🐋 The Storm Leviathan sinks back into the deep.', '#9ad8ff');
+    return;
+  }
+  let t = u.tid && get(u.tid);
+  if (t && (t.dead || t.dive || dist(u.x, u.y, t.x, t.y) > st.sight * T * 1.3)) { t = null; u.tid = 0; }
+  if (!t && u.scanT <= 0) { u.scanT = 0.6; t = findTarget(u, st.sight * T); u.tid = t ? t.id : 0; }
+  let gx = u.gx, gy = u.gy;
+  if (t) {
+    u.aim = Math.atan2(t.y - u.y, t.x - u.x);
+    if (dist(u.x, u.y, t.x, t.y) - u.r - t.r <= st.range) {
+      if (u.cd <= 0) { fire(u, t, st); u.cd = st.cd; if (inView(u.x, u.y)) { shake(4); sfx('roar', t.x, t.y); } }
+      return;
+    }
+    gx = t.x; gy = t.y;
+  }
+  // swim straight for its goal, nosing round islands
+  const want = Math.atan2(gy - u.y, gx - u.x), sp = st.speed * dt * (t ? 1.3 : 1);
+  for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) {
+    const a = want + da, px = u.x + Math.cos(a) * 2.2 * T, py = u.y + Math.sin(a) * 2.2 * T;
+    if (!navP(tileOf(px), tileOf(py))) continue;
+    u.ang = angLerp(u.ang, a, dt * 2); u.x += Math.cos(u.ang) * sp; u.y += Math.sin(u.ang) * sp;
+    break;
+  }
+  u.x = clamp(u.x, T, (MW - 1) * T); u.y = clamp(u.y, T, (MH - 1) * T);
+}
+function leviathanSlain(e, by) {
+  news('🐋 The Storm Leviathan is slain' + (by === 0 ? ' by your fleet!' : by >= 0 && G.players[by] && !G.players[by].beast ? ' by the ' + clanShort(by) + '!' : '!'), '#ffd27a');
+  shake(14); sfx('collapse'); explode(e.x, e.y, 60, false, 'blood');
+  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU, np = nearestPassable(tileOf(e.x + Math.cos(a) * 2 * T), tileOf(e.y + Math.sin(a) * 2 * T), 5, 1); if (np) mkRes({kind: 'wreck', tx: np[0], ty: np[1], amount: 300, max: 400}); }
+  if (by >= 0 && G.players[by] && !G.players[by].wild && !G.players[by].beast) { G.spice[by] = (G.spice[by] || 0) + 200; if (by === 0) { G.sq.lev = 1; toast('🐋 +200 spice glory for slaying the Leviathan!', 'good'); } }
+  for (const s of G.storms) if (s.lev === e.id) s.until = G.time + 4;
+}
+
+/* ---------- convoy contracts ---------- */
+const freePorts = () => G.ents.filter(e => e.k === 'b' && !e.dead && BS(e).port && e.owner === G.neutral);
+const portName = b => b ? (b.pname || BS(b).name) : '?';
+function postContract() {
+  const ps = freePorts(); if (ps.length < 2) return;
+  let best = null;
+  for (let k = 0; k < 8; k++) { const a = ps[Math.random() * ps.length | 0], b = ps[Math.random() * ps.length | 0]; if (a === b) continue; const d = dist(a.x, a.y, b.x, b.y) / T; if (d >= 24 && (!best || Math.random() < 0.5)) best = {a, b, d}; }
+  if (!best) return;
+  const reward = Math.round((140 + best.d * 4) / 10) * 10;
+  G.con = {a: best.a.id, b: best.b.id, reward, glory: 80, until: G.time + 300, state: 'open', ship: 0, posted: G.time};
+  news('📜 Contract at ' + portName(best.a) + ': carry spice to ' + portName(best.b) + ' for ' + reward + '🪙', '#ffe08a');
+  if (!G.demo) stewardSay('s2_con', SBRIEF22.contract, best.a.x, best.a.y, 1e9);
+}
+function takeContract(u) {
+  const C = G.con; if (!C || C.state !== 'open') return 'No contract is open';
+  if (!US(u).trade) return 'Only trade ships can carry a contract';
+  C.state = 'go'; C.ship = u.id; u.o = {t: 'contract', ph: 'a'}; u.path = null;
+  return '';
+}
+function conStep(u, st, dt, spd) {
+  const C = G.con;
+  if (!C || C.ship !== u.id || (C.state !== 'go' && C.state !== 'carry')) { u.o = {t: 'idle'}; u.path = null; u.spiceC = 0; return; }
+  const tgt = get(u.o.ph === 'a' ? C.a : C.b);
+  if (!tgt) { endContract(false, 'The port is gone'); return; }
+  if (edgeDist(u.x, u.y, tgt) <= u.r + 30) {
+    u.path = null;
+    if (u.o.ph === 'a') {
+      u.o.ph = 'b'; u.spiceC = 1; C.state = 'carry';
+      if (u.owner === 0) { toast('Spice loaded at ' + portName(tgt) + '. Sail for ' + portName(get(C.b)) + '! Pirates are on the hunt.', 'good'); sfx('coin', u.x, u.y); }
+      interceptors(u, tgt, get(C.b));
+    } else {
+      const p = G.players[u.owner]; p.res.gold += C.reward; G.spice[u.owner] = (G.spice[u.owner] || 0) + C.glory; u.spiceC = 0;
+      if (u.owner === 0) { G.sq.conv++; floatText(u.x, u.y - 26, '+' + C.reward + '🪙 +' + C.glory + '🌶', '#ffe08a'); toast('📜 Contract complete! +' + C.reward + '🪙 and +' + C.glory + ' spice glory', 'good'); sfx('fanfare'); }
+      G.con = null; G.conNext = G.time + 90; u.o = {t: 'idle'};
+    }
+    return;
+  }
+  if (!u.path || G.time > (u.repT || 0)) { setPath(u, tgt.x, tgt.y, tgt); u.repT = G.time + 4 + Math.random(); }
+  moveStep(u, dt, spd);
+}
+// a pirate crew lies in wait along the route
+function interceptors(u, a, b) {
+  if (!b) return;
+  const n = {easy: 1, normal: 2, hard: 3}[G.set.diff] || 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  for (let k = 0; k < n; k++) {
+    const d = (12 + k * 2) * T, x = a.x + Math.cos(ang + (k - 1) * 0.35) * d, y = a.y + Math.sin(ang + (k - 1) * 0.35) * d;
+    const np = nearestPassable(tileOf(x), tileOf(y), 8, 1); if (!np) continue;
+    const s = mkUnit(G.deep, 'sloop', (np[0] + 0.5) * T, (np[1] + 0.5) * T, 'pirate');
+    s.lifeT = G.time + 150; s.o = {t: 'attack', id: u.id}; s.path = null; s.corsair = 1;
+  }
+  if (u.owner === 0) news('☠ Corsairs have been sighted on the convoy route!', '#ff9a7a');
+}
+function endContract(ok, why) {
+  const C = G.con; if (!C) return;
+  const s = get(C.ship); if (s) { s.spiceC = 0; if (s.o.t === 'contract') s.o = {t: 'idle'}; }
+  if (C.ship) toast('📜 Contract failed: ' + why, 'bad');
+  G.con = null; G.conNext = G.time + 90;
+}
+function contractTick() {
+  const C = G.con;
+  if (!C) { if (G.time > (G.conNext || 150)) postContract(); return; }
+  if (G.time > C.until) {
+    // the free ports hand an unfinished job to a rival clan
+    const ais = G.players.filter(p => p.ai && p.alive);
+    if (C.state === 'open' && ais.length) { const p = ais[Math.random() * ais.length | 0]; G.spice[p.id] = (G.spice[p.id] || 0) + C.glory * 0.75; p.res.gold += C.reward; news('📜 The ' + clanShort(p.id) + ' ran the spice contract to ' + portName(get(C.b)) + '.', '#e8d8a0'); G.con = null; G.conNext = G.time + 90; return; }
+    endContract(false, 'time ran out'); return;
+  }
+  if (C.state !== 'open') { const s = get(C.ship); if (!s || s.dead) endContract(false, 'the ship was lost'); }
+}
+
+/* ---------- captains ---------- */
+function capPower(u, t, k) {
+  const view = inView(u.x, u.y), foes = r => { const out = []; query(u.x, u.y, r, e => { if (e.k === 'u' && !e.dead && e.nav && isEnemy(u, e) && !e.dive && dist(e.x, e.y, u.x, u.y) <= r) out.push(e); }); return out; };
+  if (k === 'bribe') {
+    const p = G.players[u.owner], tg = foes(7 * T).filter(e => !US(e).flag && !US(e).deep && e.race !== 'wild' && e.owner !== G.deep).sort((a, b) => dist(a.x, a.y, u.x, u.y) - dist(b.x, b.y, u.x, u.y))[0];
+    if (!tg) { if (u.owner === 0) toast('No enemy ship close enough to bribe', 'bad'); u.pcd = G.time + 2; return; }
+    if (p.res.gold < 150) { if (u.owner === 0) toast('A bribe costs 150🪙', 'bad'); u.pcd = G.time + 2; return; }
+    p.res.gold -= 150; captureShip(tg, u.owner); if (view) floatText(tg.x, tg.y - 30, 'BRIBED!', '#ffe08a');
+    return;
+  }
+  if (k === 'harpoon' || k === 'ram') {
+    const tg = t && !t.dead ? t : foes(8 * T)[0] || findTarget(u, 8 * T);
+    if (!tg) { if (u.owner === 0) toast('No target in reach', 'bad'); u.pcd = G.time + 2; return; }
+    if (k === 'harpoon') { const big = tg.race === 'deep' || tg.race === 'wild'; damage(tg, big ? 1050 : 350, u, null); if (view) { sfx('clang', tg.x, tg.y); G.rings.push({x: tg.x, y: tg.y, r: 6, max: 40, t: 0.4, c: '#e8e8ff'}); } return; }
+    // the ram: the flagship surges alongside its target and smashes into it
+    const a = Math.atan2(tg.y - u.y, tg.x - u.x), d = Math.max(0, dist(u.x, u.y, tg.x, tg.y) - u.r - tg.r - 4), np = nearestPassable(tileOf(u.x + Math.cos(a) * d), tileOf(u.y + Math.sin(a) * d), 2, 1);
+    if (np && dist(u.x, u.y, tg.x, tg.y) < 9 * T) { u.x = (np[0] + 0.5) * T; u.y = (np[1] + 0.5) * T; u.ang = a; u.path = null; }
+    damage(tg, 300, u, null);
+    for (const e of foes(3 * T)) if (e !== tg) { damage(e, 80, u, null); const b = Math.atan2(e.y - u.y, e.x - u.x), np2 = nearestPassable(tileOf(e.x + Math.cos(b) * 1.5 * T), tileOf(e.y + Math.sin(b) * 1.5 * T), 2, 1); if (np2) { e.x = (np2[0] + 0.5) * T; e.y = (np2[1] + 0.5) * T; } }
+    if (view) { shake(6); sfx('collapse', tg.x, tg.y); spark(tg.x, tg.y, '#ffe8b0', 10); }
+    return;
+  }
+  if (k === 'chain') {
+    const fs = foes(6.5 * T); for (const e of fs) { damage(e, 60, u, null); e.slowT = G.time + 10; }
+    if (view) { G.rings.push({x: u.x, y: u.y, r: 10, max: 6.5 * T, t: 0.5, c: '#c8c8c8'}); sfx('clang', u.x, u.y); }
+    if (u.owner === 0 && !fs.length) toast('No enemy ships in reach', 'bad');
+    return;
+  }
+  if (k === 'tide') {
+    query(u.x, u.y, 8 * T, e => { if (e.k === 'u' && !e.dead && e.nav && e.owner === u.owner && dist(e.x, e.y, u.x, u.y) < 8 * T) { e.hp = Math.min(maxHP(e), e.hp + maxHP(e) * 0.4); e.stormT = 0; e.slowT = 0; } });
+    if (view) { G.rings.push({x: u.x, y: u.y, r: 10, max: 8 * T, t: 0.7, c: '#c8b0ff'}); sfx('chime', u.x, u.y); }
+  }
+}
+const CAP_POWERS = ['bribe', 'harpoon', 'ram', 'chain', 'tide'];
+// rival captains use their powers when it pays
+function aiCaptains() {
+  for (const u of G.ents) {
+    if (u.k !== 'u' || u.dead || !US(u).flag || !G.players[u.owner].ai || G.time < (u.pcd || 0)) continue;
+    const k = US(u).power; let n = 0, hurt = 0;
+    query(u.x, u.y, 8 * T, e => { if (e.k !== 'u' || e.dead || !e.nav || dist(e.x, e.y, u.x, u.y) > 7 * T) return; if (isEnemy(u, e) && !e.dive) n++; else if (e.owner === u.owner && e.hp < maxHP(e) * 0.5) hurt++; });
+    if (k === 'tide' ? hurt >= 2 : k === 'chain' ? n >= 2 : n >= 1) castPower(u, findTarget(u, 8 * T));
+  }
+}
+
+/* ---------- the Spice Race ---------- */
+function spiceTick() {
+  if (!spiceCh()) return;
+  G.spice = G.spice || [];
+  for (const b of spiceSites()) if (b.owner !== G.neutral && G.players[b.owner] && G.players[b.owner].alive) G.spice[b.owner] = (G.spice[b.owner] || 0) + SPICE_RATE * BS(b).spice;
+  // seasons: the monsoon every autumn, and the Leviathan with it from the second year
+  if (G.lastSeason !== G.season) {
+    G.lastSeason = G.season;
+    if (sIdx() === 2) {
+      news('🌀 The monsoon blows! Storms sweep the sea all autumn.', '#9ad8ff');
+      if (!G.demo) { stewardSay('s2_mon', SBRIEF22.monsoon, null, null, 1e9); lesson('monsoon'); }
+      G.stormNext = Math.min(G.stormNext || 0, G.time + 6);
+      if (yearNo() >= 2 && !leviathanOf()) spawnLeviathan();
+    }
+  }
+  contractTick();
+  // corsairs sail off when their hunt is over
+  for (const u of G.ents) if (u.k === 'u' && !u.dead && u.corsair && G.time > u.lifeT) { u.dead = 1; G.dirty = true; G.byId.delete(u.id); }
+  spiceAI();
+  if (!G.demo) {
+    if (G.time > 30 && CURM && !G.stw.s2_cur && myShips().some(onCurrent)) { G.stw.s2_cur = 1; lesson('current'); }
+    for (const b of spiceSites()) if (isVisible(b)) { stewardSay('s2_spice', SBRIEF22.spice, b.x, b.y, 1e9); break; }
+    const lead = G.players.filter(p => p.ai && p.alive).sort((a, b) => spiceOf(b.id) - spiceOf(a.id))[0];
+    if (lead && spiceOf(lead.id) > spiceOf(0) + 150 && spiceOf(lead.id) > 300) stewardSay('s2_lead', SBRIEF22.lead, null, null, 1e9);
+  }
+}
+// rival clans send squadrons to claim spice gardens; raiders go for whoever leads
+function spiceAI() {
+  if (G.demo) return;
+  const sites = spiceSites(), lead = G.players.filter(p => !p.wild && !p.beast && p.alive).sort((a, b) => spiceOf(b.id) - spiceOf(a.id))[0];
+  for (const p of G.players) {
+    if (!p.ai || !p.alive || G.time < (p.ai.spiceT || 170 + p.id * 25)) continue;
+    p.ai.spiceT = G.time + rnd(30, 50);
+    const hq = hqOf(p.id); if (!hq) continue;
+    // a rival is content with a couple of gardens early on, unless someone else is running away with the race
+    const mine = sites.filter(b => b.owner === p.id).length, cap = 1 + Math.floor(G.time / 420) + (lead && lead.id !== p.id && spiceOf(lead.id) > spiceOf(p.id) + 250 ? 1 : 0);
+    if (mine >= cap) continue;
+    const raider = CLANS[p.race].raider, early = G.time < aiD().first;
+    const ok = b => b.owner !== p.id && (b.owner === G.neutral || (!early && !atPeace(p.id, b.owner) && (raider || b.owner === (lead && lead.id) || G.players[b.owner].race === 'pirate')));
+    const cands = sites.filter(ok).sort((a, b) => (dist(a.x, a.y, hq.x, hq.y) - (BS(a).spice - 1) * 20 * T) - (dist(b.x, b.y, hq.x, hq.y) - (BS(b).spice - 1) * 20 * T));
+    const tgt = cands[0]; if (!tgt) continue;
+    const ships = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === p.id && e.nav && US(e).dmg > 0 && (e.o.t === 'idle' || (e.o.t === 'amove' && !e.spiceGo)) && !US(e).trade);
+    if (ships.length < 2) continue;
+    const go = ships.sort((a, b) => dist(a.x, a.y, tgt.x, tgt.y) - dist(b.x, b.y, tgt.x, tgt.y)).slice(0, Math.max(2, Math.ceil(ships.length * 0.6)));
+    const np = nearestPassable(tileOf(tgt.x), tileOf(tgt.y), 6, 1); if (!np) continue;
+    orderUnits(go, 'amove', (np[0] + 0.5) * T, (np[1] + 0.5) * T);
+    for (const s of go) s.spiceGo = tgt.id;
+  }
+}
+function spiceObjectives() {
+  const q = G.sq;
+  q.spice1 = q.spice1 || +spiceSites().some(b => b.owner === 0);
+  q.fort = q.fort || +G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'seafort' && e.built);
+  q.cap = q.cap || +G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).flag);
+  q.yard = q.yard || +G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'shipyard' && e.built);
+  if (q.spice1 && !G.stw.s2_fort) stewardSay('s2_fort', SBRIEF22.fort, null, null, 1e9);
+  if (q.yard && G.time > 200 && !G.stw.s2_cap) stewardSay('s2_cap', SBRIEF22.captain, null, null, 1e9);
+}
+function spiceCheckEnd() {
+  const goal = spiceGoal();
+  if (spiceOf(0) >= goal) { gameOver(true); return true; }
+  const r = G.players.find(p => p.ai && p.alive && spiceOf(p.id) >= goal);
+  if (r) { G.spiceWinner = r.id; gameOver(false, 'spice'); return true; }
+  return false;
+}
+// a new Spice Isles map: no Kraken, named free ports, the currents and the race table
+function spiceWorld() {
+  G.mawAt = null; G.krakenDead = 1;
+  for (const e of G.ents) if (e.k === 'u' && e.type === 'kraken') { e.dead = 1; G.byId.delete(e.id); }
+  G.ents = G.ents.filter(e => !e.dead);
+  freePorts().forEach((b, i) => { b.pname = PORT_NAMES[i % PORT_NAMES.length]; });
+  G.spice = G.players.map(() => 0); G.conNext = 150; G.con = null; G.lastSeason = G.season;
+  Object.assign(G.sq, {spice1: 0, fort: 0, cap: 0, conv: 0, lev: 0});
+  currentsInit(G.seed);
+}
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
 function ell(c, x, y, rx, ry, f, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -4211,7 +4575,7 @@ function drawBuilding(c, race, type, s, col, tm, b) {
   const S = STYLE[race] || STYLE.human, h = s / 2, st = CLANS[race].b[type];
   if (race === 'drake') { drawBrood(c, type, s, tm, b); return; }
   if (CLANS[race].sea) { drawSeaBuilding(c, race, type, s, col, tm, b); return; }
-  if (race === 'free' && (type === 'freeport' || type === 'shrine')) { drawSeaSite(c, type, s, col, tm, b); return; }
+  if (race === 'free' && (type === 'freeport' || type === 'shrine' || type === 'spice' || type === 'crown')) { drawSeaSite(c, type, s, col, tm, b); return; }
   if (st.wall) { drawWall(c, s, S, b, CLANS[race].style); return; }
   if (race === 'free') { if (type === 'hermit') { drawHermit(c, s, col, tm, b); if (b && b.cap > 0 && b.owner === G.neutral) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-h + 4, h + 2, s - 8, 5); c.fillStyle = TEAM[b.capO] || '#fff'; c.fillRect(-h + 5, h + 3, (s - 10) * clamp(b.cap / 12, 0, 1), 3); } return; } drawSite(c, type, s, col, tm, b); return; }
   const style = CLANS[race].style;
@@ -4459,7 +4823,7 @@ function seaBase(c, x0, y0, x1, y1, tt, P) {
 
 /* ---------- ships ---------- */
 function drawSeaUnit(c, u, col, tm) {
-  if (u.race === 'deep') { if (u.type === 'kraken') drawKraken(c, u, tm); else drawSerpent(c, u, tm); return; }
+  if (u.race === 'deep') { if (u.type === 'kraken') drawKraken(c, u, tm); else if (u.type === 'leviathan') drawLeviathan(c, u, tm); else drawSerpent(c, u, tm); return; }
   if (u.race === 'wild') { drawWhale(c, u, tm); return; }
   drawShip(c, u, col, tm);
 }
@@ -4517,6 +4881,10 @@ function drawShip(c, u, col, tm) {
   poly(c, [0, -1.5, 11, Math.sin(tm * 8 + (u.id || 0)) * 1.5, 0, 1.5], col); c.restore();
   c.restore();
   if (u.buffT > (G ? G.time : 0)) glow(c, 0, 0, r * 1.6, '#ffb040', 0.3);
+  if (u.slowT > (G ? G.time : 0)) { c.strokeStyle = 'rgba(200,200,200,.7)'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r * (0.6 + i * 0.2), tm * 3 + i, tm * 3 + i + 1.2); c.stroke(); } }
+  // a captain's flagship: a gilded hull and a great banner at the masthead
+  if (st.flag) { c.save(); c.translate(0, bob - r * 0.2); poly(c, [0, -r - 18, 0, -r - 4, 14, -r - 11 + Math.sin(tm * 5) * 2], col); line(c, 0, -r - 18, 0, -r + 2, '#3a2a18', 1.4); circ(c, 5, -r - 11, 2.2, '#ffe08a'); c.restore(); glow(c, 0, 0, r * 1.3, '#ffe08a', 0.12 + 0.05 * Math.sin(tm * 2)); }
+  if (u.spiceC) { rrf(c, -7, -r - 12, 14, 9, 3, 'rgba(0,0,0,.55)'); c.font = '8px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('🌶', 0, -r - 5); }
   if (u.cargo && u.cargo.length) { c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.6)'; rrf(c, -9, -r - 14, 18, 11, 4, 'rgba(0,0,0,.55)'); c.fillStyle = '#fff'; c.fillText('👥' + u.cargo.length, 0, -r - 5); }
 }
 function drawWhale(c, u, tm) {
@@ -4542,6 +4910,29 @@ function drawSerpent(c, u, tm) {
   ell(c, r * 0.45, hy, r * 0.6, r * 0.4, '#2a6a5a'); circ(c, r * 0.6, hy - r * 0.2, 2.2, '#ffe040'); circ(c, r * 0.6, hy + r * 0.2, 2.2, '#ffe040');
   if (u.cd > US(u).cd * 0.7) { poly(c, [r * 0.95, hy - 4, r * 1.3, hy, r * 0.95, hy + 4], '#8a1a1a'); }
   c.restore();
+}
+function drawLeviathan(c, u, tm) {
+  const r = u.r, ang = u.ang || 0, sw = Math.sin(tm * 1.6) * 0.3, atk = u.cd > US(u).cd * 0.65;
+  glow(c, 0, 0, r * 2.4, '#6ab8ff', 0.18 + 0.08 * Math.sin(tm * 3));
+  c.save(); c.rotate(ang);
+  ell(c, 4, 6, r * 1.5, r * 0.62, 'rgba(0,15,35,.45)');
+  // tail flukes and the long body
+  c.save(); c.translate(-r * 1.25, 0); c.rotate(sw); poly(c, [0, 0, -r * 0.7, -r * 0.75, -r * 0.45, 0, -r * 0.7, r * 0.75], '#1e2c44'); c.restore();
+  ell(c, 0, 0, r * 1.45, r * 0.6, '#24344e'); ell(c, r * 0.15, 0, r * 1.15, r * 0.4, '#2e4462');
+  // fins
+  poly(c, [r * 0.2, -r * 0.5, -r * 0.25, -r * 1.05 + sw * 8, -r * 0.35, -r * 0.45], '#1e2c44'); poly(c, [r * 0.2, r * 0.5, -r * 0.25, r * 1.05 - sw * 8, -r * 0.35, r * 0.45], '#1e2c44');
+  // storm-runes crackle along its back
+  c.strokeStyle = 'rgba(150,220,255,' + (0.55 + 0.35 * Math.sin(tm * 7)) + ')'; c.lineWidth = 2; c.beginPath();
+  for (let i = 0; i < 6; i++) { const x = r * 0.9 - i * r * 0.38; c.moveTo(x, -r * 0.12); c.lineTo(x - r * 0.12, r * 0.05); c.lineTo(x - r * 0.2, -r * 0.1); }
+  c.stroke();
+  // the great jaw opens when it strikes
+  const jaw = atk ? 0.35 : 0.08;
+  poly(c, [r * 1.35, 0, r * 1.75, -r * jaw, r * 1.2, -r * 0.3], '#1a2638'); poly(c, [r * 1.35, 0, r * 1.75, r * jaw, r * 1.2, r * 0.3], '#1a2638');
+  if (atk) poly(c, [r * 1.38, -r * 0.05, r * 1.7, -r * jaw * 0.6, r * 1.7, r * jaw * 0.6, r * 1.38, r * 0.05], '#8a1a2a');
+  circ(c, r * 1.15, -r * 0.24, 3, '#9ae8ff'); circ(c, r * 1.15, r * 0.24, 3, '#9ae8ff');
+  c.restore();
+  // a spout of spray
+  if ((tm % 4) < 1) { const f = tm % 4; c.globalAlpha = 1 - f; for (let i = 0; i < 7; i++) circ(c, (i - 3) * 4 * f, -r * 0.4 - f * 30 - Math.abs(i - 3) * 3, 3, '#e0f4ff'); c.globalAlpha = 1; }
 }
 function drawKraken(c, u, tm) {
   const r = u.r, hurt = 1 - u.hp / maxHP(u), atk = u.cd > US(u).cd * 0.6;
@@ -4614,6 +5005,16 @@ function drawSeaBuilding(c, race, type, s, col, tm, b) {
       const a = b ? b.aim : 0.5; c.save(); c.rotate(a); rrf(c, -4, -5, 20, 10, 3, '#2a2a2e'); circ(c, 16, 0, 3, '#111'); rrf(c, -6, -7, 8, 14, 2, '#5a3e24'); c.restore();
       break;
     }
+    case 'seafort': {
+      // a star fort: five bastions round a keep, cannon on the walls
+      ell(c, 0, 5, h, h * 0.8, 'rgba(0,0,0,.28)');
+      const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr0 = i % 2 ? h * 0.62 : h * 0.98; pts.push(Math.cos(a) * rr0, Math.sin(a) * rr0 * 0.82); }
+      poly(c, pts, shade(S.stone, -0.2)); c.save(); c.scale(0.86, 0.86); poly(c, pts, S.stone); c.restore();
+      rrf(c, -h * 0.34, -h * 0.4, h * 0.68, h * 0.62, 3, shade(S.stone, 0.12)); rrf(c, -h * 0.34, -h * 0.4, h * 0.68, 5, 2, shade(S.stone, -0.1));
+      const a = b ? b.aim : 0.5; for (let i = 0; i < 5; i++) { const ba = i / 5 * TAU - Math.PI / 2, bx = Math.cos(ba) * h * 0.78, by = Math.sin(ba) * h * 0.64; c.save(); c.translate(bx, by); c.rotate(a); rrf(c, -3, -3, 12, 6, 2, '#2a2a2e'); c.restore(); }
+      line(c, 0, -h * 0.4, 0, -h - 10, '#4a3420', 1.6); poly(c, [0, -h - 10, 13, -h - 7 + Math.sin(tm * 4) * 1.5, 0, -h - 3], col);
+      break;
+    }
     case 'lighthouse': {
       rrf(c, -h + 6, h - 14, s - 12, 10, 3, S.stone);
       const tw = 10; for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#f0ece4' : '#c8403a'; c.fillRect(-tw + i * 0.6, h - 14 - (i + 1) * 9, (tw - i * 0.6) * 2, 9); }
@@ -4633,6 +5034,21 @@ function drawSeaBuilding(c, race, type, s, col, tm, b) {
 // free ports and moonstone shrines
 function drawSeaSite(c, type, s, col, tm, b) {
   const h = s / 2;
+  if (type === 'spice' || type === 'crown') {
+    // terraced gardens of pepper and clove, drying racks and a little pagoda storehouse
+    const held = b && b.owner !== G.neutral, crown = type === 'crown';
+    ell(c, 0, 4, h * 0.98, h * 0.78, 'rgba(0,0,0,.22)');
+    for (let i = 0; i < 3; i++) ell(c, 0, h * 0.3 - i * h * 0.28, h * (0.95 - i * 0.2), h * (0.42 - i * 0.07), ['#6a8a3a', '#7a9a44', '#8aaa50'][i]);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = Math.cos(a) * h * 0.72, y = Math.sin(a) * h * 0.36 + h * 0.12; circ(c, x, y, 3.2, i % 3 ? '#3a6a2a' : '#c8402a'); circ(c, x - 1, y - 1, 1.2, i % 2 ? '#e86a3a' : '#5a8a3a'); }
+    rrf(c, -9, -h * 0.55, 18, 14, 2, crown ? '#b8402a' : '#c8a070');
+    poly(c, [-13, -h * 0.55, 0, -h * 0.55 - 10, 13, -h * 0.55], crown ? '#e8b040' : '#8a3a2a'); poly(c, [-9, -h * 0.55 - 6, 0, -h * 0.55 - 14, 9, -h * 0.55 - 6], crown ? '#e8b040' : '#8a3a2a');
+    for (let i = 0; i < 3; i++) { line(c, h * 0.45 + i * 6, h * 0.3, h * 0.45 + i * 6, h * 0.05, '#6a4a2a', 1.2); ell(c, h * 0.45 + i * 6, h * 0.05, 2.6, 1.4, ['#c8402a', '#e8b040', '#8a5a2a'][i]); }
+    if (crown) glow(c, 0, -h * 0.3, h * 1.3, '#ffcf6a', 0.25 + 0.1 * Math.sin(tm * 2));
+    // the banner of whoever holds it
+    line(c, -h * 0.6, h * 0.2, -h * 0.6, -h * 0.7, '#4a3420', 1.4); poly(c, [-h * 0.6, -h * 0.7, -h * 0.6 + 14, -h * 0.66 + Math.sin(tm * 4) * 1.5, -h * 0.6, -h * 0.58], held ? col : '#e8e0c8');
+    if (b && b.cap > 0 && b.owner === G.neutral) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-h + 4, h + 2, s - 8, 5); c.fillStyle = TEAM[b.capO] || '#fff'; c.fillRect(-h + 5, h + 3, (s - 10) * clamp(b.cap / 12, 0, 1), 3); }
+    return;
+  }
   if (type === 'freeport') {
     c.fillStyle = '#7a5a38'; c.fillRect(-h + 2, h - 8, s - 4, 7);
     const cols = ['#c8403a', '#e8b84a', '#3a8ab0', '#5aa04a', '#8a6ad8'];
@@ -4651,6 +5067,18 @@ function drawSeaSite(c, type, s, col, tm, b) {
 
 /* ---------- the whirlpool, storms and shots ---------- */
 function sailUnder(c, tm) {
+  // trade-wind currents: bright streaks racing along their lanes
+  if (CURL.length) {
+    c.lineCap = 'round';
+    for (const pts of CURL) for (let i = 0; i < pts.length; i += 3) {
+      const [x, y] = pts[i]; if (!inView(x, y, 30)) continue;
+      const j = tileOf(y) * MW + tileOf(x); if (!CURM[j]) continue;
+      const ph = ((tm * 0.9 + i * 0.13) % 1), a = CURA[j], d = (ph - 0.5) * 3 * T, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+      c.strokeStyle = 'rgba(225,245,255,' + (0.35 * Math.sin(ph * Math.PI)) + ')'; c.lineWidth = 2;
+      for (const o of [-T * 0.9, T * 0.9]) { const ox = -Math.sin(a) * o, oy = Math.cos(a) * o; c.beginPath(); c.moveTo(px + ox - Math.cos(a) * 9, py + oy - Math.sin(a) * 9); c.lineTo(px + ox + Math.cos(a) * 9, py + oy + Math.sin(a) * 9); c.stroke(); }
+    }
+    c.lineCap = 'butt';
+  }
   const M = G.mawAt; if (!M || !inView(M.x, M.y, 260)) return;
   c.save(); c.translate(M.x, M.y);
   for (let i = 0; i < 5; i++) {
@@ -4670,8 +5098,8 @@ function sailOver(c, tm) {
     for (let i = 0; i < 40; i++) { const a = hash2(i, 3, s.born | 0) * TAU, rr0 = Math.sqrt(hash2(i, 7, s.born | 0)) * s.r, x = s.x + Math.cos(a) * rr0, y = s.y + Math.sin(a) * rr0 * 0.8 + ((tm * 220 + i * 37) % 40) - 20; c.moveTo(x, y); c.lineTo(x - 4, y + 10); }
     c.stroke();
     // clouds
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + tm * 0.05, d = s.r * (0.35 + 0.35 * hash2(i, 1, s.born | 0)); c.globalAlpha = 0.42; circ(c, s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8 - 20, s.r * 0.42, elf ? '#3a2a5a' : '#2a323c'); }
-    c.globalAlpha = 0.3; circ(c, s.x, s.y - 20, s.r * 0.6, elf ? '#4a3a6a' : '#3a424c'); c.globalAlpha = 1;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + tm * 0.05, d = s.r * (0.35 + 0.35 * hash2(i, 1, s.born | 0)); c.globalAlpha = s.lev ? 0.14 : 0.42; circ(c, s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8 - 20, s.r * 0.42, elf ? '#3a2a5a' : '#2a323c'); }
+    c.globalAlpha = s.lev ? 0.08 : 0.3; circ(c, s.x, s.y - 20, s.r * 0.6, elf ? '#4a3a6a' : '#3a424c'); c.globalAlpha = 1;
     if (s.flash) { c.strokeStyle = '#fffbe0'; c.lineWidth = 2.5; c.beginPath(); let x = s.fx, y = s.fy - 90; c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += rnd(-12, 12); y += 18; c.lineTo(x, y); } c.stroke(); glow(c, s.fx, s.fy, 60, '#fff8d0', s.flash * 3); }
   }
 }
@@ -5666,18 +6094,28 @@ function sailMainPanel() {
 }
 function sailSeaPage() {
   const k = krakenOf(), p = G.players[0], fish = seaFish() * 100, wh = whalesLeft(), g = SEA[pclan(0)].goal;
+  const sp = spiceCh(), lv = sp ? leviathanOf() : null, C = sp ? G.con : null;
   const rows = [
-    ['Wind', windName() + ' ' + windArrow() + ' · sail with it, not against it'],
-    ['Storms', G.storms.filter(s => s.owner < 0).length ? G.storms.filter(s => s.owner < 0).length + ' at sea: drifting with the wind' : 'clear skies'],
-    ['The Kraken', k ? Math.ceil(k.hp / maxHP(k) * 100) + '% · in the Maw at the heart of the sea' : 'slain!'],
+    ['Wind', windName() + ' ' + windArrow() + ' · sail with it, not against it' + (sp ? '; ride the currents' : '')],
+    ['Storms', (monsoon() ? '🌀 MONSOON · ' : '') + (G.storms.filter(s => s.owner < 0).length ? G.storms.filter(s => s.owner < 0).length + ' at sea: drifting with the wind' : 'clear skies')],
+    sp ? ['Spice Race', raceTable()] : ['The Kraken', k ? Math.ceil(k.hp / maxHP(k) * 100) + '% · in the Maw at the heart of the sea' : 'slain!'],
+    sp ? ['Contract', !C ? 'none posted (the free ports post one every few minutes)' : C.state === 'open' ? portName(get(C.a)) + ' → ' + portName(get(C.b)) + ' · ' + C.reward + '🪙 +' + C.glory + '🌶 · ' + Math.ceil(C.until - G.time) + 's left · select a trade ship and tap Contract' : C.state === 'go' ? 'your ship sails for ' + portName(get(C.a)) + ' (' + Math.ceil(C.until - G.time) + 's)' : 'spice aboard! deliver to ' + portName(get(C.b)) + ' (' + Math.ceil(C.until - G.time) + 's)'] : null,
+    sp ? ['Leviathan', lv ? Math.ceil(lv.hp / maxHP(lv) * 100) + '% · crossing the sea with the monsoon' : yearNo() < 2 ? 'sleeps until the second autumn' : 'in the deep; it returns each monsoon'] : null,
     ['Furs', Math.floor(p.res.coal) + '🦊 · free ports pay ' + furPrice(0).toFixed(1) + '🪙 each (bring them on trade ships)'],
     ['Your goal', g.d + ' (' + Math.min(g.n, goalVal()) + '/' + g.n + ')'],
     ['Voyages', G.sq.trips + ' trade · ' + Math.round(G.sq.loot) + ' loot & plunder · ' + G.sq.serp + ' serpents slain' + (G.sq.salvage ? ' · ' + Math.round(G.sq.salvage) + ' salvaged' : '')]
   ];
-  const head = headHTML(null, '🌊 The Shattered Isles', null, meter('Fish', fish, null, Math.round(fish) + '%') + meter('Whales', wh / Math.max(1, G.eco.whales0 || wh) * 100, null, wh + ' left') +
+  for (let i = rows.length - 1; i >= 0; i--) if (!rows[i]) rows.splice(i, 1);
+  const head = headHTML(null, sp ? '🌶 The Spice Isles' : '🌊 The Shattered Isles', null, meter('Fish', fish, null, Math.round(fish) + '%') + meter('Whales', wh / Math.max(1, G.eco.whales0 || wh) * 100, null, wh + ' left') +
     rows.map(r => '<div class="crow"><span>' + r[0] + '</span><i>' + r[1] + '</i></div>').join('') + '<div class="ecoL">' + SEA[pclan(0)].bonus + '</div>');
-  const grid = btn('lookkr', 'Find Kraken', {g: '🐙', dis: !k}) + btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('back', 'Back', {g: '↩'});
+  const grid = (sp ? btn('lookspice', 'Find Spice', {g: '🌶'}) + btn('lookcon', 'Contract', {g: '📜', dis: !C}) + btn('looklev', 'Leviathan', {g: '🐋', dis: !lv}) : btn('lookkr', 'Find Kraken', {g: '🐙', dis: !k})) + btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('back', 'Back', {g: '↩'});
   return [head, grid];
+}
+// every clan's spice glory, best first
+function raceTable() {
+  const goal = spiceGoal(), held = o => spiceSites().filter(b => b.owner === o).length;
+  return G.players.filter(p => !p.wild && !p.beast && !p.free && (p.alive || spiceOf(p.id))).sort((a, b) => spiceOf(b.id) - spiceOf(a.id))
+    .map(p => '<b style="color:' + TEAM[p.id] + '">' + (p.id === 0 ? 'You' : clanShort(p.id)) + '</b> ' + spiceOf(p.id) + ' (' + held(p.id) + '🌿)').join(' · ') + ' · goal ' + goal;
 }
 function sailUnitBtns(us) {
   const ships = us.filter(u => u.nav); if (!ships.length) return '';
@@ -5685,9 +6123,10 @@ function sailUnitBtns(us) {
   const car = ships.filter(s => cargoCap(s));
   if (car.length) { const n = car.reduce((a, s) => a + cargoN(s), 0), cap = car.reduce((a, s) => a + cargoCap(s), 0); g += btn('aboard', 'Take Aboard', {g: '⬆', cost: n + '/' + cap + ' aboard', dis: n >= cap}) + (n ? btn('land', 'Land Crew', {g: '⬇', cls: 'hot'}) : ''); }
   if (ships.some(s => US(s).trade)) g += btn('trade', 'Trade', {g: '⚖', cost: 'auto route', cls: ships.some(s => s.o.t === 'trade') ? 'grn' : ''});
+  if (spiceCh() && G.con && G.con.state === 'open' && ships.some(s => US(s).trade)) g += btn('contract', 'Contract', {g: '📜', cost: G.con.reward + '🪙 +' + G.con.glory + '🌶', cls: 'hot'});
   if (ships.some(s => US(s).dive)) { const d = ships.some(s => s.dive); g += btn('dive', d ? 'Surface' : 'Dive', {g: '🌊', cost: d ? 'unseen' : 'hide below', cls: d ? 'hot' : ''}); }
   const pw = ships.find(s => US(s).power);
-  if (pw) { const P = POWER[US(pw).power], wait = G.time < (pw.pcd || 0); g += btn('spow', P.n, {g: US(pw).power === 'horn' ? '📯' : '⛈', cost: wait ? Math.ceil(pw.pcd - G.time) + 's' : US(pw).power === 'storm' ? '40🧭' : '+30% fury', dis: wait, cls: wait ? '' : 'hot'}); }
+  if (pw) { const P = POWER[US(pw).power], wait = G.time < (pw.pcd || 0); g += btn('spow', P.n, {g: P.g || (US(pw).power === 'horn' ? '📯' : '⛈'), cost: wait ? Math.ceil(pw.pcd - G.time) + 's' : P.c || (US(pw).power === 'storm' ? '40🧭' : '+30% fury'), dis: wait, cls: wait ? '' : 'hot'}); }
   if (ships.some(s => US(s).worker)) g += btn('fishnow', 'Go Fishing', {g: '🐟'});
   return g;
 }
@@ -5707,6 +6146,10 @@ function sailAct(cmd, arg, us) {
   switch (cmd) {
     case 'sea': G.sel = []; G.page = 'sea'; uiDirty(); return;
     case 'lookkr': { const k = krakenOf(); if (k) { cam.x = k.x; cam.y = k.y; } return; }
+    case 'lookspice': { const ss = spiceSites(); if (!ss.length) return; G.spiceLook = ((G.spiceLook || 0) + 1) % ss.length; const b = ss[G.spiceLook]; cam.x = b.x; cam.y = b.y; toast(BS(b).name + ': ' + (b.owner === G.neutral ? 'unclaimed' : b.owner === 0 ? 'yours' : 'held by the ' + clanShort(b.owner))); return; }
+    case 'lookcon': { const C = G.con; if (!C) return; const b = get(C.state === 'carry' ? C.b : C.state === 'go' ? (get(C.ship) ? C.ship : C.a) : C.a); if (b) { cam.x = b.x; cam.y = b.y; } return; }
+    case 'looklev': { const l = leviathanOf(); if (l) { cam.x = l.x; cam.y = l.y; } return; }
+    case 'contract': { const s = ships.find(x => US(x).trade); if (!s) return; const why = takeContract(s); if (why) toast(why, 'bad'); else { toast('The ' + US(s).name + ' sails for ' + portName(get(G.con.a)) + ' to load the spice. Send an escort!', 'good'); sfx('ack'); } uiDirty(); return; }
     case 'fleet': {
       const f = myShips().filter(s => !US(s).worker);
       if (!f.length) { toast('No warships yet. Build a Shipyard on the shore.', 'bad'); return; }
@@ -5728,7 +6171,8 @@ function sailAct(cmd, arg, us) {
     case 'dive': { const d = !ships.some(s => s.dive); for (const s of ships) if (US(s).dive) { s.dive = d ? 1 : 0; if (d) { s.o = {t: 'move', x: s.x, y: s.y}; s.path = null; } } toast(d ? 'Wavedancers dive beneath the waves: unseen, but they cannot fight' : 'Wavedancers surface'); sfx('splash'); uiDirty(); return; }
     case 'spow': {
       const u = ships.find(s => US(s).power && G.time >= (s.pcd || 0)); if (!u) return;
-      const t = US(u).power === 'storm' ? findTarget(u, 10 * T) : null;
+      const t = US(u).power === 'storm' ? findTarget(u, 10 * T) : US(u).power === 'harpoon' || US(u).power === 'ram' ? findTarget(u, 8 * T) : null;
+      if ((US(u).power === 'harpoon' || US(u).power === 'ram') && !t) { toast('No enemy within reach', 'bad'); return; }
       if (US(u).power === 'storm' && !t) { toast('No enemy ship within reach to call a storm on', 'bad'); return; }
       castPower(u, t); uiDirty(); return;
     }
@@ -5755,7 +6199,14 @@ function sailTap(h, us, wx, wy) {
 function sailRenderObj(el) {
   const k = krakenOf(), g = SEA[pclan(0)].goal, q = G.sq;
   let h;
-  if (G.set.ch === 21) {
+  if (G.set.ch === 22) {
+    const goal = spiceGoal(), best = G.players.filter(p => p.ai && p.alive).sort((a, b) => spiceOf(b.id) - spiceOf(a.id))[0];
+    h = '<span class="lv">THE SPICE WINDS</span> · 🌶 ' + spiceOf(0) + (best ? ' · ' + clanShort(best.id) + ' ' + spiceOf(best.id) : '') + ' / ' + goal + (monsoon() ? ' · 🌀' : '') + (leviathanOf() ? ' · 🐋' : '');
+    if (G.newsNow && G.time < G.newsNow.until) h += '<div class="news" style="color:' + G.newsNow.c + '">' + G.newsNow.m + '</div>';
+    const L = ['Claim your first Spice Isle', 'Build a Sea Fort', 'Launch your Captain\'s flagship', 'Complete a convoy contract (' + Math.min(1, q.conv || 0) + '/1)', 'Win the Spice Race: ' + goal + ' glory (' + spiceOf(0) + ')'];
+    const done = [q.spice1, q.fort, q.cap, (q.conv || 0) >= 1, spiceOf(0) >= goal], cur = done.indexOf(false);
+    if (OBJ_OPEN) h += '<ol>' + L.map((t, i) => '<li class="' + (done[i] ? 'done' : i === cur ? 'cur' : '') + '">' + t + '</li>').join('') + '<li>Beware the monsoon each autumn' + (G.sq.lev ? '' : ', and the Leviathan it brings') + '</li></ol>';
+  } else if (G.set.ch === 21) {
     h = '<span class="lv">THE EDGE OF THE MAP</span> · ⛵ ' + myShips().filter(s => !US(s).worker).length + ' · ' + SEA[pclan(0)].g + ' ' + Math.min(g.n, goalVal()) + '/' + g.n + ' · 🐙 ' + (k ? Math.ceil(k.hp / maxHP(k) * 100) + '%' : 'slain');
     if (G.newsNow && G.time < G.newsNow.until) h += '<div class="news" style="color:' + G.newsNow.c + '">' + G.newsNow.m + '</div>';
     const cur = !q.yard ? 0 : q.ships < 3 ? 1 : !q.colony ? 2 : !goalDone() ? 3 : 4;
@@ -5773,11 +6224,13 @@ function sailRenderObj(el) {
 function sailGameOver(win, why) {
   const s = G.stats, q = G.sq, k = pclan(0), S = SEA[k], fish = seaFish();
   $('oNext').classList.add('hidden');
-  if (win && G.set.ch === 21) { try { localStorage.setItem('blw_sail2', '1'); } catch (e) {} }
-  $('oTitle').textContent = win ? (G.set.ch === 21 ? 'THE WAY IS OPEN' : 'MASTER OF THE SEAS') : 'LOST AT SEA';
+  if (win && G.set.ch === 21) { try { localStorage.setItem('blw_sail2', '1'); localStorage.setItem('blw_sclan', k); } catch (e) {} }
+  if (win && G.set.ch === 22) { try { localStorage.setItem('blw_sail3', '1'); localStorage.setItem('blw_sclan', k); } catch (e) {} }
+  const c22 = G.set.ch === 22, rival = G.spiceWinner != null ? clanShort(G.spiceWinner) : 'a rival clan';
+  $('oTitle').textContent = win ? (c22 ? 'LORDS OF THE SPICE WINDS' : G.set.ch === 21 ? 'THE WAY IS OPEN' : 'MASTER OF THE SEAS') : why === 'spice' ? 'THE SPICE IS LOST' : 'LOST AT SEA';
   $('oTitle').style.color = win ? '#8fe07a' : '#ff6a5a';
-  $('oSub').textContent = win ? (G.set.ch === 21 ? 'The Kraken of the Maw is dead and the passage to the far ocean lies open. ' + S.name + ' will sail it first. (Chapter 2, The Spice Winds, is coming soon.)' : 'No clan on the Shattered Isles can stand against ' + S.name + '.') : 'Your last harbour has fallen and the sea has closed over your clan\'s name.';
-  $('oStats').innerHTML = [['Time at sea', fmtTime(G.time)], ['Clan', S.short + ' · ' + S.cls], ['Ships and crew trained', s.trained], ['Trade voyages', q.trips + (q.tradeGold ? ' (' + Math.round(q.tradeGold) + '🪙)' : '')], ['Loot & plunder', Math.round(q.loot)], ['Ships captured', s.captured || 0], ['Serpents slain', q.serp], ['Salvage', Math.round(q.salvage || 0) + '🪙'], ['Fish landed', Math.round(s.fish || 0)], ['Fish left in the sea', Math.round(fish * 100) + '%'], ['Whales left', whalesLeft()], ['Units lost', s.lost]].map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
+  $('oSub').textContent = win ? (c22 ? S.name + ' won the Spice Race. Every free port flies your colours, and the spice of the world flows through your harbours. (Chapter 3, The Drowned Kingdom, is coming soon.)' : G.set.ch === 21 ? 'The Kraken of the Maw is dead and the passage to the far ocean lies open. ' + S.name + ' will sail it first. The Spice Winds await: Chapter 2 is now open on the menu.' : 'No clan on the Shattered Isles can stand against ' + S.name + '.') : why === 'spice' ? 'The ' + rival + ' reached ' + spiceGoal() + ' spice glory first and now rule the trade of the Spice Isles. Hold more gardens, and knock down theirs.' : 'Your last harbour has fallen and the sea has closed over your clan\'s name.';
+  $('oStats').innerHTML = [['Time at sea', fmtTime(G.time)], ['Clan', S.short + ' · ' + S.cls]].concat(c22 ? [['Spice glory', spiceOf(0) + ' / ' + spiceGoal()], ['Gardens held', spiceSites().filter(b => b.owner === 0).length], ['Contracts', q.conv || 0], ['Leviathan', q.lev ? 'slain!' : '-']] : []).concat([['Ships and crew trained', s.trained], ['Ships and crew trained', s.trained], ['Trade voyages', q.trips + (q.tradeGold ? ' (' + Math.round(q.tradeGold) + '🪙)' : '')], ['Loot & plunder', Math.round(q.loot)], ['Ships captured', s.captured || 0], ['Serpents slain', q.serp], ['Salvage', Math.round(q.salvage || 0) + '🪙'], ['Fish landed', Math.round(s.fish || 0)], ['Fish left in the sea', Math.round(fish * 100) + '%'], ['Whales left', whalesLeft()], ['Units lost', s.lost]]).map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
   const wl = whalesLeft();
   $('oLesson').innerHTML = '<h4>The sea you leave behind</h4>' + (fish > 0.7 && wl >= 6 ? 'The shoals are full and the whales still sing. You took from the sea only what it could give back.' : fish > 0.45 ? 'The sea is tired but alive. Some shoals and pods will need years to recover.' : 'The sea is emptied: shoals collapsed and the whales are almost gone. Even the ocean runs out.') + (G.eco.shoalsLost ? ' <b>' + G.eco.shoalsLost + '</b> shoal' + (G.eco.shoalsLost > 1 ? 's' : '') + ' died out.' : '') + (G.eco.herdsLost ? ' <b>' + G.eco.herdsLost + '</b> herd or pod' + (G.eco.herdsLost > 1 ? 's were' : ' was') + ' wiped out.' : '');
   $('over').classList.remove('hidden');
@@ -5786,11 +6239,11 @@ function sailGameOver(win, why) {
 }
 // the menu: choose a clan for the Age of Sail
 function sailClanBox(ch) {
-  const k = SETUP.sclan || 'merch', S = SEA[k], camp = SAIL_CAMPAIGN[0];
+  const k = SETUP.sclan || 'merch', S = SEA[k], camp = SAIL_CAMPAIGN.find(c => c.ch === ch) || SAIL_CAMPAIGN[0];
   const pick = '<div class="foeRow" id="sclanRow" style="margin-bottom:6px">' + SEA_CLANS.map(c => '<button class="foe' + (c === k ? ' on' : '') + '" data-sc="' + c + '"><img src="' + icon(c, 'u', SEA[c].ships.t1.key) + '">' + SEA[c].short + '</button>').join('') + '</div>';
   return pick + '<div class="ch"><img src="' + icon(k, 'b', 'hq') + '"><div><div class="ct" style="color:' + S.col + '">' + S.g + ' ' + S.short + ' · ' + S.cls + '</div><div class="cs">' + S.name + '</div></div></div>' +
-    [['Legend', S.myth], ['Economy', S.econ], ['Ships', S.mil + ' ' + S.ships.t1.name + ', ' + S.ships.t2.name + ', ' + S.ships.t3.name + '.'], ['Weakness', S.weak]].concat(ch === 21 ? [['Story', camp.t], ['Goal', camp.goal + ' Your clan\'s goal: ' + S.goal.d + '.']] : [['Open Seas', 'A free-play sandbox: no story, all five clans at sea. Trade, fish, raid and fight as you like.']]).map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') +
-    '<div class="crow"><span>Campaign</span><i>' + SAIL_CAMPAIGN.map((c, i) => (i ? '' : '<b>') + (i + 1) + '. ' + c.n + (i ? ' (soon)' : '</b>')).join(' · ') + '</i></div>';
+    [['Legend', S.myth], ['Economy', S.econ], ['Ships', S.mil + ' ' + S.ships.t1.name + ', ' + S.ships.t2.name + ', ' + S.ships.t3.name + '.'], ['Weakness', S.weak]].concat(ch === 22 ? [['Story', camp.t], ['Goal', camp.goal], ['Captain', SEA_CAP[k].name + ' on ' + SEA_CAP[k].ship + '. ' + SEA_CAP[k].pd]] : ch === 21 ? [['Story', camp.t], ['Goal', camp.goal + ' Your clan\'s goal: ' + S.goal.d + '.']] : [['Open Seas', 'A free-play sandbox: no story, all five clans at sea. Trade, fish, raid and fight as you like.']]).map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') +
+    '<div class="crow"><span>Campaign</span><i>' + SAIL_CAMPAIGN.map((c, i) => (c.open ? '<b>' : '') + (i + 1) + '. ' + c.n + (c.open ? '</b>' : ' (soon)')).join(' · ') + '</i></div>';
 }
 function newSailGame(set) {
   set = Object.assign({}, set);
@@ -5803,15 +6256,16 @@ function newSailGame(set) {
   G.eco.whales0 = whalesLeft();
   startPlaying();
   applyKit(k);
-  toast(SEA[k].g + ' ' + SEA[k].name + ' set sail for the Shattered Isles!', 'good');
-  setTimeout(() => { if (G && !G.demo && !G.over) stewardSay('sb_hello', SBRIEF.hello + ' <b>' + SEA[k].bonus + '</b>', null, null, 1e9); }, 2200);
+  const c22 = set.ch === 22;
+  toast(SEA[k].g + ' ' + SEA[k].name + ' set sail for the ' + (c22 ? 'Spice Isles' : 'Shattered Isles') + '!', 'good');
+  setTimeout(() => { if (G && !G.demo && !G.over) stewardSay('sb_hello', (c22 ? SBRIEF22.hello : SBRIEF.hello) + ' <b>' + SEA[k].bonus + '</b>', null, null, 1e9); }, 2200);
 }
 /* ============================== SAVE / LOAD ============================== */
 function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let b = 0; for (let k = 0; k < 8; k++) if (EXP[i + k]) b |= 1 << k; s += String.fromCharCode(b + 256); } return s; }
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT'];
+const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -5845,13 +6299,13 @@ function loadGame(key) {
   const nClans = data.players.filter(p => !p.wild && !p.beast).length;
   const sea = data.set.ch >= 20;
   applyKit(sea ? data.pclan || 'merch' : null);
-  if (sea) { genSeaMap(data.seed, SAIL_MAPS[data.set.map] || 128, nClans); ISLE = null; } else { genMap(data.seed, MAPS[data.set.map], nClans, data.set.ch); COAST = null; }
+  if (sea) { genSeaMap(data.seed, SAIL_MAPS[data.set.map] || 128, nClans, data.set.ch === 22 ? 'spice' : null); ISLE = null; } else { genMap(data.seed, MAPS[data.set.map], nClans, data.set.ch); COAST = null; }
   initState(data.set, data.seed);
   for (const k of SAVE_KEYS) if (data[k] !== undefined) G[k] = data[k];
   G.players = data.players; TEAM = G.players.map(p => CLANS[p.race].col);
   rebuildBlock(); astarInit(); gridInit();
   decodeExp(data.exp); fogInit();
-  if (sea) { islandMap(); coastInit(); }
+  if (sea) { islandMap(); coastInit(); if (data.set.ch === 22) currentsInit(data.seed); else { CURM = null; CURL = []; } }
   for (const i of G.forestTiles) FORESTM[i] = 1;
   for (const e of data.ents) {
     G.ents.push(e); G.byId.set(e.id, e);
@@ -6430,7 +6884,8 @@ function helpHTML() {
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
     '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
     '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over <b>two clans</b>: each wants gold and a favour (Envoys). Then <b>Call the Banners</b> and slay the Dragon in its volcano: it can only die there, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
-    '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom left). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
+    '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom right). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
+    '<h4>Age of Sail Chapter 2: The Spice Winds</h4>Unlocks when you win Chapter 1. A race for the Spice Isles: anchor warships beside a <b>Spice Garden</b> (or land soldiers next to it) and hold the ground to claim it. Each garden earns spice glory every second; the <b>Cinnabar Crown</b> at the heart of the sea earns double. The first clan to reach the glory target wins. Ride the bright <b>currents</b> for speed. Build a <b>Sea Fort</b> to hold a garden, and research <b>Bombard Guns</b> to knock down your rivals\' gardens from the sea. Your <b>Captain</b> sails a unique flagship (built at the Shipyard, one at a time) with a special power. Free ports post <b>convoy contracts</b>: select a trade ship and tap Contract, then escort it past the pirates. Every autumn the <b>monsoon</b> brings storms, and from the second year the <b>Storm Leviathan</b>: kill it for 200 glory and rich wreckage.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
 }
 
@@ -6440,7 +6895,7 @@ if (!chOpen(SETUP.ch || 1)) SETUP.ch = 1;
 let menuAnim = true;
 function buildSetup() {
   const open = L => chOpen(L.ch);
-  $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch >= 2 && !open(L) ? 'Win Chapter ' + (L.ch - 1) + ' to unlock' : L.d) + '</div></div>').join('');
+  $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch >= 2 && !open(L) ? (L.ch === 22 ? 'Win Age of Sail Chapter 1 to unlock' : 'Win Chapter ' + (L.ch - 1) + ' to unlock') : L.d) + '</div></div>').join('');
   const sea = SETUP.ch >= 20, C = CLANS.human, war = SETUP.ch >= 2 && !sea, ch3 = SETUP.ch === 3;
   $('clanBox').innerHTML = sea ? sailClanBox(SETUP.ch) : ch3 ? '<div class="ch"><img src="' + icon('drake', 'u', 'dragon') + '"><div><div class="ct" style="color:#ff9a4a">Chapter 3: Birth of the Dragon</div><div class="cs">The dragon wakes</div></div></div>' +
     [['Story', 'An egg hatched in the volcano and the Ash Dragon burned your kingdom. Lead the survivors into exile and found a new castle in the Dragonlands.'], ['Goal', 'Win over two clans with envoys and favours, then call the banners and slay the Dragon in its lair. The Orcs serve the Dragon and never make peace.'], ['New', 'The Dragon and its fire raids, lizard nests that spread, ballista towers, crossbowmen, wells, fire-proof techs and Sir Aldric the Dragonslayer. The yearly vote and the land matter again.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') : war ? '<div class="ch"><img src="' + icon('orc', 'u', 'hero') + '"><div><div class="ct" style="color:#ff8a6a">Chapter 2: The Dark Kings</div><div class="cs">The war years</div></div></div>' +
@@ -6458,6 +6913,8 @@ $('lvlRow').addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return; const ch = +b.dataset.l;
   if (ch === 2 && !ch2Unlocked()) { toast('Win Chapter 1 (the Age of Kings) to unlock The Dark Kings'); sfx('alert'); return; }
   if (ch === 3 && !ch3Unlocked()) { toast('Win Chapter 2 (the Dark Kings) to unlock Birth of the Dragon'); sfx('alert'); return; }
+  if (ch === 22 && !sail2Unlocked()) { toast('Win Age of Sail Chapter 1 (The Edge of the Map) to unlock The Spice Winds'); sfx('alert'); return; }
+  if (ch === 22 && SETUP.ch !== 22) { try { const c = localStorage.getItem('blw_sclan'); if (c && SEA[c]) SETUP.sclan = c; } catch (e2) {} }
   if (!ch) { toast('Coming soon'); return; }
   SETUP.ch = ch; sfx('click'); buildSetup();
 });
@@ -6499,7 +6956,7 @@ function renderSlots() {
     const m = slotMeta(k), arm = SLOTUI.arm === k, del = SLOTUI.del === k;
     h += '<div class="slot' + (m ? '' : ' empty') + (arm ? ' arm' : '') + (!m && !save ? ' dis' : '') + '" data-s="' + k + '">' +
       (m && m.thumb ? '<img src="' + m.thumb + '">' : '<div class="st">' + (m ? '👑' : save ? '+' : '–') + '</div>') +
-      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch >= 20 ? 'Age of Sail · ' : m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
+      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === 22 ? 'Spice Winds · ' : m.ch >= 20 ? 'Age of Sail · ' : m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
       (m ? '<div class="sd">' + (m.diff || '') + ' · ' + (m.map || '') + ' · approval ' + m.approval + '% · ' + fmtTime(m.time || 0) + ' played</div><div class="sd">' + fmtWhen(m.at) + '</div>' : '<div class="sd">' + (save ? 'Tap to save here' : 'No game saved') + '</div>') +
       (arm ? '<div class="sw">Tap again to overwrite</div>' : '') + '</div>' +
       (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
