@@ -892,6 +892,8 @@ const SBRIEF = {
   whale: 'Great <b>whales</b>. Their meat feeds a village for a season, but a pod breeds very slowly. Harpoon ships can hunt them, then fishing boats bring home the meat.',
   wreck: 'A <b>shipwreck</b>. Send a fishing boat to salvage it: there is gold in the hold. It must be landed at a Harbour or Fishery.',
   port: 'A <b>Free Port</b>. Any clan can trade here. Send a Trade Cog: the further it is from our harbour, the more each voyage pays.',
+  quarry: 'Admiral, for <b>stone and gold</b> we need a <b>Quarry</b>. Tap Build → Economy → Quarry and place it right beside the grey (stone) or glittering (gold) rocks on our island. Then select workers and tap the rocks: they carry what they dig to the Quarry.',
+  academy: 'To research new ships we need a <b>Navigators\' Academy</b> (Build → Ships & Learning). It slowly charts the sea and earns <b>sea-lore 🧭</b>. Select the Academy to research: better ships, Copper Hulls, Gunnery and more. Each costs sea-lore and gold.',
   shrine: 'A <b>Moonstone Shrine</b>. Land soldiers beside it and hold the ground to claim it: it earns sea-lore every minute.',
   storm: 'A <b>storm</b> is coming! Ships inside one are battered and slowed. It drifts with the wind.',
   enemy: 'Sails on the horizon! That is the fleet of another clan. Pirates and Vikings will attack us; the others will only fight if we provoke them.'
@@ -1558,7 +1560,7 @@ function nearestDepot(u, kind) {
 // the player must have a mine near deposits and a dock near shoals before villagers can work them
 function gatherReq(owner, r) {
   if (G.players[owner].ai) return '';
-  if (DEPOSIT[r.kind] && !G.ents.some(b => b.k === 'b' && !b.dead && b.owner === owner && b.type === 'mine' && b.built && dist(b.x, b.y, r.x, r.y) < 7 * T)) return 'Build a Mine next to this ' + KNAME[r.kind].toLowerCase() + ' first';
+  if (DEPOSIT[r.kind] && !G.ents.some(b => b.k === 'b' && !b.dead && b.owner === owner && b.type === 'mine' && b.built && dist(b.x, b.y, r.x, r.y) < 7 * T)) return 'Build a ' + (HUMAN_B.mine ? HUMAN_B.mine.name : 'Mine') + ' next to this ' + KNAME[r.kind].toLowerCase() + ' first' + (G.wind ? ' (Build → Economy → Quarry, right beside the rocks)' : '');
   if (r.kind === 'fish' && !G.wind && !G.ents.some(b => b.k === 'b' && !b.dead && b.owner === owner && b.type === 'dock' && b.built && dist(b.x, b.y, r.x, r.y) < 9 * T)) return 'Build a Fishing Dock on the shore near these fish first';
   return '';
 }
@@ -3800,6 +3802,7 @@ function sailObjectives() {
   const home = isleAt(hqOf(0) ? hqOf(0).x : 0, hqOf(0) ? hqOf(0).y : 0);
   q.colony = q.colony || +G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.built && BS(e).colony && isleAt(e.x, e.y) !== home);
   if (q.yard && !G.stw.sb_yard) stewardSay('sb_yard', SBRIEF.yard, null, null, 1e9);
+  sailTips();
   if (q.yard && q.ships >= 1 && !q.colony && G.time > 240) stewardSay('sb_settle', SBRIEF.settle, null, null, 1e9);
   const goal = SEA[pclan(0)].goal;
   if (q.colony && q.ships >= 3 && !G.stw.sb_goal) stewardSay('sb_goal', '<b>' + goal.d + '</b>. ' + goal.hint, null, null, 1e9);
@@ -4194,6 +4197,7 @@ function spiceObjectives() {
   q.cap = q.cap || +G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).flag);
   q.yard = q.yard || +G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'shipyard' && e.built);
   if (q.spice1 && !G.stw.s2_fort) stewardSay('s2_fort', SBRIEF22.fort, null, null, 1e9);
+  sailTips();
   if (q.yard && G.time > 200 && !G.stw.s2_cap) stewardSay('s2_cap', SBRIEF22.captain, null, null, 1e9);
 }
 function spiceCheckEnd() {
@@ -4212,6 +4216,13 @@ function spiceWorld() {
   G.spice = G.players.map(() => 0); G.conNext = 150; G.con = null; G.lastSeason = G.season;
   Object.assign(G.sq, {spice1: 0, fort: 0, cap: 0, conv: 0, lev: 0});
   currentsInit(G.seed);
+}
+// the Quartermaster explains quarries and the Academy once you are settled in
+function sailTips() {
+  if (G.demo || G.over) return;
+  const has = t => G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === t);
+  if (G.time > 150 && !has('mine')) stewardSay('sb_quarry', SBRIEF.quarry, null, null, 1e9);
+  if (G.time > 260 && has('shipyard') && !has('academy')) stewardSay('sb_acad', SBRIEF.academy, null, null, 1e9);
 }
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -6293,6 +6304,47 @@ function slotMeta(key) { try { const m = localStorage.getItem(key + '_m'); retur
 function deleteSlot(key) { try { localStorage.removeItem(key); localStorage.removeItem(key + '_m'); } catch (e) {} }
 function latestSlot() { let best = null, bt = -1; for (const k of SLOTS) { const m = slotMeta(k); if (m && (m.at || 0) > bt) { bt = m.at || 0; best = k; } } return best; }
 function hasSave() { return SLOTS.some(k => { try { return !!localStorage.getItem(k); } catch (e) { return false; } }); }
+/* save compression: LZW over the UTF-8 bytes, one code per UTF-16 unit (never a surrogate), marked with a leading '~' */
+const ZMAX = 0xD7FE;
+function zpack(s) {
+  const bytes = new TextEncoder().encode(s), out = [];
+  let dict = new Map(), next = 256, w = -1;
+  for (let i = 0; i < bytes.length; i++) {
+    const c = bytes[i];
+    if (w < 0) { w = c; continue; }
+    const key = w * 256 + c, hit = dict.get(key);
+    if (hit !== undefined) { w = hit; continue; }
+    out.push(w + 1);
+    if (next < ZMAX) dict.set(key, next++); else { dict = new Map(); next = 256; }
+    w = c;
+  }
+  if (w >= 0) out.push(w + 1);
+  let str = '~';
+  for (let i = 0; i < out.length; i += 8192) str += String.fromCharCode.apply(null, out.slice(i, i + 8192));
+  return str;
+}
+function zunpack(str) {
+  if (!str || str[0] !== '~') return str;
+  const fresh = () => { const d = []; for (let j = 0; j < 256; j++) d[j] = [j]; return d; };
+  let dict = fresh(), next = 256, prev = null;
+  const bytes = [];
+  for (let i = 1; i < str.length; i++) {
+    // the packer started a fresh dictionary once it was full: follow it
+    if (prev && next >= ZMAX) { dict = fresh(); next = 256; prev = null; }
+    const code = str.charCodeAt(i) - 1;
+    let entry;
+    if (code < next && dict[code]) entry = dict[code];
+    else if (prev && code === next) entry = prev.concat(prev[0]);
+    else throw new Error('bad save');
+    for (const b of entry) bytes.push(b);
+    if (prev) dict[next++] = prev.concat(entry[0]);
+    prev = entry;
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+// older saves were stored uncompressed: shrink them once, which frees most of the browser's save space
+function compactSaves() { for (const k of SLOTS) { try { const v = localStorage.getItem(k); if (v && v[0] !== '~') localStorage.setItem(k, zpack(v)); } catch (e) {} } }
+compactSaves();
 function saveGame(silent, key) {
   if (!G || G.over || G.demo) return false;
   key = key || 'blw_save';
@@ -6300,7 +6352,7 @@ function saveGame(silent, key) {
     const data = {v: 1, pclan: CLANS.human.pclan || null, set: G.set, seed: G.seed, players: G.players, ents: G.ents.filter(e => !e.dead), exp: encodeExp(), cam: {x: cam.x, y: cam.y, z: cam.z}};
     for (const k of SAVE_KEYS) data[k] = G[k];
     const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
-    const json = JSON.stringify(data);
+    const json = zpack(JSON.stringify(data));
     // storage full? the old copy in this slot is about to be replaced anyway: drop it first and try again
     try { localStorage.setItem(key, json); } catch (e) { localStorage.removeItem(key); localStorage.removeItem(key + '_m'); localStorage.setItem(key, json); }
     try { localStorage.setItem(key + '_m', JSON.stringify(meta)); } catch (e) { meta.thumb = ''; localStorage.setItem(key + '_m', JSON.stringify(meta)); }
@@ -6310,7 +6362,7 @@ function saveGame(silent, key) {
 }
 function loadGame(key) {
   key = key || latestSlot() || 'blw_save';
-  let data; try { data = JSON.parse(localStorage.getItem(key)); } catch (e) { data = null; }
+  let data; try { data = JSON.parse(zunpack(localStorage.getItem(key) || 'null')); } catch (e) { data = null; }
   if (!data || data.v !== 1) { toast('No saved game found', 'bad'); return false; }
   const nClans = data.players.filter(p => !p.wild && !p.beast).length;
   const sea = data.set.ch >= 20;
