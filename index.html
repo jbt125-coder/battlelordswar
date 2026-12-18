@@ -5563,7 +5563,7 @@ function renderPanel() {
     const king = warCh() && us.find(u => u.type === 'king');
     grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker && !G.exile ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : hasWorker ? btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
       (king ? btn('cry', 'Rally Cry', {g: '📯', cost: G.time < (king.pcd || 0) ? Math.ceil(king.pcd - G.time) + 's' : 'heal & +30%', dis: G.time < (king.pcd || 0), cls: G.time < (king.pcd || 0) ? '' : 'hot'}) : '') +
-      (G.wind ? sailUnitBtns(us) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
+      (G.wind ? sailUnitBtns(us) : '') + (us.some(u => !US(u).worker) ? btn('callarmy', 'Army', {g: '🛡', cost: 'call all ' + armyAll(us).length}) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
   }
   const key = head + '|' + grid;
   if (key !== UIK) { UIK = key; $('pHead').innerHTML = head; $('pGrid').innerHTML = grid; }
@@ -5784,6 +5784,15 @@ function act(a) {
     case 'base': { const hq = G.ents.find(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq'); if (hq) { cam.x = hq.x; cam.y = hq.y; } break; }
     case 'move': setMode('move', 'MOVE: tap a destination'); break;
     case 'amove': setMode('amove', 'ATTACK: tap a target area'); break;
+    case 'callarmy': {
+      // every fighting unit on the map (ships if ships are selected), then one tap calls them all there
+      const all = armyAll(us);
+      if (!all.length) { toast('You have no soldiers yet', 'bad'); break; }
+      setSel(all.map(e => e.id)); setMode('amove', 'CALL TO ARMS: tap where all ' + all.length + ' should gather');
+      toast('All ' + all.length + ' ' + (all.every(u => u.nav) ? 'warships' : 'soldiers') + ' selected. Tap the map to call them there.');
+      sfx('horn');
+      break;
+    }
     case 'patrol': setMode('patrol', 'PATROL: tap the far point'); break;
     case 'hold': orderUnits(us, 'hold'); toast('Holding position'); break;
     case 'ret': returnToBase(us); toast('Returning to the castle'); break;
@@ -6080,6 +6089,11 @@ function resize() {
 }
 window.addEventListener('resize', () => setTimeout(applyLayout, 60));
 window.addEventListener('orientationchange', () => setTimeout(applyLayout, 250));
+// the whole fighting army: soldiers on land, or warships at sea if the selection is ships (never workers, boats, traders or the King)
+function armyAll(us) {
+  const ships = us.length && us.filter(u => !US(u).worker).every(u => u.nav);
+  return G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && !US(e).worker && e.type !== 'king' && US(e).dmg > 0 && !!e.nav === !!ships);
+}
 /* ============================== PART II UI: THE ADMIRAL'S PANELS ============================== */
 const myShips = () => G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && e.nav);
 const krakenOf = () => G.ents.find(e => e.k === 'u' && !e.dead && e.type === 'kraken') || null;
