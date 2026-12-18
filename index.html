@@ -6300,7 +6300,9 @@ function saveGame(silent, key) {
     const data = {v: 1, pclan: CLANS.human.pclan || null, set: G.set, seed: G.seed, players: G.players, ents: G.ents.filter(e => !e.dead), exp: encodeExp(), cam: {x: cam.x, y: cam.y, z: cam.z}};
     for (const k of SAVE_KEYS) data[k] = G[k];
     const meta = {year: yearNo(), season: sIdx(), diff: G.set.diff, map: G.set.map, tut: !!G.set.tut, ch: chap(), approval: Math.round(G.approval), time: G.time, at: Date.now(), thumb: saveThumb()};
-    localStorage.setItem(key, JSON.stringify(data));
+    const json = JSON.stringify(data);
+    // storage full? the old copy in this slot is about to be replaced anyway: drop it first and try again
+    try { localStorage.setItem(key, json); } catch (e) { localStorage.removeItem(key); localStorage.removeItem(key + '_m'); localStorage.setItem(key, json); }
     try { localStorage.setItem(key + '_m', JSON.stringify(meta)); } catch (e) { meta.thumb = ''; localStorage.setItem(key + '_m', JSON.stringify(meta)); }
     if (!silent) toast('Game saved to ' + slotName(key), 'good');
     return true;
@@ -6989,7 +6991,12 @@ $('sList').addEventListener('click', e => {
   } else if (has) { audioUnlock(); if (!loadGame(k)) renderSlots(); }
 });
 $('sBack').addEventListener('click', () => { $('slots').classList.add('hidden'); if (G && !G.demo) refreshPauseLabels(); else refreshMenuSaves(); });
-function refreshMenuSaves() { const any = hasSave(); $('mContinue').classList.toggle('hidden', !any); $('mLoad').classList.toggle('hidden', !any); }
+function refreshMenuSaves() {
+  const any = hasSave(); $('mContinue').classList.toggle('hidden', !any); $('mLoad').classList.toggle('hidden', !any);
+  // say where Continue will take you
+  const m = any ? slotMeta(latestSlot()) : null, ch = m && m.ch, nm = !m ? '' : m.tut ? 'Tutorial' : ch === 22 ? 'The Spice Winds' : ch === 21 ? 'Age of Sail' : ch === 20 ? 'Open Seas' : ch === 3 ? 'Birth of the Dragon' : ch === 2 ? 'The Dark Kings' : 'Age of Kings';
+  $('mContinue').innerHTML = m ? 'Continue<span style="display:block;font-size:11px;letter-spacing:1px;opacity:.8">' + nm + ' · Year ' + m.year + ', ' + SEASONS[m.season || 0].n + '</span>' : 'Continue Reign';
+}
 $('pResume').addEventListener('click', () => { $('pause').classList.add('hidden'); if (G && !G.lessonPause && !G.voteOpen) G.paused = false; });
 $('pSave').addEventListener('click', () => openSlots('save'));
 $('pLoad').addEventListener('click', () => { if (hasSave()) openSlots('load'); });
@@ -6999,7 +7006,15 @@ $('pMusic').addEventListener('click', () => { PREF.music = !PREF.music; savePref
 $('pLessons').addEventListener('click', () => { PREF.lessons = !PREF.lessons; savePrefs(); refreshPauseLabels(); });
 $('pAsk').addEventListener('click', () => { PREF.noAsk = !PREF.noAsk; savePrefs(); refreshPauseLabels(); });
 $('pHelp').addEventListener('click', () => { $('helpBody').innerHTML = helpHTML(); $('helpOv').classList.remove('hidden'); });
-$('pQuit').addEventListener('click', () => { saveGame(true); G = null; showMenu(); });
+$('pQuit').addEventListener('click', () => {
+  // quitting always autosaves, so Continue brings you straight back to this board
+  if (G && !G.over && !G.demo && !saveGame(true)) { toast('Could not autosave: this browser\'s storage is full. Delete an old save slot (☰ → Save Game), then quit again.', 'bad'); sfx('alert'); return; }
+  G = null; showMenu();
+});
+// leaving the page (closing the tab, swiping the app away, locking the phone) autosaves too
+function autosaveOnLeave() { if (G && !G.over && !G.demo && $('menu').classList.contains('hidden')) saveGame(true); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosaveOnLeave(); });
+window.addEventListener('pagehide', autosaveOnLeave);
 $('mMusic').addEventListener('click', e => { e.stopPropagation(); PREF.music = !PREF.music; savePrefs(); audioUnlock(); refreshMusicBtn(); });
 function refreshMusicBtn() { $('mMusic').classList.toggle('off', !PREF.music); $('mMusic').title = PREF.music ? 'Music on' : 'Music off'; }
 refreshMusicBtn();
