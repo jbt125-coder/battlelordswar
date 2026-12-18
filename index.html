@@ -1489,7 +1489,7 @@ function orderUnits(units, type, x, y, ent) {
     const st = US(u); u.idleT = 0;
     if (type === 'attack' && ent) { u.o = {t: 'attack', id: ent.id}; u.path = null; return; }
     if (type === 'hunt' && ent) { u.o = {t: 'hunt', id: ent.id, sp: ent.type}; u.path = null; return; }
-    if (type === 'mine' && st.worker && ent && canGather(u, ent.kind)) { u.o = {t: 'mine', rid: ent.id, kind: ent.kind, ph: u.carry && u.ck === ent.kind ? 'back' : 'go', tm: 0, tries: 0}; if (u.carry && u.ck !== ent.kind) u.carry = 0; u.path = null; return; }
+    if (type === 'mine' && ent && (st.worker ? canGather(u, ent.kind) : ent.kind === 'meat' && !u.nav)) { u.o = {t: 'mine', rid: ent.id, kind: ent.kind, ph: u.carry && u.ck === ent.kind ? 'back' : 'go', tm: 0, tries: 0}; if (u.carry && u.ck !== ent.kind) u.carry = 0; u.path = null; return; }
     if (type === 'build' && st.worker && ent) { u.o = {t: 'build', bid: ent.id, rep: ent.built ? 1 : 0}; u.path = null; return; }
     if (type === 'hold') { u.o = {t: 'hold'}; u.path = null; return; }
     const gx = x + offs[i][0], gy = y + offs[i][1];
@@ -1642,17 +1642,26 @@ function canTrain(b, utype) {
   if (st.tech && !p.ai && !hasTech(b.owner, st.tech)) return 'Research ' + TECHS[st.tech].name + ' at the Academy first';
   if (st.tech && p.ai && G.time < (st.tierK === 't3' ? 960 : 480) / aiD().mult) return 'Not yet';
   if (b.q.length >= QMAX) return 'Queue is full (' + QMAX + ' max)';
+  if (freeWorker(b, utype)) return '';
   return notEnough(st.cost, p);
+}
+// a clan with no villagers left (and none on the way) may always raise one for free, so it can never get stuck
+function freeWorker(b, utype) {
+  const st = CLANS[b.race].units[utype];
+  if (!st || !st.worker || st.ship || notEnough(st.cost, G.players[b.owner]) === '') return false;
+  if (G.ents.some(e => e.k === 'u' && !e.dead && e.owner === b.owner && US(e).worker && !e.nav)) return false;
+  return !G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.free));
 }
 function enqueue(b, utype) {
   const why = canTrain(b, utype); if (why) return why;
   const p = G.players[b.owner], st = CLANS[b.race].units[utype];
+  if (freeWorker(b, utype)) { b.q.push({u: utype, t: 0, free: 1}); if (b.owner === 0) toast('Your people rally: a ' + st.name.toLowerCase() + ' joins you for free. Send them to hunt or farm!', 'good'); return ''; }
   pay(p, st.cost); b.q.push({u: utype, t: 0});
   return '';
 }
 function cancelQueue(b, idx) {
   const it = b.q[idx]; if (!it) return;
-  refund(G.players[b.owner], CLANS[b.race].units[it.u].cost); b.q.splice(idx, 1);
+  if (!it.free) refund(G.players[b.owner], CLANS[b.race].units[it.u].cost); b.q.splice(idx, 1);
 }
 // blacksmith: Weapons +10% damage, Armor +1, three levels each, one at a time
 function startSmith(b, k) {
@@ -1795,9 +1804,12 @@ function economy(dt) {
   G.smoke = Math.max(0, G.smoke - G.smoke * (0.012 + 0.028 * clamp(G.eco.fr, 0, 1)) * dt);
 }
 function starveOne(p) {
-  const us = playerUnits(p.id).filter(u => u.type !== 'king');
+  // hunger takes idle soldiers first, then idle villagers, and never the last two villagers (they are your way back)
+  const all = playerUnits(p.id).filter(u => u.type !== 'king' && !u.nav), nw = all.filter(u => US(u).worker).length;
+  const us = all.filter(u => !US(u).worker || nw > 2);
   if (!us.length) return;
-  us.sort((a, b) => (US(a).worker && a.o.t === 'idle' ? 0 : 1) - (US(b).worker && b.o.t === 'idle' ? 0 : 1));
+  const rank = u => (US(u).worker ? 2 : 0) + (u.o.t === 'idle' ? 0 : 1);
+  us.sort((a, b) => rank(a) - rank(b));
   const u = us[0];
   G.lastHunger = G.time; G.stats.starved++;
   floatText(u.x, u.y - 16, 'starved', '#ff8a7a');
@@ -5547,7 +5559,10 @@ function tap(wx, wy) {
         if (why) { toast(why, 'bad'); sfx('alert'); }
         else { orderUnits(ws, 'mine', h.x, h.y, h); if (h.kind === 'fish' && ws.length + (G.resLoad[h.id] || 0) > 1) toast('More than one fisher per shoal will overfish it', 'eco'); }
       }
-      if (others.length) orderUnits(others, 'move', h.x, h.y);
+      // soldiers, archers and the King can carry meat from a carcass home (handy when no villagers are left)
+      const butch = h.kind === 'meat' ? others.filter(u => !u.nav) : [], rest = others.filter(u => !butch.includes(u));
+      if (butch.length) { orderUnits(butch, 'mine', h.x, h.y, h); if (!ws.length) toast('Your ' + (butch.length > 1 ? 'soldiers carry' : US(butch[0]).name + ' carries') + ' the meat home', 'good'); }
+      if (rest.length) orderUnits(rest, 'move', h.x, h.y);
       G.marks.push({x: h.x, y: h.y, t: 0.7, c: '#7fd0ff'}); sfx('ack'); return;
     }
     if (h && h.race === 'wild') {
