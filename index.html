@@ -463,7 +463,7 @@ const HUMAN_B = {
 };
 const HUMAN_U = {
   worker:   {name: 'Villager', hp: 45, armor: 0, dmg: 4, range: 100, cd: 1.3, speed: 62, sight: 6, cost: {food: 50}, time: 12, pop: 1, r: 7, proj: 'arrow', worker: 1, eat: EAT.worker, desc: 'Gathers, builds, fishes and hunts.'},
-  king:     {name: 'The King', hp: 420, armor: 3, dmg: 18, range: 22, cd: 1, speed: 72, sight: 8, cost: {food: 100, gold: 200}, time: 40, pop: 1, r: 10, proj: 'melee', hero: 1, eat: EAT.mil, desc: 'Your ruler. Nearby troops fight 20% harder. If he falls, your people lose faith.'},
+  king:     {name: 'The King', hp: 420, armor: 3, dmg: 18, range: 22, cd: 1, speed: 72, sight: 8, cost: {food: 100, gold: 200}, time: 40, pop: 1, r: 10, proj: 'melee', hero: 1, power: 'cry', eat: EAT.mil, desc: 'Your ruler. Nearby troops fight 20% harder. If he falls, your people lose faith.'},
   sword:    {name: 'Swordsman', hp: 130, armor: 2, dmg: 11, range: 20, cd: 1, speed: 58, sight: 6, cost: {food: 60, gold: 20}, time: 18, pop: 1, r: 8, proj: 'melee', eat: EAT.mil, desc: 'Sturdy infantry.'},
   archer:   {name: 'Archer', hp: 75, armor: 0, dmg: 9, range: 150, cd: 1.3, speed: 62, sight: 8, cost: {food: 45, wood: 35}, time: 18, pop: 1, r: 7, proj: 'arrow', eat: EAT.mil, desc: 'Ranged support. Keep them behind the swords.'},
   knight:   {name: 'Knight', hp: 230, armor: 3, dmg: 17, range: 22, cd: 1.1, speed: 95, sight: 7, cost: {food: 100, gold: 70}, time: 28, pop: 2, r: 11, proj: 'melee', mount: 1, eat: 0.09, desc: 'Fast heavy cavalry.'},
@@ -3098,9 +3098,16 @@ function castPower(u, t) {
       u.hp = Math.min(maxHP(u), u.hp + maxHP(u) * 0.35); u.rageT = G.time + 8; u.buffT = G.time + 8; u.buffM = 1.25; u.buffS = 1.2;
       if (view) { for (let i = 0; i < 8; i++) spark(u.x + rnd(-8, 8), u.y + rnd(-12, 4), '#ff3a2a', 2); sfx('horn', u.x, u.y); }
       break;
-    case 'cry':
-      for (const e of allies(6 * T)) { e.hp = Math.min(maxHP(e), e.hp + maxHP(e) * 0.25); e.buffT = G.time + 10; e.buffM = 1.3; e.buffS = 1.15; }
-      if (view) { G.rings.push({x: u.x, y: u.y, r: 20, max: 6 * T, c: '#ffe08a', t: 0.7}); sfx('fanfare'); }
+    case 'cry': {
+      const al = allies(6 * T);
+      for (const e of al) {
+        const was = e.hp; e.hp = Math.min(maxHP(e), e.hp + maxHP(e) * 0.25); e.buffT = G.time + 10; e.buffM = 1.3; e.buffS = 1.15;
+        if (view) { for (let i = 0; i < 4; i++) spark(e.x + rnd(-7, 7), e.y - rnd(0, 14), '#ffe08a', 2.5); if (e.hp > was) floatText(e.x, e.y - e.r - 10, '+' + Math.round(e.hp - was), '#8fff9a'); }
+      }
+      if (view) { G.rings.push({x: u.x, y: u.y, r: 20, max: 6 * T, c: '#ffe08a', t: 0.9}); G.rings.push({x: u.x, y: u.y, r: 10, max: 6 * T * 0.7, c: '#fff3c0', t: 0.6}); shake(3); }
+      sfx('fanfare'); u.cryN = al.length;
+      break;
+    }
       break;
   }
 }
@@ -4682,7 +4689,7 @@ function drawUnit(c, u, col, tm) {
   if (u.type === 'stower') { drawSiegeTower(c, u, col, tm); return; }
   if (u.type === 'ogre') { drawOgre(c, u, col, tm); return; }
   if (st.hero && rc !== 'human') { glow(c, 0, -r * 0.3, r * 2.2, col, 0.35 + 0.1 * Math.sin(tm * 3)); if (u.hpx) glow(c, 0, -r * 0.3, r * 2.6, '#ff2a2a', 0.25); }
-  if (u.buffT > (G ? G.time : 0)) ell(c, 0, r * 0.75, r * 1.2, r * 0.5, 'rgba(255,200,80,.35)');
+  if (u.buffT > (G ? G.time : 0)) { ell(c, 0, r * 0.75, r * 1.3, r * 0.55, 'rgba(255,200,80,.45)'); glow(c, 0, -r * 0.2, r * 1.9, '#ffd060', 0.22 + 0.1 * Math.sin(tm * 8)); }
   if (st.mount) { drawMount(c, u, col, tm, rc === 'orc'); }
   if (rc === 'wizard' && u.type === 'u3') { drawTreant(c, u, tm); return; }
   const by = st.mount ? -r * 0.55 : 0, sk = C.skin;
@@ -6061,7 +6068,7 @@ function act(a) {
       uiDirty(); break;
     }
     case 'hire': { const b = selEnts()[0]; const why = hireMercs(b, arg); if (why) toast(why, 'bad'); else toast(HIRE[arg].n + ' hired for ' + Math.round(MERC_TIME / 60) + ' minutes', 'good'); uiDirty(); break; }
-    case 'cry': { const k = us.find(u => u.type === 'king'); if (!k) break; if (G.time < (k.pcd || 0)) { toast('Rally Cry is ready in ' + Math.ceil(k.pcd - G.time) + 's', 'bad'); break; } castPower(k, null); toast('📯 Rally Cry! Nearby troops are healed and fight harder.', 'good'); uiDirty(); break; }
+    case 'cry': { const k = us.find(u => u.type === 'king'); if (!k) break; if (G.time < (k.pcd || 0)) { toast('Rally Cry is ready in ' + Math.ceil(k.pcd - G.time) + 's', 'bad'); break; } castPower(k, null); toast('📯 Rally Cry! ' + (k.cryN || 0) + ' troops near the King are healed 25% and fight 30% harder for 10 seconds. Next cry in ' + POWER.cry.cd + 's.', 'good'); uiDirty(); break; }
     case 'found': {
       if (!G.exile) break;
       const w = pickBuilder(); if (!w) { toast('You need a villager to found the castle', 'bad'); break; }
