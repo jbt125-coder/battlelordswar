@@ -635,7 +635,7 @@ try { if (!localStorage.getItem('blw_v2')) { if (['blw_prefs', 'blw_setup', 'blw
 const ch2Unlocked = () => { try { return localStorage.getItem('blw_ch2') === '1'; } catch (e) { return false; } };
 const ch3Unlocked = () => { try { return localStorage.getItem('blw_ch3') === '1'; } catch (e) { return false; } };
 const sail2Unlocked = () => { try { return localStorage.getItem('blw_sail2') === '1'; } catch (e) { return false; } };
-const chOpen = ch => ch === 1 || (ch >= 20 && ch !== 22) || (ch === 22 && sail2Unlocked()) || (ch === 2 && ch2Unlocked()) || (ch === 3 && ch3Unlocked());
+const chOpen = ch => ch === 1 || (ch >= 20 && ch !== 22) || (ch === 22 && sail2Unlocked()) || (ch === 2 && ch2Unlocked()) || (ch === 3 && ch3Unlocked()) || ch === RIFT_CH;
 const POWER = {
   slam: {n: 'Earthshaker', cd: 14},
   drums: {n: 'War Drums', cd: 20},
@@ -958,6 +958,113 @@ const SBRIEF22 = {
   leviathan: 'Look to windward! <b>The Storm Leviathan</b> rides the monsoon. It sinks anything in its path, but if we kill it, its wreckage is worth a fortune and the free ports will sing of us.',
   lead: 'A rival clan is ahead in the Spice Race! Take one of their gardens: knock it down with cannon, then hold the ground.'
 };
+/* ============================== PART III: THE RIFT WARS (data) ============================== */
+// Chapter 4 in code (Part III · Chapter 1 on the menu). Gunpowder and steam reach the Crowned Houses; then a
+// dimensional rift tears open over the old Dragon's mountain and an army from another world pours through.
+const RIFT_CH = 4;
+let FARBOX = null; // the Far Side's walled-off corner of the map (set by genMap)
+const RIFT_SND = {bullet: 'gun', shell: 'boom', laser: 'zap', plasma: 'zap', crystal: 'magic', shadow: 'magic', hellfire: 'magic'};
+// the three ages of Part III: you start in the first, research (or Time Warp) into the next two
+const ERAS = [
+  {n: 'Age of Powder', g: '💥', d: 'Muskets and cannon'},
+  {n: 'Age of Rifles', g: '🎯', d: 'Rifles, machine guns, artillery and factories'},
+  {n: 'Age of Steel', g: '⚙️', d: 'Steam tanks and biplanes'}
+];
+// the modern arsenal of the Crowned Houses (Part III only)
+Object.assign(HUMAN_U, {
+  musket: {name: 'Musketeer', hp: 90, armor: 0, dmg: 17, range: 175, cd: 2.2, speed: 58, sight: 8, cost: {food: 55, gold: 25, coal: 5}, time: 18, pop: 1, r: 7, proj: 'bullet', aa: 1.2, eat: EAT.mil, ch: RIFT_CH,
+    desc: 'Black-powder musket: a heavy shot every two seconds that hits flying foes too. Slow to reload, so keep swordsmen in front.'},
+  cannon: {name: 'Field Cannon', hp: 220, armor: 2, dmg: 55, range: 290, cd: 4.2, speed: 40, sight: 9, cost: {wood: 120, gold: 80, coal: 20}, time: 30, pop: 2, r: 12, proj: 'shell', splash: 32, vsB: 2.5, eat: 0.02, ch: RIFT_CH,
+    desc: 'Fires exploding shells that blast groups of enemies and smash rifts and walls.'},
+  rifle: {name: 'Rifleman', hp: 110, armor: 1, dmg: 16, range: 210, cd: 1.3, speed: 62, sight: 9, cost: {food: 60, gold: 35, coal: 10}, time: 18, pop: 1, r: 7, proj: 'bullet', aa: 1.5, tech: 'era1', eat: EAT.mil, ch: RIFT_CH,
+    desc: 'Long-range rifles that shoot fast and far, and hit flyers hard.'},
+  mgun: {name: 'Machine Gunner', hp: 130, armor: 1, dmg: 6, range: 185, cd: 0.3, speed: 50, sight: 8, cost: {food: 80, gold: 60, coal: 25}, time: 24, pop: 2, r: 9, proj: 'bullet', aa: 1.5, tech: 'era1', eat: EAT.mil, ch: RIFT_CH,
+    desc: 'A hail of bullets that mows down swarms of small enemies. Slow to move.'},
+  arty: {name: 'Artillery Gun', hp: 240, armor: 2, dmg: 85, range: 360, cd: 5.5, speed: 34, sight: 9, cost: {wood: 150, gold: 120, coal: 50}, time: 36, pop: 3, r: 13, proj: 'shell', splash: 46, vsB: 2.6, tech: 'era1', eat: 0.02, ch: RIFT_CH,
+    desc: 'Huge guns that shell enemies from very far away. The best weapon for breaking rifts.'},
+  tank: {name: 'Steam Tank', hp: 1000, armor: 8, dmg: 42, range: 220, cd: 2.4, speed: 50, sight: 9, cost: {wood: 100, stone: 100, gold: 180, coal: 80}, time: 45, pop: 4, r: 16, proj: 'shell', splash: 24, vsB: 2, tech: 'era2', mech: 1, eat: 0, ch: RIFT_CH,
+    desc: 'An iron fortress on tracks with a cannon on top. Very tough, and it needs no food.'},
+  plane: {name: 'Biplane', hp: 240, armor: 1, dmg: 11, range: 150, cd: 0.45, speed: 150, sight: 11, cost: {wood: 120, gold: 160, coal: 60}, time: 40, pop: 3, r: 13, proj: 'bullet', aa: 2, fly: 1, tech: 'era2', mech: 1, eat: 0, ch: RIFT_CH,
+    desc: 'Flies straight over walls, rivers and mountains. Only guns, archers and towers can hit it. Hunts enemy flyers.'}
+});
+Object.assign(HUMAN_B, {
+  factory: {name: 'Steam Factory', size: 3, hp: 900, cost: {wood: 160, stone: 120, gold: 80}, time: 50, use: 3, factory: 1, sight: 6, ch: RIFT_CH, etech: 'era1', trains: ['tank'],
+    desc: 'Burns coal to make goods worth gold and, in the Age of Steel, builds Steam Tanks. It belches smoke over your villages: Chimney Filters help.'},
+  airfield: {name: 'Airfield', size: 3, hp: 800, cost: {wood: 200, stone: 100, gold: 120}, time: 50, sight: 9, ch: RIFT_CH, etech: 'era2', trains: ['plane'],
+    desc: 'A grass runway and hangar for Biplanes.'}
+});
+HUMAN_B.barracks.trains.push('musket', 'rifle', 'mgun');
+HUMAN_B.workshop.trains.push('cannon', 'arty');
+BUILD_CATS.find(c => c.k === 'mil').list.push('factory', 'airfield');
+Object.assign(TECHS, {
+  era1: {name: 'Age of Rifles', g: '🎯', cost: {know: 150, gold: 120, coal: 60}, time: 90, ch: RIFT_CH, era: 1, desc: 'A new age: Riflemen, Machine Gunners, Artillery and the Steam Factory. Towers shoot harder.'},
+  era2: {name: 'Age of Steel', g: '⚙️', cost: {know: 260, gold: 220, coal: 120}, time: 120, ch: RIFT_CH, era: 2, req: 'era1', desc: 'A new age: Steam Tanks and Biplanes at the Airfield. Towers shoot harder still.'}
+});
+Object.assign(LESSONS, {
+  industry: {t: 'The smoke of industry', m: 'Factories and guns run on coal. Every factory makes goods worth gold, but its smoke settles over your villages and makes people ill, just like the coal furnace. Clean power, <b>Chimney Filters</b> and healthy forests keep the air breathable.'},
+  corrupt: {t: 'A wounded land', m: 'Rifts poison the land around them: trees wither and the animals flee or die. The longer a rift stays open, the more of the land is lost. <b>Close small rifts quickly</b>, and the forest can grow back.'}
+});
+
+// ---------- the four armies that can come through the rift (the game picks one) ----------
+function riftClan(name, short, col, glow, proj, units, myth) {
+  const w = (dmg, range, cd) => ({dmg, range, cd, proj});
+  return {name, short, col, skin: '#888', style: 'rift', rift: 1, glow, myth,
+    b: {
+      rift:   {name: 'Small Rift', size: 3, hp: 1600, cost: {}, time: 1, sight: 7, riftSmall: 1, desc: 'A tear between worlds. It keeps sending warriors and poisons the land around it. Destroy it to close it.'},
+      mother: {name: 'The Mother Rift', size: 5, hp: 9000, cost: {}, time: 1, sight: 11, mother: 1, desc: 'The great tear over the old Dragon mountain. Its storm shield only breaks when every allied clan attacks it together.'},
+      breach: {name: 'The Breach', size: 5, hp: 1, cost: {}, time: 1, sight: 9, inv: 1, breach: 1, desc: 'The Mother Rift, torn wide open. Select troops and tap Through the Breach to send them to the Far Side.'},
+      heart:  {name: 'The Rift Heart', size: 4, hp: 7000, cost: {}, time: 1, sight: 10, heart: 1, w: w(30, 270, 1.1), desc: 'The beating heart of the rift, on the Far Side. Destroy it and every rift closes forever.'},
+      spire:  {name: 'Rift Spire', size: 2, hp: 1400, cost: {}, time: 1, sight: 9, w: w(20, 250, 1.0), desc: 'A tower of the other world that guards the Rift Heart.'},
+      gate:   {name: 'The Way Home', size: 3, hp: 1, cost: {}, time: 1, sight: 7, inv: 1, gate: 1, desc: 'The road back to your own world. Select troops and tap Return Home.'}
+    },
+    units};
+}
+const RU = o => Object.assign({armor: 0, cost: {}, time: 1, pop: 0, sight: 8, eat: 0, riftU: 1}, o);
+Object.assign(CLANS, {
+  rvoid: riftClan('The Many-Worlds Horde', 'Horde', '#3ae0c8', '#7affe8', 'crystal', {
+    a: RU({name: 'Void Stalker', hp: 110, armor: 1, dmg: 14, range: 20, cd: 0.9, speed: 92, r: 8, proj: 'melee'}),
+    b: RU({name: 'Crystal Spitter', hp: 90, dmg: 13, range: 160, cd: 1.6, speed: 60, r: 8, proj: 'crystal'}),
+    c: RU({name: 'Stone Golem', hp: 520, armor: 5, dmg: 30, range: 24, cd: 1.6, speed: 44, r: 13, proj: 'melee', vsB: 2, splash: 18}),
+    d: RU({name: 'Sky Ray', hp: 160, dmg: 12, range: 120, cd: 1.1, speed: 110, r: 11, proj: 'crystal', fly: 1}),
+    lord: RU({name: 'Vorath', title: 'the Void Titan', hp: 7000, armor: 5, dmg: 60, range: 60, cd: 2.2, speed: 50, sight: 11, r: 26, proj: 'crystal', splash: 50, vsB: 2, boss: 1, lord: 1})
+  }, 'Creatures torn from a hundred broken worlds: stalkers of the void, living crystal and walking stone, driven by the Void Titan.'),
+  rmech: riftClan('The Iron Legion of Tomorrow', 'Iron Legion', '#5ac8ff', '#a0e8ff', 'laser', {
+    a: RU({name: 'Laser Trooper', hp: 100, armor: 2, dmg: 12, range: 180, cd: 1.2, speed: 60, r: 8, proj: 'laser', mech: 1}),
+    b: RU({name: 'Spider Walker', hp: 140, armor: 2, dmg: 15, range: 20, cd: 0.8, speed: 96, r: 9, proj: 'melee', mech: 1}),
+    c: RU({name: 'Siege Walker', hp: 480, armor: 6, dmg: 50, range: 280, cd: 4, speed: 38, r: 14, proj: 'plasma', splash: 30, vsB: 2.5, mech: 1}),
+    d: RU({name: 'Hover Drone', hp: 130, armor: 1, dmg: 9, range: 140, cd: 0.6, speed: 120, r: 9, proj: 'laser', fly: 1, mech: 1}),
+    lord: RU({name: 'The Overmind', title: 'Colossus of Tomorrow', hp: 7500, armor: 7, dmg: 45, range: 200, cd: 1.6, speed: 44, sight: 12, r: 26, proj: 'plasma', splash: 40, vsB: 2, boss: 1, lord: 1, mech: 1})
+  }, 'Machines from a far future where the forests are gone and the sky is grey. Laser troopers, spider walkers and drones, led by the Overmind.'),
+  rshadow: riftClan('The Shadow Host', 'Shadow Host', '#b0306a', '#ff6ab0', 'shadow', {
+    a: RU({name: 'Shadow Swordsman', hp: 140, armor: 2, dmg: 13, range: 20, cd: 1, speed: 62, r: 8, proj: 'melee'}),
+    b: RU({name: 'Shadow Musketeer', hp: 95, dmg: 17, range: 175, cd: 2.1, speed: 58, r: 7, proj: 'shadow'}),
+    c: RU({name: 'Shadow Knight', hp: 280, armor: 3, dmg: 20, range: 22, cd: 1.1, speed: 96, r: 11, proj: 'melee', mount: 1}),
+    d: RU({name: 'Wraith', hp: 150, dmg: 13, range: 110, cd: 1.2, speed: 105, r: 10, proj: 'shadow', fly: 1}),
+    lord: RU({name: 'The Shadow King', title: 'your own dark mirror', hp: 6500, armor: 4, dmg: 40, range: 26, cd: 0.9, speed: 74, sight: 10, r: 14, proj: 'melee', splash: 26, boss: 1, lord: 1})
+  }, 'Your own people, from a world where the Dragon won and the King made a pact with the dark. Every soldier is a twisted copy of yours.'),
+  rdemon: riftClan('The Demon Legion', 'Demon Legion', '#ff5a1e', '#ffb040', 'hellfire', {
+    a: RU({name: 'Imp', hp: 80, dmg: 11, range: 18, cd: 0.7, speed: 100, r: 7, proj: 'melee'}),
+    b: RU({name: 'Fire Caster', hp: 95, dmg: 15, range: 165, cd: 1.8, speed: 58, r: 8, proj: 'hellfire', splash: 20}),
+    c: RU({name: 'Pit Fiend', hp: 560, armor: 4, dmg: 32, range: 24, cd: 1.5, speed: 46, r: 14, proj: 'melee', vsB: 2, splash: 20}),
+    d: RU({name: 'Winged Fiend', hp: 170, dmg: 14, range: 100, cd: 1, speed: 115, r: 11, proj: 'hellfire', fly: 1}),
+    lord: RU({name: 'Malgrath', title: 'the Demon Warlord', hp: 7200, armor: 5, dmg: 55, range: 40, cd: 1.8, speed: 56, sight: 11, r: 22, proj: 'hellfire', splash: 44, vsB: 2, boss: 1, lord: 1})
+  }, 'Fire-and-shadow demons from a burning world: imps, fire casters, pit fiends and winged fiends, led by the Demon Warlord.')
+});
+LEVELS_INFO.push({n: 'The Rift Wars', d: 'Part III · Chapter 1 · The Rift Opens', ch: RIFT_CH});
+const RIFT_ARMIES = ['rvoid', 'rmech', 'rshadow', 'rdemon'];
+const RIFT = {warn: 300, open: 480, warpPull: 60, smallEvery: [100, 140], wave: [32, 46], motherWave: 80, banCd: 150, shield: 0.15};
+const BRIEF4 = {
+  hello: 'Your Majesty, a new age has come! Our smiths have made <b>gunpowder</b>. Train <b>Musketeers</b> at the Barracks and <b>Field Cannon</b> at the Siege Workshop. Build a <b>Research Lab</b> to reach the next age, or use its <b>Time Warp</b> to leap there at once. The other clans are racing for the same secrets.',
+  warn: 'Strange lights flicker over the old Dragon mountain at the heart of the realm, and the ground trembles. The scholars fear the walls between the worlds are thinning. <b>Make ready.</b>',
+  open: 'A <b>rift</b> has torn open over the old Dragon mountain, and an army from another world is pouring through! Small rifts will open across the land and poison it. <b>Close them</b> by destroying them, and win over the clans with <b>Envoys</b>: now that the rift is here, they will listen.',
+  mother: 'The <b>Mother Rift</b> is shielded by a storm between the worlds. Only <b>every allied clan attacking it together</b> can break the shield. Win over at least two clans, then strike it: a war horn calls them to fight beside you (or open <b>The Rift</b> and <b>Call the Banners</b>).',
+  half: 'The Mother Rift is at half strength, but alone we cannot break it further. Only <b>every allied clan attacking together</b> can tear it open. Win over the clans with <b>Envoys</b>, then <b>Call the Banners</b> and strike while they fight.',
+  lord: 'The Mother Rift is breaking, and its master has come through to defend it! While the <b>Rift Lord</b> lives the rift cannot be harmed. <b>Kill the Rift Lord.</b>',
+  breach: 'The Rift Lord is dead and the Mother Rift is torn wide open: <b>the Breach</b>. Select your army and tap <b>Through the Breach</b> to march into their world. On the Far Side, destroy the <b>Rift Heart</b> and every rift will close forever.',
+  far: 'This is the <b>Far Side</b>, the world the rift army came from. Destroy the <b>Rift Heart</b>. Its Spires shoot hard: bring artillery and tanks. Tap <b>Return Home</b> with troops selected to go back.',
+  warp: 'The Time Warp flung us into a new age, but tearing at time thins the walls between the worlds. The rift will come sooner.',
+  allies: 'Two clans stand with us against the rift! When our army strikes the <b>Mother Rift</b>, a war horn calls every ally to attack it from their own side.'
+};
 /* ============================== UTIL ============================== */
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1009,6 +1116,9 @@ function genMap(seed, size, nClans, ch) {
   const M = 14, corners = [[M, N - M], [N - M, M], [M, M], [N - M, N - M], [N - M, N >> 1]];
   const starts = [];
   for (let i = 0; i < nClans; i++) { const c = corners[i]; starts.push({tx: c[0] + Math.round((R() - 0.5) * 4), ty: c[1] + Math.round((R() - 0.5) * 4)}); }
+  // Part III: the Far Side, a corner of the map walled off by mountains, reached only through the Breach
+  const fb = ch === RIFT_CH ? {x0: N - 25, y0: (N >> 1) - 12, x1: N - 3, y1: (N >> 1) + 12} : null; FARBOX = fb;
+  const inFB = (x, y, m) => !!fb && x >= fb.x0 - m && y >= fb.y0 - m && x <= fb.x1 + m && y <= fb.y1 + m;
   const clearDisc = (cx, cy, r, t) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) set(cx + x, cy + y, t); };
   for (const st of starts) clearDisc(st.tx, st.ty, 9, 0);
   // the great river: winds from the north edge to the south edge through the middle
@@ -1049,7 +1159,7 @@ function genMap(seed, size, nClans, ch) {
   for (const st of starts) clearDisc(st.tx, st.ty, 5, 0);
   // chapter 3: the Dragon's volcano rises in the middle of the realm
   let lair = null; const nests = [];
-  if (ch === 3) {
+  if (ch === 3 || ch === RIFT_CH) {
     const lx = N >> 1, ly = N >> 1; lair = {x: lx, y: ly};
     for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) {
       const xx = lx + x, yy = ly + y, d = Math.hypot(x, y); if (!inb(xx, yy)) continue;
@@ -1062,7 +1172,7 @@ function genMap(seed, size, nClans, ch) {
   const sites = [];
   if (ch >= 2) {
     const okSpot = (x, y, s) => { for (let yy = y - 2; yy < y + s + 2; yy++) for (let xx = x - 2; xx < x + s + 2; xx++) { if (!inb(xx, yy)) return false; const t = TERR[I(xx, yy)]; if (isWater(t) || t === 6) return false; } return true; };
-    const farOk = (x, y, minS) => starts.every((st, i) => Math.hypot(st.tx - x, st.ty - y) >= (i === 0 ? minS : 17)) && sites.every(q => Math.hypot(q.tx - x, q.ty - y) >= 13) && ponds.every(pd => Math.hypot(pd.x - x, pd.y - y) >= 6) && (!lair || Math.hypot(lair.x - x, lair.y - y) >= 15);
+    const farOk = (x, y, minS) => starts.every((st, i) => Math.hypot(st.tx - x, st.ty - y) >= (i === 0 ? minS : 17)) && sites.every(q => Math.hypot(q.tx - x, q.ty - y) >= 13) && ponds.every(pd => Math.hypot(pd.x - x, pd.y - y) >= 6) && (!lair || Math.hypot(lair.x - x, lair.y - y) >= 15) && !inFB(x, y, 4);
     const place = (type, x, y) => {
       const sz = type === 'wtower' || type === 'hermit' ? 2 : 3;
       for (let yy = y - 2; yy < y + sz + 2; yy++) for (let xx = x - 2; xx < x + sz + 2; xx++) if (inb(xx, yy) && TERR[I(xx, yy)] === 2) TERR[I(xx, yy)] = 0;
@@ -1075,18 +1185,18 @@ function genMap(seed, size, nClans, ch) {
     const want = ch === 3 ? (N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village'] : ['village', 'wtower', 'village', 'wtower']) : N >= 120 ? ['village', 'wtower', 'village', 'camp', 'wtower', 'village', 'wtower', 'village', 'camp'] : ['village', 'wtower', 'village', 'camp', 'wtower', 'village'];
     for (const type of want) for (let k = 0; k < 400; k++) { const x = 6 + (R() * (N - 14) | 0), y = 6 + (R() * (N - 14) | 0); if (okSpot(x, y, type === 'wtower' ? 2 : 3) && farOk(x, y, 18)) { place(type, x, y); break; } }
     // lizard nests scattered between the clans
-    if (ch === 3) {
+    if (ch === 3 || ch === RIFT_CH) {
       const nn = N >= 120 ? 9 : 6;
       for (let j = 0; j < nn; j++) for (let k = 0; k < 400; k++) {
         const x = 5 + (R() * (N - 12) | 0), y = 5 + (R() * (N - 12) | 0);
-        if (!okSpot(x, y, 2) || !starts.every(st => Math.hypot(st.tx - x, st.ty - y) >= 17) || Math.hypot(lair.x - x, lair.y - y) < 11 || nests.some(q => Math.hypot(q.tx - x, q.ty - y) < 10) || sites.some(q => Math.hypot(q.tx - x, q.ty - y) < 7)) continue;
+        if (inFB(x, y, 4) || !okSpot(x, y, 2) || !starts.every(st => Math.hypot(st.tx - x, st.ty - y) >= 17) || Math.hypot(lair.x - x, lair.y - y) < 11 || nests.some(q => Math.hypot(q.tx - x, q.ty - y) < 10) || sites.some(q => Math.hypot(q.tx - x, q.ty - y) < 7)) continue;
         for (let yy = y - 1; yy < y + 3; yy++) for (let xx = x - 1; xx < x + 3; xx++) if (inb(xx, yy) && TERR[I(xx, yy)] === 2) TERR[I(xx, yy)] = 0;
         nests.push({tx: x, ty: y}); break;
       }
     }
   }
   const inSite = (x, y) => sites.some(q => x >= q.tx - 2 && y >= q.ty - 2 && x <= q.tx + (q.type === 'wtower' || q.type === 'hermit' ? 3 : 4) && y <= q.ty + (q.type === 'wtower' || q.type === 'hermit' ? 3 : 4)) ||
-    (lair && Math.hypot(x - lair.x, y - lair.y) < 10) || nests.some(q => x >= q.tx - 1 && y >= q.ty - 1 && x <= q.tx + 2 && y <= q.ty + 2);
+    inFB(x, y, 0) || (lair && Math.hypot(x - lair.x, y - lair.y) < 10) || nests.some(q => x >= q.tx - 1 && y >= q.ty - 1 && x <= q.tx + 2 && y <= q.ty + 2);
   // beaches around still water
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
     const t = TERR[I(x, y)]; if (t !== 0 && t !== 1) continue;
@@ -1162,6 +1272,14 @@ function genMap(seed, size, nClans, ch) {
     if (fr < 6) continue;
     const sp = k < nDeer ? 'deer' : 'boar';
     herds.push({sp, tx: x, ty: y, n: sp === 'deer' ? 6 : 4}); k++;
+  }
+  if (fb) {
+    for (let y = fb.y0; y <= fb.y1; y++) for (let x = fb.x0; x <= fb.x1; x++) {
+      const edge = Math.min(x - fb.x0, y - fb.y0, fb.x1 - x, fb.y1 - y), n = fbm(x / 6 + 500, y / 6 + 500, s + 90);
+      TERR[I(x, y)] = edge < 2 ? 2 : n > 0.64 ? 5 : n < 0.34 ? 1 : 0; FORESTM[I(x, y)] = 0;
+    }
+    for (let k = herds.length - 1; k >= 0; k--) if (inFB(herds[k].tx, herds[k].ty, 3)) herds.splice(k, 1);
+    for (let k = res.length - 1; k >= 0; k--) if (inFB(res[k].tx, res[k].ty, 0)) res.splice(k, 1);
   }
   // make sure every castle can reach the player's: carve a road where forest, rock or water seals it off
   const blocked = new Uint8Array(N * N); for (const r of res) if (r.kind !== 'fish') blocked[I(r.tx, r.ty)] = 1;
@@ -1359,7 +1477,7 @@ function addEnt(e, id) { e.id = id || G.nextId++; G.ents.push(e); G.byId.set(e.i
 const get = id => { const e = G.byId.get(id); return e && !e.dead ? e : null; };
 function mkUnit(owner, type, x, y, race) {
   const p = G.players[owner], rc = race || p.race, st = CLANS[rc].units[type];
-  return addEnt({k: 'u', owner, race: rc, type, x, y, hp: st.hp, ang: Math.random() * TAU, aim: 0, nav: st.ship ? 1 : 0, o: {t: 'idle'}, path: null, pi: 0, cd: 0, anim: 0, carry: 0, ck: 'tree', r: st.r, scanT: Math.random() * 0.5});
+  return addEnt({k: 'u', owner, race: rc, type, x, y, hp: st.hp, ang: Math.random() * TAU, aim: 0, nav: st.ship ? 1 : 0, o: {t: 'idle'}, path: null, pi: 0, cd: 0, anim: 0, carry: 0, ck: 'tree', r: st.r, alt: st.fly ? 34 : 0, scanT: Math.random() * 0.5});
 }
 function mkBuilding(owner, type, tx, ty, built) {
   const p = G.players[owner], st = CLANS[p.race].b[type], hm = p.bhp || 1;
@@ -1394,7 +1512,7 @@ const navOK = i => isWater(TERR[i]) && BLOCK[i] !== 2 && BLOCK[i] !== 4;
 const walkO = (tx, ty) => { if (!inMap(tx, ty)) return false; const i = ty * MW + tx, b = BLOCK[i]; if (PNAV) return navOK(i); return b === 0 || (b === 4 && BOWN[i] === PFO); };
 // "thru" mode: squeeze through your own buildings when they wall off the route
 const passThru = (tx, ty) => { if (!inMap(tx, ty)) return false; const i = ty * MW + tx, b = BLOCK[i]; if (PNAV) return navOK(i); return b === 0 || ((b === 2 || b === 4) && BOWN[i] === PFO); };
-const uPass = (u, x, y) => { PFO = u.owner + 1; PNAV = u.nav | 0; return u.thru ? passThru(tileOf(x), tileOf(y)) : walkO(tileOf(x), tileOf(y)); };
+const uPass = (u, x, y) => { if (u.alt > 20) return flyOK(u, x, y); PFO = u.owner + 1; PNAV = u.nav | 0; return u.thru ? passThru(tileOf(x), tileOf(y)) : walkO(tileOf(x), tileOf(y)); };
 
 /* ============================== PATHFINDING (A*) ============================== */
 let AS = null;
@@ -1461,6 +1579,7 @@ function nearestPassable(tx, ty, maxR, nav) {
 }
 // path toward a point or entity (building/resource: to an adjacent tile)
 function setPath(u, gx, gy, ent) {
+  if (u.alt > 20) { u.pi = 0; u.stk = 0; u.thru = 0; u.path = [clamp(gx, T * 1.5, (MW - 1.5) * T), clamp(gy, T * 1.5, (MH - 1.5) * T)]; return true; } // flyers go straight
   u.pi = 0; u.stk = 0; u.thru = 0; PNAV = u.nav | 0;
   const sx = tileOf(u.x), sy = tileOf(u.y);
   let goal, hx, hy, exact = null;
@@ -1651,6 +1770,7 @@ function touchesTerr(tx, ty, s, fn) {
 // returns '' when the spot is fine, else the reason
 function placeWhy(owner, type, tx, ty, ignoreFog) {
   const p = G.players[owner], st = CLANS[p.race].b[type], s = st.size;
+  if (st.etech && !hasTech(owner, st.etech)) return 'Needs the ' + TECHS[st.etech].name;
   if (tx < 2 || ty < 2 || tx + s > MW - 2 || ty + s > MH - 2) return 'Too close to the edge of the realm';
   for (let y = ty - (st.wall ? 0 : 1); y <= ty + s - (st.wall ? 1 : 0); y++) for (let x = tx - (st.wall ? 0 : 1); x <= tx + s - (st.wall ? 1 : 0); x++) {
     const i = y * MW + x, inside = x >= tx && y >= ty && x < tx + s && y < ty + s;
@@ -1676,7 +1796,7 @@ function placeWhy(owner, type, tx, ty, ignoreFog) {
 const canPlace = (owner, type, tx, ty, ignoreFog) => !placeWhy(owner, type, tx, ty, ignoreFog);
 // chapter 2: siege engines only need a Blacksmith
 const reqOf = (race, type) => race === 'human' && type === 'workshop' && warCh() ? 'smith' : CLANS[race].b[type].req;
-const chOk = st => (st.ch || 1) <= chap();
+const chOk = st => st.ch === RIFT_CH ? chap() === RIFT_CH : (st.ch || 1) <= chap();
 function trainsOf(b) {
   const st = BS(b), list = (st.trains || []).filter(u => chOk(CLANS[b.race].units[u] || {}) && !(CLANS[b.race].units[u].quest && !G.slayerOK));
   if (warCh() && b.type === 'hq' && b.race !== 'human' && CLANS[b.race].units.hero) list.push('hero');
@@ -1719,7 +1839,7 @@ function canTrain(b, utype) {
   if (st.hero && b.race !== 'human' && G.ents.some(e => e.k === 'u' && !e.dead && e.owner === b.owner && e.type === 'hero')) return 'The champion still lives';
   if (st.quest && G.ents.some(e => (e.k === 'u' && !e.dead && e.owner === b.owner && e.type === utype) || (e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === utype)))) return st.name + ' already rides with you';
   if (utype === 'king' && (kingOf(b.owner) || G.ents.some(e => e.k === 'b' && !e.dead && e.owner === b.owner && e.q.some(q => q.u === 'king')))) return 'The King still reigns';
-  if (st.tech && !p.ai && !hasTech(b.owner, st.tech)) return 'Research ' + TECHS[st.tech].name + ' at the Academy first';
+  if (st.tech && !p.ai && !hasTech(b.owner, st.tech)) return 'Research ' + TECHS[st.tech].name + (sail() ? ' at the Academy first' : ' at the Research Lab first');
   if (st.tech && p.ai && G.time < (st.tierK === 't3' ? 960 : 480) / aiD().mult) return 'Not yet';
   if (b.q.length >= QMAX) return 'Queue is full (' + QMAX + ' max)';
   if (st.flag) {
@@ -2103,6 +2223,7 @@ function update(dt) {
   if (warCh() || G.wind) sitesTick(dt);
   if (G.wind) sailFrame(dt);
   if (chap() === 3) dragonFrame(dt);
+  if (riftCh()) riftFrame(dt);
   updateProjectiles(dt);
   updateFx(dt);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
@@ -2116,6 +2237,7 @@ function update(dt) {
     if (!G.demo) { if (!G.wind) updateApproval(); stewardTick(); checkObjectives(); checkEnd(); staffSites(0); }
     if (warCh()) warTick();
     if (chap() === 3) dragonTick();
+    if (riftCh()) riftTick();
   }
   G.seasonT += dt; if (G.seasonT >= SEASON_LEN) endSeason();
   for (const p of G.players) if (p.ai && p.alive) { p.ai.t -= dt; if (p.ai.t <= 0) { p.ai.t = aiD().tick; aiTick(p); } }
@@ -2144,7 +2266,7 @@ function moveStep(u, dt, spd) {
 function unitSpeed(u, st) {
   let m = 1;
   const t = TERR[tileOf(u.y) * MW + tileOf(u.x)];
-  if (t === 5) m *= 0.85; else if (t === 6) m *= 0.7; else if (t === 7) m *= 0.9;
+  if (u.alt > 20) { /* flyers ignore the ground */ } else if (t === 5) m *= 0.85; else if (t === 6) m *= 0.7; else if (t === 7) m *= 0.9;
   if (u.owner === 0 && G.smoke > 40 && US(u).worker) m *= 1 - Math.min(0.3, (G.smoke - 40) / 200);
   if (u.fleeT > G.time) m *= 1.25;
   if (u.buffT > G.time) m *= u.buffS || 1;
@@ -2204,7 +2326,7 @@ function separate(u, dt) {
   if (px || py) { const k = Math.min(1, dt * (u.path ? 3 : 8)) * 0.5, nx = u.x + px * k, ny = u.y + py * k; if (uPass(u, nx, ny)) { u.x = nx; u.y = ny; } }
   if (u.thru && !u.path) u.thru = 0;
   PFO = u.owner + 1; PNAV = u.nav | 0;
-  if (!u.thru && !walkO(tileOf(u.x), tileOf(u.y))) {
+  if (!u.thru && !(u.alt > 20) && !walkO(tileOf(u.x), tileOf(u.y))) {
     const np = nearestPassable(tileOf(u.x), tileOf(u.y), 6, u.nav);
     if (np) { const tx = (np[0] + 0.5) * T, ty = (np[1] + 0.5) * T, d = dist(u.x, u.y, tx, ty) || 1, s = Math.min(d, 120 * dt); u.x += (tx - u.x) / d * s; u.y += (ty - u.y) / d * s; }
   }
@@ -2425,6 +2547,7 @@ function updateBuilding(b, dt) {
       p.tech = p.tech || {}; p.tech[b.tres.k] = 1;
       if (b.tres.k === 'masonry') { p.bhp = (p.bhp || 1) * 1.3; for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === p.id) e.hp *= 1.3; }
       if (b.owner === 0) { toast(TECHS[b.tres.k].g + ' ' + TECHS[b.tres.k].name + ' discovered! ' + TECHS[b.tres.k].desc, 'good'); sfx('ready'); uiDirty(); G.mood += 2; }
+      if (TECHS[b.tres.k].era) eraReached(b.owner, b.tres.k);
       b.tres = null;
     }
   }
@@ -2454,13 +2577,14 @@ function updateBuilding(b, dt) {
   }
 }
 /* ============================== COMBAT ============================== */
-const PSPEED = {ball: 560, harpoon: 520, firearrow: 620, shot: 900, arrow: 720, bolt: 820, spear: 520, axe: 460, orb: 420, rock: 300, fire: 380, acid: 420};
+const PSPEED = {ball: 560, harpoon: 520, firearrow: 620, shot: 900, arrow: 720, bolt: 820, spear: 520, axe: 460, orb: 420, rock: 300, fire: 380, acid: 420, bullet: 1300, shell: 360, laser: 1400, plasma: 480, crystal: 560, shadow: 520, hellfire: 440};
 function fire(src, tgt, w) {
   if (src.dive) return;
   let mult = 1 + 0.1 * upLv(src.owner, 'w');
   if (G.wind) { if (w.vsBeast && tgt.k === 'u' && (tgt.race === 'deep' || tgt.race === 'wild')) mult *= w.vsBeast; if ((src.k === 'b' || src.nav) && hasTech(src.owner, 'gunnery')) mult *= 1.2; if (src.nav && tgt.k === 'b' && hasTech(src.owner, 'siege')) mult *= 1.6; if (src.feared > G.time) mult *= 0.75; }
   if (src.k === 'u' && src.owner === 0 && src.type !== 'king' && G.kingPos && dist(src.x, src.y, G.kingPos.x, G.kingPos.y) < 5 * T) mult *= 1.2;
   if (src.buffT > G.time) mult *= src.buffM || 1;
+  if (riftCh()) mult *= eraMult(src);
   if (src.k === 'u' && US(src).bOnly && tgt.k !== 'b') return;
   if (tgt.race === 'drake') { if (tgt.type === 'dragon' && w.aa) mult *= w.aa; if (w.vsDr) mult *= w.vsDr; }
   const a = src.aim, rr = src.k === 'u' ? src.r : src.sz * 10;
@@ -2472,11 +2596,11 @@ function fire(src, tgt, w) {
     if (view) { for (let i = 0; i < 3; i++) spark(tgt.x + rnd(-6, 6), tgt.y + rnd(-6, 6), '#ffe8b0', 2); sfx('clang', sx, sy); }
     return;
   }
-  if (src.alt) { G.proj.push({x: src.x, y: src.y - src.alt, sx: src.x, sy: src.y - src.alt, tid: tgt.id, tx: tgt.x, ty: tgt.y, sp: PSPEED.fire, kind: 'fire', c: '#ff7a20', dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: false, life: 3, srcId: src.id, rot: 0}); if (view || inView(tgt.x, tgt.y)) sfx('roar', tgt.x, tgt.y); return; }
-  G.proj.push({x: sx, y: sy, sx, sy, tid: tgt.id, tx: tgt.x, ty: tgt.y - (tgt.alt || 0), sp: PSPEED[w.proj] || 500, kind: w.proj, c: CLANS[src.race].col, dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: w.proj !== 'rock', life: 3, srcId: src.id, rot: 0});
+  if (src.alt && src.type === 'dragon') { G.proj.push({x: src.x, y: src.y - src.alt, sx: src.x, sy: src.y - src.alt, tid: tgt.id, tx: tgt.x, ty: tgt.y, sp: PSPEED.fire, kind: 'fire', c: '#ff7a20', dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: false, life: 3, srcId: src.id, rot: 0}); if (view || inView(tgt.x, tgt.y)) sfx('roar', tgt.x, tgt.y); return; }
+  G.proj.push({x: sx, y: sy - (src.alt || 0), sx, sy: sy - (src.alt || 0), tid: tgt.id, tx: tgt.x, ty: tgt.y - (tgt.alt || 0), sp: PSPEED[w.proj] || 500, kind: w.proj, c: CLANS[src.race].col, dmg, owner: src.owner, splash: w.splash || 0, vsB: w.vsB || 1, home: w.proj !== 'rock', life: 3, srcId: src.id, rot: 0});
   if (w.broad > 1) for (let k = 1; k < w.broad; k++) { const q = Object.assign({}, G.proj[G.proj.length - 1]), off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9, pa = a + Math.PI / 2; q.x = q.sx = sx + Math.cos(pa) * off; q.y = q.sy = sy + Math.sin(pa) * off; q.life = 3 + k * 0.08; G.proj.push(q); }
   if (view && (w.proj === 'ball' || w.proj === 'harpoon')) { sfx('thud', sx, sy); for (let k = 0; k < 4; k++) G.parts.push({x: sx, y: sy, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.6, max: 0.6, s: rnd(3, 6), c: 'rgba(220,220,210,0.7)'}); } else
-  if (view) sfx(w.proj === 'rock' ? 'catapult' : w.proj === 'orb' ? 'magic' : w.proj === 'bolt' ? 'bolt' : 'twang', sx, sy);
+  if (view && RIFT_SND[w.proj]) sfx(RIFT_SND[w.proj], sx, sy); else if (view) sfx(w.proj === 'rock' ? 'catapult' : w.proj === 'orb' ? 'magic' : w.proj === 'bolt' ? 'bolt' : 'twang', sx, sy);
 }
 function damage(t, amt, src, w) {
   if (!t || t.dead || t.k === 'r' || t.dive) return;
@@ -2493,9 +2617,11 @@ function damage(t, amt, src, w) {
     if (t.k === 'b' && w.fire && !st.wall && !st.inv) t.burnT = G.time + (hasTech(t.owner, 'wethide') ? 6 : 12);
   }
   if (t.type === 'dragon') a = dragonHurt(t, a, owner);
+  if (t.type === 'mother' && riftCh()) a = riftHurt(t, a, owner);
   a = Math.max(a * 0.3, a - (st.armor || 0) - (t.k === 'u' ? upLv(t.owner, 'a') : 0));
   const hb = t.hp; t.hp -= a; t.hitT = G.time;
   if (t.type === 'dragon') dragonFloor(t, hb, owner);
+  if (t.type === 'mother' && riftCh()) riftFloor(t, owner);
   if (t.type === 'dragon' && t.hp < 1 && !dragonCanDie(t)) t.hp = 1;
   if (G.wind) sailHit(t, a, src, owner);
   if (t.race === 'wild') {
@@ -2551,6 +2677,7 @@ function kill(e, by, src) {
     if (e.owner === 0 && by > 0) { G.stats.blost++; G.lossT = G.time; }
     if (warCh()) { if (!BS(e).wall) igniteNear(e.x, e.y, e.sz * T / 2 + 2 * T, 0.35); warLog(by, e.owner, 'b'); }
     if (chap() === 3) broodKilled(e, by);
+    if (riftCh()) riftKilled(e, by);
     if (e.type === 'hq' || (G.wind && BS(e).colony)) checkElim(e.owner, by);
   } else {
     if (e.race === 'wild') {
@@ -2567,6 +2694,7 @@ function kill(e, by, src) {
       if (by === 0) { G.stats.kills++; const vp = G.players[e.owner]; if (vp.ai) vp.ai.losses++; }
       if (warCh()) { warLog(by, e.owner, 'u'); if (US(e).hero && e.race !== 'human') heroFell(e, by); }
       if (chap() === 3) broodKilled(e, by);
+      if (riftCh()) riftKilled(e, by);
       if (e.owner === 0) { G.stats.lost++; if (by > 0) G.lossT = G.time; }
       if (e.owner === 0 && e.type === 'king') { G.mood -= 25; toast('👑 The King has fallen! Your people are in despair. Train a new heir at the Castle.', 'bad'); sfx('horn'); }
     }
@@ -2756,6 +2884,7 @@ function aiTarget(p) {
     return (Math.random() < 0.7 ? rv[0] : rv[Math.random() * rv.length | 0]).id;
   }
   if (chap() === 3 && !G.demo) return aiTarget3(p, opts);
+  if (riftCh() && !G.demo) return aiTarget4(p, opts);
   // Chapter 1: gentle raids on the player. None in the tutorial; none before 1.5x the usual first-attack time
   // (10 min on Normal) or within 5 min of finishing the tutorial, unless the player struck first.
   // Rival-vs-rival raids keep their old rate (about 1 attempt in 5).
@@ -2770,6 +2899,7 @@ function aiTarget(p) {
 const armyPower = o => G.ents.reduce((s, e) => s + (e.k === 'u' && !e.dead && e.owner === o && !US(e).worker ? US(e).pop : 0), 0);
 function peaceTerms(q) {
   if (chap() === 3) return questTerms(q);
+  if (riftCh() && G.rift && G.rift.open) return riftTerms(q);
   const base = PEACE[q.race], mine = armyPower(0), theirs = armyPower(q.id);
   const price = Math.round(base * (1 + theirs / Math.max(4, mine + 4)) / 10) * 10;
   let why = '';
@@ -2789,6 +2919,7 @@ function makePeace(q) {
   for (const e of G.ents) if (e.k === 'u' && !e.dead && e.owner === 0 && e.o.t === 'attack') { const t2 = get(e.o.id); if (t2 && t2.owner === q.id) { e.o = {t: 'idle'}; e.path = null; } }
   G.mood += 6; G.stats.treaties++;
   if (chap() === 3) pactMade(q);
+  if (riftCh()) riftPact(q);
   return '';
 }
 
@@ -2896,7 +3027,7 @@ function updateFog() {
     if (!G.found[e.owner] && chap() === 2) { G.found[e.owner] = 1; const q = G.players[e.owner], C = CLANS[q.race]; toast('Discovered the lands of the ' + C.name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + C.name + '</b>' + (q.id === G.boss ? ', led by the <b>Dark King</b>' : '') + ': ' + C.mil + ' Their champion is <b>' + C.units.hero.name + '</b>, the ' + C.units.hero.title + '. ' + C.econ, e.x, e.y, 1); continue; }
     if (G.wind && e.owner === G.deep) continue;
     if (!G.found[e.owner] && G.wind) { G.found[e.owner] = 1; const q = G.players[e.owner], C = CLANS[q.race]; toast('Discovered the harbour of the ' + C.name, C.raider ? 'bad' : ''); sfx('horn'); stewardSay('meet' + q.id, '<b>' + C.name + '</b> (' + SEA[q.race].cls + '): ' + C.econ + ' ' + (C.raider ? 'They are raiders and <b>will attack us</b>.' : 'They are peaceful unless we provoke them.') + ' You can offer them peace from the Harbour (Envoys).', e.x, e.y, 1); continue; }
-    if (!G.found[e.owner]) { G.found[e.owner] = 1; const q = G.players[e.owner]; toast('Discovered the lands of the ' + CLANS[q.race].name, 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + CLANS[q.race].name + '</b>: ' + CLANS[q.race].econ + ' ' + CLANS[q.race].weak + ' You can offer them peace from the Castle (Envoys).', e.x, e.y, 1); }
+    if (!G.found[e.owner]) { G.found[e.owner] = 1; const q = G.players[e.owner]; toast('Discovered the lands of the ' + CLANS[q.race].name.replace(/^The /, ''), 'bad'); sfx('horn'); stewardSay('meet' + q.id, '<b>' + CLANS[q.race].name + '</b>: ' + CLANS[q.race].econ + ' ' + CLANS[q.race].weak + ' You can offer them peace from the Castle (Envoys).', e.x, e.y, 1); }
   }
 }
 const isVisibleAt = (x, y) => { const tx = tileOf(x), ty = tileOf(y); return tx >= 0 && ty >= 0 && tx < MW && ty < MH && VIS[ty * MW + tx] === 1; };
@@ -4551,6 +4682,515 @@ function sendToHeal(us) {
   toast(hurt.length + ' wounded ' + (inf ? 'head to the Infirmary' : 'go home to rest beside the ' + BS(best).name + ' (they heal while standing still)'), 'good');
   return '';
 }
+/* ============================== PART III: THE RIFT WARS ============================== */
+// The clans race through the ages of gunpowder and steam. Then a rift opens over the old Dragon mountain and
+// one of four armies from another world pours through. Small rifts spread and poison the land; the Mother Rift
+// is shielded until every allied clan strikes it together; at half strength its Rift Lord comes out; when the
+// Lord dies the rift tears wide open into the Breach, and the war is carried to the Far Side and its Rift Heart.
+const riftCh = () => !!(G && G.set && G.set.ch === RIFT_CH);
+const inFar = (tx, ty) => !!FARBOX && tx >= FARBOX.x0 && ty >= FARBOX.y0 && tx <= FARBOX.x1 && ty <= FARBOX.y1;
+const farOf = e => inFar(tileOf(e.x), tileOf(e.y));
+const eraOf = o => { const p = G.players[o]; if (!p) return 0; if (p.ai) return p.era || 0; return hasTech(o, 'era2') ? 2 : hasTech(o, 'era1') ? 1 : 0; };
+const nextEra = o => !hasTech(o, 'era1') ? 'era1' : !hasTech(o, 'era2') ? 'era2' : null;
+const riftUnitsOf = () => G.ents.filter(e => e.k === 'u' && !e.dead && G.rift && e.owner === G.rift.pid);
+const riftB = type => G.ents.filter(e => e.k === 'b' && !e.dead && G.rift && e.owner === G.rift.pid && e.type === type);
+const motherOf = () => (G.rift && G.rift.mid && get(G.rift.mid)) || null;
+const breachOf = () => (G.rift && G.rift.bid && get(G.rift.bid)) || null;
+const heartOf = () => riftB('heart')[0] || null;
+const gateOf = () => riftB('gate')[0] || null;
+const riftArmyName = () => G.rift ? CLANS[G.rift.army].name : '';
+// how many allied clans must strike the Mother Rift together (fewer if the clans have fallen)
+const riftNeed = () => Math.min(2, G.players.filter(q => q.ai && q.alive).length);
+// rift warriors grow tougher with difficulty and with time
+const riftHPx = () => aiD().mult * (1 + Math.min(0.6, G.rift && G.rift.openT ? (G.time - G.rift.openT) / 1200 : 0));
+const flyOK = (u, x, y) => { const tx = tileOf(x), ty = tileOf(y); return inMap(tx, ty) && tx > 0 && ty > 0 && tx < MW - 1 && ty < MH - 1 && inFar(tx, ty) === farOf(u); };
+
+/* ---------- setting up the realm ---------- */
+function riftPlayer(map) {
+  const army = RIFT_ARMIES[Math.random() * RIFT_ARMIES.length | 0], pid = G.players.length;
+  G.players.push(Object.assign(newPlayer(pid, army, {}), {beast: 1, riftP: 1}));
+  G.rift = {pid, army, open: 0, openT: 0, at: map.lair, spots: (map.nests || []).map(n => ({tx: n.tx, ty: n.ty})), openAt: RIFT.open * diffK(), warned: 0,
+    shards: 0, lord: 0, lordId: 0, mid: 0, bid: 0, breach: 0, won: 0, next: 0, mWaveT: 0, banT: 0, pact: 0, closed: 0, warps: 0, corrupt: 0, killed: 0, blight: [], hit: {}, far: 0, farT: 0};
+  G.founded = 1;
+}
+// the Far Side: the Rift Heart, its Spires and the Way Home stand ready from the start, behind the mountains
+function riftArena() {
+  if (!FARBOX) return;
+  const R = G.rift, F = FARBOX, cy = (F.y0 + F.y1) >> 1;
+  mkBuilding(R.pid, 'gate', F.x0 + 3, cy - 1, true);
+  const H = mkBuilding(R.pid, 'heart', F.x1 - 7, cy - 2, true); H.hpx = aiD().mult * 2; H.hp = maxHP(H);
+  for (const [x, y] of [[F.x1 - 12, cy - 7], [F.x1 - 12, cy + 5], [F.x1 - 5, cy - 8], [F.x1 - 5, cy + 6]]) { const s = mkBuilding(R.pid, 'spire', x, y, true); s.hpx = aiD().mult * 1.3; s.hp = maxHP(s); }
+}
+function riftIntro() {
+  G.approval = 60;
+  toast('A new age dawns: gunpowder has come to the Crowned Houses!', 'good');
+  setTimeout(() => { if (G && !G.demo && !G.over) stewardSay('br4_hello', BRIEF4.hello, null, null, 1e9); }, 2200);
+}
+
+/* ---------- the ages ---------- */
+function eraReached(o, k, warp) {
+  if (o !== 0) return;
+  const E = ERAS[TECHS[k].era];
+  toast(E.g + ' The ' + E.n + ' has begun! ' + E.d + ' are ready.', 'good'); sfx('fanfare'); G.mood += 3;
+  news(E.g + ' The Crowned Houses enter the ' + E.n + (warp ? ' through a Time Warp!' : '!'), '#ffd27a');
+  CHUNKS.clear(); uiDirty();
+}
+const warpCost = k => { const c = TECHS[k].cost; return {know: c.know * 2, gold: Math.round(c.gold * 1.5), coal: c.coal}; };
+// the Research Lab tears at time itself and leaps straight into the next age
+function timeWarp(b) {
+  const p = G.players[b.owner], k = nextEra(b.owner), R = G.rift;
+  if (!b.built) return 'Still under construction';
+  if (!k) return 'You have reached the last age';
+  const c = warpCost(k), why = notEnough(c, p); if (why) return why;
+  for (const e of G.ents) if (e.k === 'b' && !e.dead && e.owner === b.owner && e.tres && e.tres.k === k) { refund(p, TECHS[k].cost); e.tres = null; }
+  pay(p, c); p.tech[k] = 1;
+  if (R) {
+    R.warps++;
+    if (!R.open) R.openAt = Math.max(G.time + 45, R.openAt - RIFT.warpPull);
+    else { const M = motherOf(); if (M) riftWave(M, 4, true); }
+  }
+  for (let i = 0; i < 4; i++) G.rings.push({x: b.x, y: b.y, r: 6 + i * 8, max: 5 * T + i * T, c: i % 2 ? '#a8f0ff' : '#e0b0ff', t: 0.6 + i * 0.15});
+  for (let i = 0; i < 40; i++) G.parts.push({x: b.x + rnd(-30, 30), y: b.y + rnd(-30, 20), vx: rnd(-80, 80), vy: rnd(-120, -10), life: 1.2, max: 1.2, s: rnd(2, 5), c: i % 2 ? '#c8f8ff' : '#e8c0ff', add: 1});
+  shake(8); sfx('magic'); sfx('zap');
+  eraReached(b.owner, k, true);
+  stewardSay('br4_warp', BRIEF4.warp, null, null, 1e9);
+  return '';
+}
+// the rival clans climb the ages on their own clock
+function aiEras() {
+  const m = aiD().mult;
+  for (const q of G.players) {
+    if (!q.ai || !q.alive) continue;
+    const want = G.time > 840 / m ? 2 : G.time > 420 / m ? 1 : 0;
+    if (want > (q.era || 0)) { q.era = want; news(ERAS[want].g + ' The ' + CLANS[q.race].short + ' have reached the ' + ERAS[want].n + '. Their warriors hit harder.', '#e8c8a0'); }
+  }
+}
+// damage bonus from the ages: your towers shoot harder, and the rivals' new weapons hit harder
+function eraMult(src) {
+  if (!src || src.owner < 0 || !G.players[src.owner]) return 1;
+  const p = G.players[src.owner];
+  if (p.ai) return 1 + 0.2 * (p.era || 0);
+  if (src.owner === 0 && src.k === 'b') return 1 + 0.35 * eraOf(0);
+  return 1;
+}
+// factories turn coal into goods (and smoke)
+function factoryTick() {
+  const p = G.players[0]; let n = 0;
+  for (const b of G.ents) if (b.k === 'b' && !b.dead && b.owner === 0 && b.type === 'factory' && b.built) {
+    if (p.res.coal >= 0.2) { p.res.coal -= 0.2; p.res.gold += 0.35 * p.pw.eff; G.smoke += 0.6 * (hasTech(0, 'filters') ? 0.4 : 1); G.coalBurnt += 0.2; b.lit = 1; n++; } else b.lit = 0;
+  }
+  if (n) lessonAt('industry');
+}
+
+/* ---------- the rift opens ---------- */
+function freeSquare(tx, ty, s, rad) {
+  for (let r = 0; r <= rad; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const x = tx + dx, y = ty + dy; let ok = x > 3 && y > 3 && x + s < MW - 3 && y + s < MH - 3;
+    for (let yy = y; yy < y + s && ok; yy++) for (let xx = x; xx < x + s; xx++) { const i = yy * MW + xx; if (BLOCK[i] !== 0 || !PASS[TERR[i]] || inFar(xx, yy)) { ok = false; break; } }
+    if (ok) return [x, y];
+  }
+  return null;
+}
+function spawnRift(type, x, y, b) {
+  const R = G.rift, np = nearestPassable(tileOf(x), tileOf(y), 5);
+  const u = mkUnit(R.pid, type, np ? (np[0] + 0.5) * T : x, np ? (np[1] + 0.5) * T : y);
+  u.hpx = riftHPx(); u.hp = maxHP(u); if (b) u.rid = b.id;
+  if (inView(u.x, u.y)) { spark(u.x, u.y - 10, CLANS[R.army].glow, 6); G.rings.push({x: u.x, y: u.y, r: 4, max: 26, c: CLANS[R.army].glow, t: 0.4}); }
+  return u;
+}
+function riftOpen() {
+  const R = G.rift; R.open = 1; R.openT = G.time;
+  const at = R.at || {x: MW >> 1, y: MH >> 1}, sq = freeSquare(at.x - 2, at.y - 2, 5, 6) || [at.x - 2, at.y - 2];
+  // trees and rocks in the way are swallowed
+  for (let y = sq[1]; y < sq[1] + 5; y++) for (let x = sq[0]; x < sq[0] + 5; x++) { const id = TREEAT[y * MW + x]; const r = id && G.byId.get(id); if (r && !r.dead) removeRes(r); }
+  const M = mkBuilding(R.pid, 'mother', sq[0], sq[1], true); M.hpx = aiD().mult; M.hp = maxHP(M); M.seen = 1; R.mid = M.id;
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU; const g = spawnRift(k % 2 ? 'c' : 'a', M.x + Math.cos(a) * 3.8 * T, M.y + Math.sin(a) * 3.8 * T, M); g.guard = M.id; }
+  for (let k = 0; k < 2; k++) openSmall();
+  R.next = G.time + rnd(RIFT.smallEvery[0], RIFT.smallEvery[1]); R.mWaveT = G.time + 60;
+  for (const q of G.players) if (q.ai && q.alive) q.ai.nextAtk = Math.max(q.ai.nextAtk, G.time + 150);
+  for (let i = 0; i < 5; i++) G.rings.push({x: M.x, y: M.y, r: 10, max: 9 * T + i * 2 * T, c: i % 2 ? CLANS[R.army].glow : '#ffffff', t: 0.8 + i * 0.25});
+  shake(16); sfx('roar'); sfx('collapse'); setTimeout(() => sfx('horn'), 700);
+  news('🌀 A rift has torn open over the old Dragon mountain! ' + riftArmyName() + ' pour through.', '#e0b0ff');
+  toast('🌀 THE RIFT HAS OPENED! ' + riftArmyName() + ' are invading the realm. (tap)', 'bad', () => { cam.x = M.x; cam.y = M.y; });
+  stewardSay('br4_open', BRIEF4.open, M.x, M.y, 1e9);
+  uiDirty();
+}
+function openSmall() {
+  const R = G.rift, open = riftB('rift'), hqs = G.players.filter(q => !q.wild && q.alive && q.id !== R.pid).map(q => hqOf(q.id)).filter(Boolean);
+  const spots = R.spots.filter(s => !open.some(b => Math.hypot(b.tx - s.tx, b.ty - s.ty) < 6) && hqs.every(h => Math.hypot(h.tx + 2 - s.tx, h.ty + 2 - s.ty) > 15));
+  for (let tries = 0; tries < 6 && spots.length; tries++) {
+    const s = spots.splice(Math.random() * spots.length | 0, 1)[0], sq = freeSquare(s.tx, s.ty, 3, 4);
+    if (!sq) continue;
+    const b = mkBuilding(R.pid, 'rift', sq[0], sq[1], true); b.hpx = aiD().mult * (1 + 0.1 * R.closed); b.hp = maxHP(b); b.spawnT = G.time + 6;
+    for (let k = 0; k < 2; k++) spawnRift('a', b.x + rnd(-T, T), b.y + T * 1.8, b);
+    if (G.found && isVisible(b)) b.seen = 1;
+    news('🌀 A new rift has opened' + (EXP[sq[1] * MW + sq[0]] ? '' : ' somewhere in the realm') + '.', '#d8b0ff');
+    return b;
+  }
+  return null;
+}
+// a rift's warriors march on the nearest clan (you most of all)
+function riftTarget(from) {
+  let best = null, bs = 1e9;
+  for (const q of G.players) {
+    if (q.wild || !q.alive || q.id === G.rift.pid) continue;
+    const h = hqOf(q.id); if (!h) continue;
+    const s = dist(h.x, h.y, from.x, from.y) / (q.id === 0 ? 1.2 : 1) * rnd(0.85, 1.15);
+    if (s < bs) { bs = s; best = h; }
+  }
+  return best;
+}
+function riftWave(from, n, surge) {
+  const R = G.rift, k = Math.round(n);
+  const tgt = riftTarget(from); if (!tgt) return;
+  const old = (G.time - R.openT) / 60, party = [];
+  for (let i = 0; i < k; i++) {
+    const roll = Math.random(), type = old > 3 && roll < 0.12 ? 'c' : old > 2 && roll < 0.24 ? 'd' : roll < 0.62 ? 'a' : 'b';
+    const a = Math.random() * TAU, rr = (from.sz / 2 + 1.2) * T;
+    party.push(spawnRift(type, from.x + Math.cos(a) * rr, from.y + Math.sin(a) * rr, from));
+  }
+  orderUnits(party, 'amove', tgt.x, tgt.y);
+  if (tgt.owner === 0) { G.raidPos = {x: from.x, y: from.y}; if (G.time - (R.warnT || -99) > 25) { R.warnT = G.time; toast('🌀 ' + (surge ? 'The warp tears at the rift: a surge of ' : 'A rift war party of ') + k + ' is coming for your castle! (tap)', 'bad', () => { const u = party[0]; if (u && !u.dead) { cam.x = u.x; cam.y = u.y; } }); sfx('alert'); } }
+}
+
+/* ---------- once a second ---------- */
+function riftTick() {
+  const R = G.rift; if (!R || G.demo || G.over) return;
+  aiEras(); factoryTick();
+  if (!R.open) {
+    if (!R.warned && G.time > R.openAt - 180) { R.warned = 1; shake(5); sfx('collapse'); news('⚡ Strange lights flicker over the old Dragon mountain, and the ground trembles.', '#d8b0ff'); stewardSay('br4_warn', BRIEF4.warn, R.at ? (R.at.x + 0.5) * T : null, R.at ? (R.at.y + 0.5) * T : null, 1e9); }
+    if (G.time > R.openAt) riftOpen();
+    return;
+  }
+  const M = motherOf(), smalls = riftB('rift'), ru = riftUnitsOf(), age = (G.time - R.openT) / 60, cap = MW >= 120 ? 70 : 55;
+  // new small rifts keep opening while the Mother Rift (or the Heart behind the Breach) lives
+  const maxSmall = (MW >= 120 ? 4 : 3) + (G.set.diff === 'hard' ? 1 : 0);
+  if (G.time > R.next && !R.won) { R.next = G.time + rnd(RIFT.smallEvery[0], RIFT.smallEvery[1]) * diffK(); if (smalls.length < maxSmall) openSmall(); }
+  // each small rift sends small war parties
+  for (const b of smalls) {
+    if (G.time < (b.spawnT || 0) || ru.length >= cap) continue;
+    b.spawnT = G.time + rnd(RIFT.wave[0], RIFT.wave[1]) * diffK();
+    const mine = ru.filter(u => u.rid === b.id).length;
+    if (mine < 4 + Math.floor(age / 4)) riftWave(b, 2 + Math.min(2, Math.floor(age / 5)) + (Math.random() < 0.3 ? 1 : 0));
+  }
+  // the Mother Rift sends the big waves
+  if (M && G.time > R.mWaveT && ru.length < cap) { R.mWaveT = G.time + RIFT.motherWave * diffK(); riftWave(M, Math.min(10, 3 + age / 2.5)); }
+  // the land around every rift withers
+  if (Math.floor(G.time) % 3 === 0) for (const b of M ? smalls.concat([M]) : smalls) blightNear(b, b.type === 'mother' ? 7 : 5);
+  // rift warriors with nothing to do go looking for a fight; guards stay home
+  if (Math.floor(G.time) % 4 === 0) for (const u of ru) {
+    if (US(u).lord) continue;
+    const home = u.guard && get(u.guard);
+    if (home) { if (u.o.t === 'idle' && dist(u.x, u.y, home.x, home.y) > 5 * T) orderUnits([u], 'move', home.x + rnd(-2, 2) * T, home.y + rnd(-2, 2) * T); continue; }
+    if (u.far) continue;
+    if (u.o.t === 'idle') { const t = riftTarget(u); if (t) orderUnits([u], 'amove', t.x, t.y); }
+  }
+  if (R.lord === 2 && !R.breach && G.time > (R.breachT || 0)) openBreach();
+  lordTick(); farTick(); aiVsRift();
+  if (M) { const c = R.pact >= riftNeed() && riftNeed() > 0 && G.time > (R.banT || 0); if (c && !G.stw.br4_ban) stewardSay('br4_ban', BRIEF4.mother, M.x, M.y, 1e9); }
+}
+// rifts poison the ground: trees wither and animals flee or die
+function blightNear(b, rad) {
+  const R = G.rift, tx = b.tx + (b.sz >> 1), ty = b.ty + (b.sz >> 1);
+  for (let k = 0; k < 6; k++) {
+    const x = tx + Math.round(rnd(-rad, rad)), y = ty + Math.round(rnd(-rad, rad)); if (!inMap(x, y) || Math.hypot(x - tx, y - ty) > rad) continue;
+    const id = TREEAT[y * MW + x], r = id && G.byId.get(id);
+    if (r && !r.dead && r.kind === 'tree') { removeRes(r); R.corrupt++; if (isVisible(b) || EXP[y * MW + x]) lessonAt('corrupt', r.x, r.y); if (inView(r.x, r.y)) smoke(r.x, r.y - 8, 3, 'rgba(120,60,160,'); }
+    if (R.blight.length < 500 && !R.blight.some(q => q[0] === x && q[1] === y)) R.blight.push([x, y]);
+    break;
+  }
+  query(b.x, b.y, rad * T, e => { if (e.k === 'u' && !e.dead && e.race === 'wild') { if (Math.random() < 0.08) kill(e, -1); else if (US(e).flee) { e.fleeT = G.time + 4; e.fleeA = Math.atan2(e.y - b.y, e.x - b.x); e.path = null; } } });
+}
+// when a rift closes, the poisoned ground around it begins to heal
+function healBlight(b, rad) { const tx = b.tx + (b.sz >> 1), ty = b.ty + (b.sz >> 1); G.rift.blight = G.rift.blight.filter(q => Math.hypot(q[0] - tx, q[1] - ty) > rad + 1); }
+
+/* ---------- the clans and the rift ---------- */
+// clans defend their lands from rift war parties, and allies help close the small rifts
+function aiVsRift() {
+  const R = G.rift; if (Math.floor(G.time) % 8) return;
+  for (const q of G.players) {
+    if (!q.ai || !q.alive) continue;
+    const hq = hqOf(q.id); if (!hq) continue;
+    const army = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === q.id && !US(e).worker && !(e.banner > G.time) && !e.far && (e.o.t === 'idle' || e.o.t === 'move'));
+    if (army.length < 2) continue;
+    let best = null, bd = (atPeace(0, q.id) ? 34 : 24) * T;
+    for (const e of G.ents) if (!e.dead && e.owner === R.pid && e.k !== 'r' && !(e.k === 'b' && (BS(e).inv || BS(e).mother)) && !farOf(e)) { const d = dist(e.x, e.y, hq.x, hq.y); if (d < bd) { bd = d; best = e; } }
+    if (best) orderUnits(army, 'amove', best.x, best.y);
+  }
+}
+function aiTarget4(p, opts) {
+  const R = G.rift, hasP = opts.some(q => q.id === 0);
+  if (R && R.open) return hasP && p.ai.provoked === 0 ? 0 : null; // the rift is everyone's enemy now
+  if (hasP && p.ai.provoked === 0) return 0;
+  const rv = opts.filter(q => q.id !== 0);
+  if (hasP && G.time > aiD().first * 0.8 && Math.random() < 0.45) return 0;
+  return rv.length && Math.random() < 0.6 ? rv[Math.random() * rv.length | 0].id : null;
+}
+// once the rift is open, every clan will listen: a cheap treaty, no conditions
+function riftTerms(q) {
+  const price = Math.round(PEACE[q.race] * 0.4 / 10) * 10;
+  return {price, why: G.found[q.id] ? '' : 'Find their lands first'};
+}
+function riftPact(q) {
+  const R = G.rift, al = allies(); R.pact = al.length;
+  news('🕊 The ' + CLANS[q.race].short + ' swear to fight the rift beside you!', '#a8e8a0');
+  if (R.pact >= 2 || R.pact >= riftNeed()) { for (const a of al) for (const b of al) if (a.id < b.id) G.peace[peaceKey(a.id, b.id)] = 1; stewardSay('br4_allies', BRIEF4.allies, null, null, 1e9); }
+}
+function riftFighting(id, M) {
+  if (G.time - ((G.rift.hit && G.rift.hit[id]) || -99) < 15) return true;
+  let n = 0; query(M.x, M.y, 10 * T, e => { if (e.k === 'u' && !e.dead && e.owner === id && !US(e).worker && dist(e.x, e.y, M.x, M.y) < 10 * T) n++; });
+  return n >= 3;
+}
+function riftUnited(M) {
+  const need = riftNeed(); if (!need) return true;
+  const al = allies(); if (al.length < need) return false;
+  return al.every(q => riftFighting(q.id, M));
+}
+// how much of a blow lands on the Mother Rift
+function riftHurt(t, a, owner) {
+  const R = G.rift; if (!R) return a;
+  if (R.lord === 1) { if (owner === 0 && G.time - (R.invT || -99) > 6) { R.invT = G.time; floatText(t.x, t.y - 60, 'The Rift Lord shields it!', '#ffb0ff'); } return 0; }
+  if (owner >= 0) R.hit[owner] = G.time;
+  if (!riftUnited(t)) {
+    a *= RIFT.shield;
+    if (owner === 0 && G.time - (R.shT || -99) > 12) { R.shT = G.time; floatText(t.x, t.y - 60, 'Storm shield!', '#a0e8ff'); stewardSay('br4_mother', BRIEF4.mother, t.x, t.y, 1e9); }
+  }
+  return a;
+}
+// after a blow: the war horn, and the Rift Lord at half strength
+function riftFloor(t, owner) {
+  const R = G.rift; if (!R) return;
+  if (owner === 0 && R.pact >= riftNeed() && riftNeed() > 0 && G.time >= (R.banT || 0)) {
+    if (!riftBanners()) { toast('📯 A war horn sounds! Every allied clan marches on the Mother Rift from its own side.', 'good', () => { cam.x = t.x; cam.y = t.y; }); }
+  }
+  // alone (or with allies missing) the rift cannot be brought below half: the Rift Lord only comes when the clans strike together
+  if (!R.lord && t.hp < maxHP(t) * 0.5) { t.hp = maxHP(t) * 0.5; if (riftUnited(t)) spawnLord(t); else if (owner === 0 && G.time - (R.flT || -99) > 20) { R.flT = G.time; floatText(t.x, t.y - 70, 'It will not break without your allies!', '#a0e8ff'); stewardSay('br4_half', BRIEF4.half, t.x, t.y, 1e9); } }
+}
+function riftBanners() {
+  const R = G.rift, M = motherOf();
+  if (!M) return R.breach ? 'The Mother Rift is already broken' : 'The rift has not opened yet';
+  const need = riftNeed();
+  if (!need) return 'No clans are left to call';
+  if (R.pact < need) return 'You need ' + need + ' allied clan' + (need > 1 ? 's' : '') + ' (' + R.pact + '/' + need + ')';
+  if (G.time < (R.banT || 0)) return 'The banners gather again in ' + Math.ceil(R.banT - G.time) + 's';
+  R.banT = G.time + RIFT.banCd;
+  let n = 0;
+  for (const q of allies()) {
+    const hq = hqOf(q.id), army = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === q.id && !US(e).worker && !e.far);
+    if (hq) { const lv = Math.round(7 / diffK()); for (let k = 0; k < lv; k++) { const a = k / lv * TAU; army.push(mkUnit(q.id, k % 3 === 2 ? 'u2' : 'u1', hq.x + Math.cos(a) * 4 * T, hq.y + Math.sin(a) * 4 * T)); } }
+    for (const u of army) u.banner = G.time + 180;
+    const ang = hq ? Math.atan2(hq.y - M.y, hq.x - M.x) : Math.random() * TAU;
+    orderUnits(army, 'amove', M.x + Math.cos(ang) * 3.8 * T, M.y + Math.sin(ang) * 3.8 * T); n += army.length;
+    q.ai.nextAtk = Math.max(q.ai.nextAtk, G.time + 150);
+  }
+  news('📯 The banners are called! ' + n + ' allied warriors march on the Mother Rift from every side.', '#ffd27a');
+  sfx('horn'); setTimeout(() => sfx('horn'), 600);
+  return '';
+}
+
+/* ---------- the Rift Lord ---------- */
+function spawnLord(M) {
+  const R = G.rift; R.lord = 1;
+  const u = spawnRift('lord', M.x, M.y + (M.sz / 2 + 1.5) * T, M); u.hpx = aiD().mult * (riftNeed() >= 2 ? 1.15 : 1); u.hp = maxHP(u); u.guard = M.id; R.lordId = u.id;
+  for (let i = 0; i < 4; i++) G.rings.push({x: u.x, y: u.y, r: 10, max: 6 * T + i * T, c: CLANS[R.army].glow, t: 0.6 + i * 0.2});
+  shake(12); sfx('roar');
+  news('👁 ' + US(u).name + ', ' + US(u).title + ', comes through to defend the Mother Rift!', '#ff9aff');
+  toast('👁 The Rift Lord has come! Kill ' + US(u).name + ' to break the Mother Rift. (tap)', 'bad', () => { cam.x = u.x; cam.y = u.y; });
+  stewardSay('br4_lord', BRIEF4.lord, u.x, u.y, 1e9);
+}
+function lordTick() {
+  const R = G.rift, u = R.lordId && get(R.lordId), M = motherOf(); if (!u || !M) return;
+  // guards the Mother Rift: fights anything near it, never chases far
+  const t = findTarget(u, 10 * T);
+  if (t && dist(t.x, t.y, M.x, M.y) < 13 * T) { if (u.o.t !== 'attack' || u.o.id !== t.id) u.o = {t: 'attack', id: t.id}; }
+  else if (dist(u.x, u.y, M.x, M.y) > 6 * T) orderUnits([u], 'move', M.x, M.y + 3.5 * T);
+  // a blast that throws back everyone around it
+  if (G.time > (u.pcd || 0) && t && dist(t.x, t.y, u.x, u.y) < 5 * T) {
+    u.pcd = G.time + 11;
+    const col = CLANS[R.army].glow;
+    query(u.x, u.y, 4 * T, e => { if (!e.dead && e.k === 'u' && isEnemy(u, e) && dist(e.x, e.y, u.x, u.y) < 4 * T) damage(e, 55 * aiD().mult, u, null); });
+    if (inView(u.x, u.y)) { G.rings.push({x: u.x, y: u.y, r: 10, max: 4 * T, c: col, t: 0.5}); G.rings.push({x: u.x, y: u.y, r: 4, max: 3 * T, c: '#ffffff', t: 0.4}); shake(6); sfx('thud', u.x, u.y); }
+  }
+}
+
+/* ---------- the Breach and the Far Side ---------- */
+function openBreach() {
+  const R = G.rift, M = motherOf(); if (!M || R.breach) return;
+  const tx = M.tx, ty = M.ty;
+  M.dead = 1; G.dirty = true; G.byId.delete(M.id); setBlock(M, 0);
+  const B = mkBuilding(R.pid, 'breach', tx, ty, true); B.seen = 1; R.bid = B.id; R.breach = 1; R.mid = 0; R.farT = G.time + 22;
+  const H = heartOf(); if (H) for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, u = spawnRift(['a', 'b', 'c', 'b', 'a'][k % 5], H.x + Math.cos(a) * 4 * T, H.y + Math.sin(a) * 4 * T, H); u.far = 1; u.guard = H.id; }
+  for (let i = 0; i < 6; i++) G.rings.push({x: B.x, y: B.y, r: 10, max: 10 * T + i * 1.5 * T, c: i % 2 ? CLANS[R.army].glow : '#ffffff', t: 0.8 + i * 0.25});
+  shake(16); sfx('collapse'); sfx('fanfare');
+  news('🌀 The Rift Lord is slain! The Mother Rift tears wide open into the Breach.', '#ffd27a');
+  toast('🌀 The Breach is open! Select your army and tap Through the Breach.', 'good', () => { cam.x = B.x; cam.y = B.y; });
+  stewardSay('br4_breach', BRIEF4.breach, B.x, B.y, 1e9);
+  // the allied clans send their armies through too
+  for (const q of allies()) { const army = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === q.id && !US(e).worker); army.forEach(u => { u.toFar = 1; u.banner = G.time + 400; }); orderUnits(army, 'move', B.x, B.y); q.ai.nextAtk = Math.max(q.ai.nextAtk, G.time + 300); }
+  uiDirty();
+}
+const farEntry = () => FARBOX ? {x: (FARBOX.x0 + 8.5) * T, y: (((FARBOX.y0 + FARBOX.y1) >> 1) + 0.5) * T} : null;
+function teleport(u, x, y, toFar) {
+  const np = nearestPassable(tileOf(x + rnd(-1.5, 1.5) * T), tileOf(y + rnd(-1.5, 1.5) * T), 5, u.nav);
+  if (np) { u.x = (np[0] + 0.5) * T; u.y = (np[1] + 0.5) * T; } else { u.x = x; u.y = y; }
+  u.path = null; u.thru = 0; u.toFar = 0; u.toHome = 0; u.far = toFar ? 1 : 0; u.o = {t: 'idle'}; u.stuckN = 0;
+  if (inView(u.x, u.y)) { G.rings.push({x: u.x, y: u.y, r: 4, max: 30, c: '#e0b0ff', t: 0.4}); spark(u.x, u.y - 8, '#ffffff', 5); }
+}
+function riftFrame(dt) {
+  const R = G.rift; if (!R || !R.breach) return;
+  R.tpT = (R.tpT || 0) - dt; if (R.tpT > 0) return; R.tpT = 0.25;
+  const B = breachOf(), W = gateOf(), E = farEntry(), H = heartOf();
+  let arrived = 0;
+  for (const u of G.ents) {
+    if (u.k !== 'u' || u.dead || u.owner === R.pid || u.race === 'wild') continue;
+    if (u.toFar && B && E && dist(u.x, u.y, B.x, B.y) < (B.sz / 2 + 1.7) * T) {
+      teleport(u, E.x, E.y, true);
+      if (u.owner === 0) arrived++;
+      else if (H) orderUnits([u], 'amove', H.x, H.y);
+    } else if (u.toHome && W && B && dist(u.x, u.y, W.x, W.y) < (W.sz / 2 + 1.7) * T) {
+      const a = Math.random() * TAU; teleport(u, B.x + Math.cos(a) * (B.sz / 2 + 1.6) * T, B.y + Math.sin(a) * (B.sz / 2 + 1.6) * T, false);
+    }
+  }
+  if (arrived) { sfx('magic'); if (!R.far) { R.far = 1; stewardSay('br4_far', BRIEF4.far, E.x, E.y, 1e9); toast('🌀 Your army has crossed to the Far Side! (tap)', 'good', () => { cam.x = E.x; cam.y = E.y; }); } }
+}
+// the Rift Heart raises defenders once the Breach is open
+function farTick() {
+  const R = G.rift, H = heartOf(); if (!R.breach || !H) return;
+  const def = riftUnitsOf().filter(u => u.far);
+  if (G.time > R.farT && def.length < 14) {
+    R.farT = G.time + 22 * diffK();
+    const n = def.length < 4 ? 4 : 2;
+    for (let k = 0; k < n; k++) { const a = Math.random() * TAU, u = spawnRift(['a', 'b', 'c', 'b'][k % 4], H.x + Math.cos(a) * 3.4 * T, H.y + Math.sin(a) * 3.4 * T, H); u.far = 1; u.guard = H.id; }
+  }
+  // defenders strike at anyone who comes near the Heart
+  for (const u of def) if (u.o.t === 'idle' || u.o.t === 'move') { const t = findTarget(u, 13 * T); if (t) u.o = {t: 'attack', id: t.id, auto: 1, hx: H.x, hy: H.y}; }
+}
+function riftUnitBtns(us) {
+  const R = G.rift; if (!R || !R.breach || !us.length || us.some(u => u.nav)) return '';
+  const far = us.filter(u => u.far).length;
+  return far < us.length ? btn('thru', 'Through the Breach', {g: '🌀', cls: 'hot', cost: (us.length - far) + ' to the Far Side'}) : btn('gohome', 'Return Home', {g: '🏠', cost: 'back to the Breach'});
+}
+function sendThrough(us) {
+  const B = breachOf(); if (!B) return 'The Breach is not open';
+  const go = us.filter(u => !u.far && !u.nav); if (!go.length) return 'They are already on the Far Side';
+  go.forEach(u => { u.toFar = 1; u.toHome = 0; }); orderUnits(go, 'move', B.x, B.y);
+  return '';
+}
+function sendHome(us) {
+  const W = gateOf(); if (!W) return 'The way home is gone';
+  const go = us.filter(u => u.far); go.forEach(u => { u.toHome = 1; u.toFar = 0; }); orderUnits(go, 'move', W.x, W.y);
+  return '';
+}
+
+/* ---------- deaths ---------- */
+function riftKilled(e, by) {
+  const R = G.rift; if (!R || e.owner !== R.pid) return;
+  if (e.k === 'b') {
+    if (e.type === 'rift') {
+      R.closed++; healBlight(e, 6);
+      if (by === 0) { R.shards += 3; toast('🌀 You closed a rift! The land around it can heal.', 'good'); sfx('fanfare'); }
+      news('🌀 A small rift has been closed' + (by > 0 && G.players[by] && !G.players[by].wild ? ' by the ' + clanShort(by) : by === 0 ? ' by your army' : '') + '.', '#c8e8a0');
+      for (const u of riftUnitsOf()) if (u.rid === e.id && !u.guard && Math.random() < 0.5) u.doom = G.time + rnd(1, 6);
+    } else if (e.type === 'heart') riftWon(by);
+  } else {
+    if (by === 0) R.killed++;
+    if (US(e).lord) { R.lord = 2; R.lordId = 0; R.breachT = G.time + 1.5; }
+  }
+}
+function riftWon(by) {
+  const R = G.rift; R.won = 1;
+  news('💥 The Rift Heart is destroyed! Every rift in the realm collapses.', '#ffd27a');
+  shake(18); sfx('collapse'); sfx('fanfare');
+  for (const e of G.ents) if (!e.dead && e.owner === R.pid && !(e.k === 'b' && e.type === 'gate')) { if (e.k === 'b') { if (e.type !== 'heart') { e.dead = 1; G.dirty = true; G.byId.delete(e.id); setBlock(e, 0); if (inView(e.x, e.y)) explode(e.x, e.y, 40, true, 'magic'); } } else e.doom = G.time + rnd(0.5, 4); }
+  R.blight = [];
+}
+
+/* ---------- panels ---------- */
+function riftStatus() {
+  const R = G.rift; if (!R) return '';
+  if (!R.open) return R.warned ? '⚡ the rift stirs' : 'the realm is quiet';
+  if (R.won) return '🌀 sealed';
+  const M = motherOf();
+  return R.breach ? '🌀 the Breach is open' : M ? '🌀 Mother Rift ' + Math.ceil(M.hp / maxHP(M) * 100) + '%' + (R.lord === 1 ? ' · Rift Lord!' : '') : '🌀';
+}
+function riftMainPanel() {
+  const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length, E = ERAS[eraOf(0)];
+  const head = headHTML(icon('human', 'b', 'hq'), 'The Crowned Houses', SEASONS[sIdx()].g + ' ' + SEASONS[sIdx()].n + ', Year ' + yearNo() + ' · ' + E.g + ' ' + E.n + ' · ' + ws.length + ' villagers · ' + riftStatus());
+  const R = G.rift, hot = R && R.open && R.pact >= riftNeed() && riftNeed() > 0 && G.time > (R.banT || 0) && motherOf();
+  const grid = btn('build', 'Build', {g: '🏗'}) + btn('train', 'Train', {g: '⚔'}) + btn('army', 'Army', {g: '🛡'}) + btn('workers', idle ? 'Idle (' + idle + ')' : 'Villagers', {g: '🧑‍🌾', cls: idle ? 'hot' : ''}) +
+    btn('eco', 'The Land', {g: '🌿', cls: 'eco'}) + btn('kingdom', 'Kingdom', {g: '👑', cls: G.uprising ? 'red' : ''}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('rift', 'The Rift', {g: '🌀', cls: hot || (R && R.breach) ? 'hot' : ''});
+  return [head, grid];
+}
+function riftPage() {
+  const R = G.rift, M = motherOf(), lord = R.lordId && get(R.lordId), smalls = riftB('rift').length, need = riftNeed(), wait = G.time < (R.banT || 0), k = nextEra(0), H = heartOf();
+  const C = CLANS[R.army];
+  let sub, lines = '';
+  if (!R.open) {
+    sub = R.warned ? 'The walls between the worlds are thinning. The rift will open in about ' + fmtTime(Math.max(0, R.openAt - G.time)) + '.' : 'All is quiet for now. Race the other clans through the ages, and make ready.';
+    lines = '<div class="ecoL">' + ERAS.map((E, i) => (i <= eraOf(0) ? '<b style="color:#8fe07a">' : '') + E.g + ' ' + E.n + (i <= eraOf(0) ? '</b>' : '')).join(' → ') + '</div>' +
+      '<div class="ecoL">' + (k ? 'Next: <b>' + TECHS[k].name + '</b> at the Research Lab (' + costStr(TECHS[k].cost) + ', ' + TECHS[k].time + 's) or a <b>Time Warp</b> (' + costStr(warpCost(k)) + ', at once, but the rift comes sooner).' : 'You have reached the last age.') + ' Time Warps used: ' + R.warps + '.</div>';
+  } else {
+    sub = R.won ? 'The Rift Heart is destroyed and the rift is sealed.' : C.name + ' · ' + C.myth;
+    lines = '<div class="ecoL">' + (M ? 'Mother Rift ' + Math.ceil(M.hp / maxHP(M) * 100) + '% · ' + (R.lord === 1 ? '<b style="color:#ff9aff">the Rift Lord shields it</b>' : riftUnited(M) ? '<b style="color:#8fe07a">storm shield broken</b>' : '<b style="color:#a0e8ff">storm shield up (your blows do 15%)</b>') : R.breach ? '<b style="color:#ffd27a">The Breach is open</b>: send troops to the Far Side · Rift Heart ' + (H ? Math.ceil(H.hp / maxHP(H) * 100) + '%' : 'destroyed') : '') + '</div>' +
+      '<div class="ecoL">Allies ' + R.pact + '/' + need + (M && need ? ' · fighting now: ' + (allies().filter(q => riftFighting(q.id, M)).map(q => CLANS[q.race].short).join(', ') || 'none') : '') + ' · ' + smalls + ' small rift' + (smalls === 1 ? '' : 's') + ' open · ' + R.closed + ' closed · ' + R.corrupt + ' trees withered</div>' +
+      (lord ? '<div class="ecoL">' + US(lord).name + ', ' + US(lord).title + ': ' + Math.ceil(lord.hp / maxHP(lord) * 100) + '%</div>' : '');
+  }
+  const head = headHTML(icon(R.army, 'u', R.open ? 'lord' : 'a'), R.open ? '🌀 ' + C.name : '🌀 The Rift', sub, lines);
+  const grid = btn('riftban', 'Call Banners', {g: '📯', cost: !M ? '—' : R.pact < need ? 'need ' + need + ' allies' : wait ? 'in ' + Math.ceil(R.banT - G.time) + 's' : 'allies march', dis: !M || R.pact < need || wait || !need, cls: M && R.pact >= need && need && !wait ? 'hot' : ''}) +
+    btn('lookrift', R.breach ? 'Find Breach' : 'Find Rift', {g: '👁', dis: !R.open}) + (R.breach ? btn('lookfar', 'Far Side', {g: '🌌'}) : '') + btn('envoy', 'Envoys', {g: '🕊'}) + btn('back', 'Back', {g: '↩'});
+  return [head, grid];
+}
+function riftAct(cmd) {
+  switch (cmd) {
+    case 'rift': G.sel = []; G.page = 'rift'; uiDirty(); return true;
+    case 'riftban': { const why = riftBanners(); if (why) toast(why, 'bad'); else toast('📯 Your allies march on the Mother Rift! Send your army too.', 'good'); uiDirty(); return true; }
+    case 'lookrift': { const t = breachOf() || motherOf() || riftB('rift')[0]; if (t) { cam.x = t.x; cam.y = t.y; } return true; }
+    case 'lookfar': { const E = farEntry(); if (E) { cam.x = E.x + 6 * T; cam.y = E.y; } return true; }
+    case 'warp': { const b = selEnts()[0]; if (b) { const why = timeWarp(b); if (why) toast(why, 'bad'); } uiDirty(); return true; }
+    case 'thru': { const why = sendThrough(ownUnitsSel()); if (why) toast(why, 'bad'); else toast('🌀 Marching through the Breach'); return true; }
+    case 'gohome': { const why = sendHome(ownUnitsSel()); if (why) toast(why, 'bad'); else toast('🏠 Heading for the Way Home'); return true; }
+  }
+  return false;
+}
+function riftRenderObj(el) {
+  const R = G.rift || {}, M = motherOf(), need = riftNeed();
+  let h = '<span class="lv">THE RIFT WARS</span> · ' + ERAS[eraOf(0)].g + ' ' + ERAS[eraOf(0)].n + ' · ' + riftStatus() + (R.open ? ' · 🕊 ' + (R.pact || 0) + '/' + need : '') + ' · 👑 ' + Math.round(G.approval) + '%';
+  if (G.newsNow && G.time < G.newsNow.until) h += '<div class="news" style="color:' + G.newsNow.c + '">' + G.newsNow.m + '</div>';
+  if (OBJ_OPEN) {
+    const smalls = riftB('rift').length;
+    h += '<ol><li class="' + (eraOf(0) >= 1 ? 'done' : 'cur') + '">Reach the Age of Rifles (research it, or Time Warp at the Research Lab)</li>' +
+      '<li class="' + (R.open ? 'done' : eraOf(0) >= 1 ? 'cur' : '') + '">Make ready before the rift opens' + (R.open ? '' : R.warned ? ' (soon!)' : '') + '</li>' +
+      '<li class="' + (R.open && smalls === 0 && R.closed ? 'done' : R.open ? 'cur' : '') + '">Close the small rifts before they poison the land (' + (R.closed || 0) + ' closed, ' + smalls + ' open)</li>' +
+      '<li class="' + ((R.pact || 0) >= need ? 'done' : R.open ? 'cur' : '') + '">Win over ' + need + ' clan' + (need === 1 ? '' : 's') + ' with Envoys (' + Math.min(need, R.pact || 0) + '/' + need + ')</li>' +
+      '<li class="' + (R.breach ? 'done' : M && (R.pact || 0) >= need ? 'cur' : '') + '">Break the Mother Rift together and slay the Rift Lord</li>' +
+      '<li class="' + (R.won ? 'done' : R.breach ? 'cur' : '') + '">Go through the Breach and destroy the Rift Heart</li></ol>';
+  }
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
+function riftCheckEnd() {
+  if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; }
+  if (G.rift && G.rift.won) gameOver(true);
+}
+function riftGameOver(win, why) {
+  const s = G.stats, R = G.rift || {}, C = R.army ? CLANS[R.army] : null;
+  $('oNext').classList.add('hidden');
+  if (win) { try { localStorage.setItem('blw_rift2', '1'); } catch (e) {} }
+  $('oTitle').textContent = win ? 'THE RIFT IS SEALED' : why === 'vote' ? 'OVERTHROWN' : 'THE RIFT HAS WON';
+  $('oTitle').style.color = win ? '#8fe07a' : '#ff6a5a';
+  $('oSub').textContent = win ? 'The Rift Heart is shattered and every tear between the worlds has closed. ' + (C ? C.name + ' will trouble the realm no more. ' : '') + 'The clans who fought beside you will remember. (Part III, Chapter 2 is coming soon.)' : why === 'vote' ? 'The people voted you off the throne while the rift tore at the realm.' : 'Your castle has fallen. The rift army spreads across the realm.';
+  $('oStats').innerHTML = [['Time', fmtTime(G.time)], ['Age reached', ERAS[eraOf(0)].n], ['Time Warps', R.warps || 0], ['Rift army', C ? C.short : '—'], ['Small rifts closed', R.closed || 0], ['Rift warriors slain', R.killed || 0], ['Allies won', R.pact || 0], ['Trees withered by rifts', R.corrupt || 0], ['Coal burned', Math.round(G.coalBurnt)], ['Units lost', s.lost], ['Buildings lost', s.blost], ['Final approval', Math.round(G.approval) + '%']].map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
+  $('oLesson').innerHTML = landVerdict() + (R.corrupt ? ' <b>' + R.corrupt + '</b> trees withered around the rifts.' : '') + (G.coalBurnt > 50 ? ' The new age ran on <b>' + Math.round(G.coalBurnt) + '</b> coal, and its smoke hung over your villages.' : '');
+  $('over').classList.remove('hidden');
+  deleteSlot('blw_save');
+  sfx(win ? 'fanfare' : 'alert');
+}
+function riftClanBox() {
+  return '<div class="ch"><img src="' + icon('human', 'u', 'tank') + '"><div><div class="ct" style="color:#c8a0ff">Part III: The Rift Wars</div><div class="cs">Chapter 1 · The Rift Opens</div></div></div>' +
+    [['Story', 'Gunpowder and steam have come to the Crowned Houses, and the clans race for the secrets of the new age. Then a rift tears open over the old Dragon mountain, and an army from another world pours through.'],
+      ['Goal', 'Climb the ages, close the small rifts, win over the clans, break the Mother Rift together and slay its Rift Lord, then march through the Breach and destroy the Rift Heart.'],
+      ['New', 'Musketeers, cannon, riflemen, machine guns, artillery, steam tanks and biplanes. The Time Warp. Four rift armies (a different one each game), poisoned land, factories and their smoke.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('');
+}
 /* ============================== DRAW HELPERS ============================== */
 function circ(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }
 function ell(c, x, y, rx, ry, f, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = f; c.fill(); }
@@ -4647,6 +5287,7 @@ function chunk(cx, cy) {
   }
   if (G && warCh()) warScars(c, x0, y0, x1, y1, tt, P);
   if (G && G.set.ch === 3) volcano(c, x0, y0, x1, y1, tt);
+  if (G && G.set.ch === RIFT_CH) farGround(c, x0, y0, x1, y1);
   CHUNKS.set(key, cv); if (CHUNKS.size > 100) CHUNKS.delete(CHUNKS.keys().next().value);
   return cv;
 }
@@ -4742,6 +5383,10 @@ function drawUnit(c, u, col, tm) {
   const st = US(u), rc = u.race, C = CLANS[rc], r = u.r, step = Math.sin(u.anim * 0.35) * 2;
   const face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1;
   if (rc === 'drake') { drawBeast(c, u, col, tm); return; }
+  if (C.rift) { drawRiftUnit(c, u, col, tm); return; }
+  if (st.fly) { drawFlyer(c, u, col, tm); return; }
+  if (u.type === 'cannon' || u.type === 'arty') { drawGun(c, u, col, tm); return; }
+  if (u.type === 'tank') { drawTank(c, u, col, tm); return; }
   if (st.ship || rc === 'deep') { drawSeaUnit(c, u, col, tm); return; }
   ell(c, 0, r * 0.75, r * 0.95, r * 0.4, 'rgba(0,0,0,.3)');
   if (rc === 'wild') { drawAnimal(c, u, tm); return; }
@@ -4778,6 +5423,8 @@ function drawUnit(c, u, col, tm) {
   else if (rc === 'wizard') { poly(c, [-r * 0.5, hy - 1, 0, hy - r * 1.4, r * 0.5, hy - 1], st.worker ? '#9a90c0' : shade(col, -0.25)); circ(c, 0, hy - r * 1.4, 1.4, '#ffe86a'); }
   else if (rc === 'barb' && !st.worker) { ell(c, 0, hy - 2, r * 0.45, r * 0.25, '#9a9a9a'); line(c, -4, hy - 3, -7, hy - 8, '#eee', 1.5); line(c, 4, hy - 3, 7, hy - 8, '#eee', 1.5); }
   else if (dwarf && !st.worker) { ell(c, 0, hy - 2, r * 0.46, r * 0.3, '#8a8a92'); }
+  else if (u.type === 'musket') { poly(c, [-r * 0.6, hy - 1, 0, hy - r * 0.8, r * 0.6, hy - 1, 0, hy - r * 0.25], '#2a2420'); }
+  else if (u.type === 'rifle' || u.type === 'mgun') { ell(c, 0, hy - 1.5, r * 0.56, r * 0.2, '#5a6a4a'); ell(c, 0, hy - 2.6, r * 0.36, r * 0.28, '#5a6a4a'); }
   else if (u.type === 'sword' || u.type === 'knight') { ell(c, 0, hy - 1.5, r * 0.44, r * 0.34, '#a0a4aa'); }
   else if (u.type === 'archer') { ell(c, 0, hy - 1.5, r * 0.46, r * 0.36, shade(col, -0.2)); }
   else if (st.healer) { ell(c, 0, hy - 1.5, r * 0.47, r * 0.36, '#f0efe6'); c.fillStyle = '#3aa84a'; c.fillRect(-0.8, hy - 4.5, 1.6, 3.6); c.fillRect(-1.8, hy - 3.5, 3.6, 1.6); line(c, -r * 0.5, by - r * 0.35, r * 0.5, by + r * 0.4, '#f0efe6', 2); }
@@ -4804,6 +5451,7 @@ function drawUnit(c, u, col, tm) {
     if (rc === 'dwarf' || rc === 'barb' || rc === 'orc') { line(c, 0, 5, 0, -11, '#6a4a2a', 2); poly(c, [0, -11, 6, -9, 6, -4, 0, -6], '#c8ccd2'); }
     else if (u.type === 'knight') { line(c, -2, 6, 0, -20, '#8a6a3a', 2); poly(c, [-1.5, -20, 0, -25, 1.5, -20], '#ddd'); }
     else { line(c, 0, 3, 0, -13, '#dfe4ea', 2.4); line(c, -3, 2, 3, 2, '#a08040', 2); }
+  } else if (st.proj === 'bullet') { drawFirearm(c, u, st);
   } else if (st.proj === 'arrow') { c.strokeStyle = '#6a4a20'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -3, 8, -1.3, 1.3); c.stroke(); line(c, Math.cos(-1.3) * 8, -3 + Math.sin(-1.3) * 8, Math.cos(1.3) * 8, -3 + Math.sin(1.3) * 8, 'rgba(255,255,255,.7)', 0.6); }
   else if (st.proj === 'bolt') { line(c, -4, -2, 8, -2, '#6a4a2a', 2.4); line(c, 4, -7, 4, 3, '#888', 1.6); }
   else if (st.proj === 'spear') { line(c, -2, 6, 2, -16, '#8a6a3a', 1.6); poly(c, [1, -16, 2.6, -21, 3.4, -15.5], '#ccc'); }
@@ -4939,6 +5587,7 @@ function tower(c, x, y, r, h, S, col, tm, flag) {
 function drawBuilding(c, race, type, s, col, tm, b) {
   const S = STYLE[race] || STYLE.human, h = s / 2, st = CLANS[race].b[type];
   if (race === 'drake') { drawBrood(c, type, s, tm, b); return; }
+  if (CLANS[race].rift) { drawRiftB(c, race, type, s, col, tm, b); return; }
   if (CLANS[race].sea) { drawSeaBuilding(c, race, type, s, col, tm, b); return; }
   if (race === 'free' && (type === 'freeport' || type === 'shrine' || type === 'spice' || type === 'crown')) { drawSeaSite(c, type, s, col, tm, b); return; }
   if (st.wall) { drawWall(c, s, S, b, CLANS[race].style); return; }
@@ -4973,6 +5622,8 @@ function drawBuilding(c, race, type, s, col, tm, b) {
       case 'wheel': { hut(c, -h + 4, -h + 6, s - 22, s - 12, S, 'gable', '#c8c0b0', '#6a5a4a'); const a = tm * 1.5; c.save(); c.translate(h - 10, 2); circ(c, 0, 0, 12, '#5a3e24'); circ(c, 0, 0, 9, '#7a5a34'); c.strokeStyle = '#3a2814'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a + i * TAU / 6) * 12, Math.sin(a + i * TAU / 6) * 12); c.stroke(); } c.restore(); break; }
       case 'windmill': { rrf(c, -10, -h + 10, 20, s - 14, 4, '#d8d0c0'); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(2, -h + 10, 8, s - 14); poly(c, [-12, -h + 12, 0, -h - 4, 12, -h + 12], '#8a4a2a'); door(c, 0, h - 4, 7, 9); const a = tm * 1.2; c.save(); c.translate(0, -h + 8); for (let i = 0; i < 4; i++) { c.save(); c.rotate(a + i * Math.PI / 2); line(c, 0, 0, 0, -22, '#5a3a20', 2); c.fillStyle = 'rgba(240,230,210,.9)'; c.fillRect(1, -21, 6, 14); c.restore(); } circ(c, 0, 0, 2.5, '#3a2a1a'); c.restore(); break; }
       case 'furnace': { hut(c, -h + 4, -h + 8, s - 10, s - 12, S, 'gable', '#a0583a', '#5a3a2a'); rrf(c, 6, -h - 10, 10, h + 8, 2, '#7a4a32'); if (b && b.lit) glow(c, -4, h - 8, 12, '#ff8a2a', 0.6 + 0.2 * Math.sin(tm * 9)); rrf(c, -10, h - 14, 12, 8, 3, b && b.lit ? '#ffb040' : '#2a1a10'); break; }
+      case 'factory': drawFactory(c, s, S, col, tm, b); break;
+      case 'airfield': drawAirfield(c, s, S, col, tm, b); break;
       case 'infirmary': drawInfirmary(c, s, S, 'gable', '#4a8a5a'); break;
       case 'school': drawSchool(c, s, S, 'gable', '#e8dcc0', '#a84a32', tm); break;
       case 'library': hut(c, -h + 4, -h + 6, s - 8, s - 10, S, 'gable', '#e8e0d0', '#3a5a8a'); for (let i = 0; i < 4; i++) rrf(c, -h + 10 + i * (s - 22) / 3, h - 18, 4, 14, 1, '#f8f4ea'); door(c, 0, h - 4, 9, 12, '#4a3020'); poly(c, [-7, -h + 14, 0, -h + 11, 7, -h + 14, 7, -h + 20, 0, -h + 17, -7, -h + 20], '#f8f0d0', '#7a5a30', 0.8); break;
@@ -5491,6 +6142,285 @@ function sailHUD(c, tm) {
   c.save(); c.translate(x, y); c.rotate(a); poly(c, [15, 0, -9, -6, -5, 0, -9, 6], '#7fd0ff'); c.restore();
   c.globalAlpha = 1;
 }
+/* ============================== PART III ART: modern arms, the rift armies and their portals ============================== */
+// field guns: Field Cannon (bronze, spoked wheels) and Artillery Gun (long steel barrel, shield)
+function drawGun(c, u, col, tm) {
+  const r = u.r, arty = u.type === 'arty', face = Math.cos(u.aim || u.ang) < 0 ? -1 : 1, recoil = u.cd > US(u).cd * 0.85 ? -3 : 0;
+  ell(c, 0, r * 0.55, r * 1.1, r * 0.35, 'rgba(0,0,0,.3)');
+  c.save(); c.scale(face, 1); c.translate(recoil, 0);
+  line(c, -r * 1.0, r * 0.35, -r * 0.1, -r * 0.05, '#5a3e22', 3.5); // trail
+  c.save(); c.translate(r * 0.1, -r * 0.15); c.rotate(-0.18);
+  if (arty) { rrf(c, -r * 0.4, -3.5, r * 1.6, 7, 2, '#5a6068'); rrf(c, r * 1.05, -4.5, 5, 9, 1, '#4a5058'); rrf(c, -r * 0.2, -9, 7, 16, 1, '#6a7078'); }
+  else { rrf(c, -r * 0.4, -4, r * 1.3, 8, 3.5, '#b8863a'); circ(c, r * 0.9, 0, 3, '#7a5a26'); circ(c, r * 0.9, 0, 1.6, '#1a1208'); }
+  c.restore();
+  if (u.cd > US(u).cd * 0.85) { glow(c, r * 1.5, -r * 0.4, 14, '#ffc060', 0.9); circ(c, r * 1.5, -r * 0.4, 4, '#fff0c0'); }
+  for (const x of [-r * 0.15]) { circ(c, x, r * 0.3, r * 0.48, '#3a2a18'); circ(c, x, r * 0.3, r * 0.38, '#7a5a34'); c.strokeStyle = '#3a2a18'; c.lineWidth = 1.2; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI + u.anim * 0.05; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.36, r * 0.3 + Math.sin(a) * r * 0.36); c.lineTo(x - Math.cos(a) * r * 0.36, r * 0.3 - Math.sin(a) * r * 0.36); c.stroke(); } circ(c, x, r * 0.3, 2, '#3a2a18'); }
+  c.restore();
+  // a gunner in your colours
+  c.save(); c.translate(-face * r * 0.75, -r * 0.1); rrf(c, -3, -3, 6, 8, 2, col); circ(c, 0, -6, 3, '#e8b890'); ell(c, 0, -8, 3.4, 1.8, '#2a2a30'); c.restore();
+}
+// the Steam Tank: riveted iron hull, tracks, smokestack and turret
+function drawTank(c, u, col, tm) {
+  const r = u.r, a = u.aim || u.ang || 0, mv = u.path ? u.anim : 0;
+  ell(c, 0, r * 0.5, r * 1.15, r * 0.45, 'rgba(0,0,0,.35)');
+  c.save(); c.rotate(clamp(Math.sin(u.ang || 0) * 0.25, -0.25, 0.25) * 0);
+  rrf(c, -r * 1.05, r * 0.05, r * 2.1, r * 0.5, r * 0.22, '#2a2a2e');
+  for (let i = 0; i < 6; i++) circ(c, -r * 0.85 + i * r * 0.34, r * 0.3, r * 0.12, '#5a5a60');
+  c.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 10; i++) c.fillRect(-r + ((i * r * 0.22 + mv) % (r * 2)), r * 0.05, 2, r * 0.5);
+  rrf(c, -r * 0.95, -r * 0.45, r * 1.9, r * 0.6, 4, '#6a6a5a'); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-r * 0.95, -r * 0.05, r * 1.9, r * 0.2);
+  c.fillStyle = '#4a4a40'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(-r * 0.8 + i * r * 0.27, -r * 0.35, 1.1, 0, TAU); c.fill(); }
+  c.fillStyle = col; c.fillRect(-r * 0.7, -r * 0.2, r * 0.5, 4);
+  rrf(c, -r * 0.75, -r * 0.95, 5, r * 0.55, 1, '#3a3a36');
+  if (u.path && Math.random() < 0.3 && G && inView(u.x, u.y)) G.parts.push({x: u.x - r * 0.72, y: u.y - r * 1.0, vx: rnd(-6, 6), vy: rnd(-26, -14), life: 1.2, max: 1.2, s: rnd(3, 6), c: 'rgba(90,90,90,0.5)'});
+  // turret follows the aim
+  ell(c, r * 0.1, -r * 0.55, r * 0.5, r * 0.34, '#7a7a68');
+  c.save(); c.translate(r * 0.1, -r * 0.62); c.rotate(a); rrf(c, 0, -2.5, r * 1.2, 5, 2, '#4a4a42'); rrf(c, r * 1.1, -3.5, 4, 7, 1, '#3a3a34');
+  if (u.cd > US(u).cd * 0.85) { glow(c, r * 1.4, 0, 14, '#ffc060', 0.9); circ(c, r * 1.4, 0, 4, '#fff0c0'); }
+  c.restore(); c.restore();
+}
+// anything that flies: your Biplanes and the rift's flyers
+function drawFlyer(c, u, col, tm) {
+  const r = u.r, alt = u.alt || 0, face = Math.cos(u.aim || u.ang || 0) < 0 ? -1 : 1, bob = Math.sin(tm * 3 + (u.id || 1)) * 2;
+  ell(c, 0, r * 0.6, r * 0.9, r * 0.3, 'rgba(0,0,0,' + (alt > 8 ? 0.22 : 0.3) + ')');
+  c.save(); c.translate(0, -alt + bob); c.scale(face, 1);
+  if (u.type === 'plane') {
+    rrf(c, -r * 0.2, -r * 0.62, r * 0.45, r * 1.24, 2, shade(col, -0.25)); // lower wing (seen from above-ish)
+    rrf(c, -r * 1.05, -r * 0.14, r * 2.0, r * 0.32, r * 0.16, '#d8c8a0'); // fuselage
+    c.fillStyle = col; c.fillRect(-r * 0.6, -r * 0.14, r * 0.35, r * 0.32);
+    rrf(c, -r * 0.05, -r * 0.78, r * 0.38, r * 1.56, 2, col); line(c, r * 0.04, -r * 0.7, r * 0.04, r * 0.7, 'rgba(0,0,0,.25)', 1);
+    poly(c, [-r * 1.05, -r * 0.1, -r * 1.3, -r * 0.45, -r * 0.85, -r * 0.1], shade(col, -0.2));
+    circ(c, r * 0.2, -r * 0.16, 2.2, '#3a2a1a');
+    const pa = tm * 40; ell(c, r * 1.0, 0, 2, r * 0.6 * Math.abs(Math.sin(pa)) + 1, 'rgba(60,50,40,.7)');
+    if (u.cd > US(u).cd * 0.6) glow(c, r * 1.15, 0, 8, '#ffd070', 0.9);
+  } else drawRiftFlyer(c, u, tm);
+  c.restore();
+}
+// your musketeers, riflemen and machine gunners use the human figure; this draws their guns
+function drawFirearm(c, u, st) {
+  const mg = u.type === 'mgun', flash = u.cd > st.cd * (mg ? 0.3 : 0.75);
+  if (mg) { line(c, -4, 6, 0, 0, '#3a3a3a', 1.2); line(c, 4, 6, 0, 0, '#3a3a3a', 1.2); rrf(c, -3, -3, 14, 4, 1, '#3a3e44'); rrf(c, 1, -5, 5, 3, 1, '#5a6068'); if (flash) { glow(c, 13, -1, 8, '#ffd070', 0.9); circ(c, 13, -1, 2, '#fff'); } }
+  else { line(c, -3, 2, 11, -6, '#5a3e22', 2.2); line(c, 4, -2, 13, -7.2, '#4a4a50', 1.4); if (u.type === 'musket') line(c, 12, -7, 15, -8.6, '#c8ccd2', 1); if (flash) { glow(c, 14, -7.5, 8, '#ffd070', 0.9); smokeDot(c, 16, -9); } }
+}
+function smokeDot(c, x, y) { c.globalAlpha = 0.5; circ(c, x, y, 3, '#d8d8d0'); c.globalAlpha = 1; }
+
+/* ---------- the rift armies ---------- */
+function drawRiftUnit(c, u, col, tm) {
+  const st = US(u), rc = u.race, C = CLANS[rc], r = u.r, gl = C.glow, face = Math.cos(u.aim || u.ang || 0) < 0 ? -1 : 1, step = Math.sin((u.anim || 0) * 0.35);
+  if (st.fly) { drawFlyer(c, u, col, tm); return; }
+  if (st.lord) glow(c, 0, -r * 0.4, r * 2.4, gl, 0.25 + 0.1 * Math.sin(tm * 3));
+  ell(c, 0, r * 0.7, r * 1.0, r * 0.38, 'rgba(0,0,0,.32)');
+  c.save(); c.scale(face, 1);
+  if (rc === 'rvoid') voidUnit(c, u, r, gl, step, tm);
+  else if (rc === 'rmech') mechUnit(c, u, r, gl, step, tm);
+  else if (rc === 'rshadow') shadowUnit(c, u, r, gl, step, tm, col);
+  else demonUnit(c, u, r, gl, step, tm);
+  c.restore();
+}
+function eyes(c, x, y, sp, col, s) { glow(c, x, y, 5 + s, col, 0.7); circ(c, x - sp, y, s || 1.4, col); circ(c, x + sp, y, s || 1.4, col); }
+function voidUnit(c, u, r, gl, step, tm) {
+  const t = u.type;
+  if (t === 'a') { // Void Stalker: a lean black hunter on four legs, spines of light
+    for (const [x, ph] of [[-r * 0.5, 0], [-r * 0.2, 2], [r * 0.25, 1], [r * 0.55, 3]]) line(c, x, 0, x + Math.sin((u.anim || 0) * 0.4 + ph) * 3, r * 0.7, '#14222a', 2);
+    ell(c, 0, -r * 0.1, r * 0.85, r * 0.38, '#1a2a34'); for (let i = -2; i <= 2; i++) poly(c, [i * r * 0.28 - 2, -r * 0.4, i * r * 0.28, -r * 0.8, i * r * 0.28 + 2, -r * 0.4], gl);
+    ell(c, r * 0.85, -r * 0.25, r * 0.35, r * 0.24, '#1a2a34'); eyes(c, r * 1.0, -r * 0.3, 2, gl, 1.2);
+  } else if (t === 'b') { // Crystal Spitter: a walking cluster of glowing crystal
+    line(c, -r * 0.35, r * 0.2, -r * 0.45 + step * 2, r * 0.75, '#2a4a50', 2); line(c, r * 0.35, r * 0.2, r * 0.45 - step * 2, r * 0.75, '#2a4a50', 2);
+    ell(c, 0, 0, r * 0.6, r * 0.45, '#2a4a50');
+    for (const [x, h, w] of [[-r * 0.4, 1.0, 3], [0, 1.4, 4], [r * 0.38, 1.1, 3]]) poly(c, [x - w, -r * 0.2, x, -r * h, x + w, -r * 0.2], shade(gl, -0.2), '#ffffff', 0.5);
+    if (u.cd > US(u).cd * 0.7) glow(c, r * 0.6, -r * 0.4, 9, gl, 0.9);
+  } else if (t === 'c') { // Stone Golem: boulders held together by light
+    for (const x of [-r * 0.4, r * 0.4]) rrf(c, x - 4, r * 0.1, 8, r * 0.6, 3, '#5a5a56');
+    ell(c, 0, -r * 0.15, r * 0.85, r * 0.62, '#6a6a62'); ell(c, -r * 0.25, -r * 0.3, r * 0.35, r * 0.25, '#7a7a72');
+    c.strokeStyle = gl; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-r * 0.5, -r * 0.1); c.lineTo(-r * 0.1, r * 0.15); c.lineTo(r * 0.3, -r * 0.2); c.lineTo(r * 0.6, r * 0.05); c.stroke();
+    const sw = u.cd > 0 ? Math.sin(clamp(u.cd / US(u).cd, 0, 1) * Math.PI) * 6 : 0;
+    ell(c, r * 0.85 + sw, -r * 0.1, r * 0.3, r * 0.28, '#5a5a56'); ell(c, -r * 0.85, 0, r * 0.28, r * 0.26, '#5a5a56');
+    ell(c, r * 0.25, -r * 0.85, r * 0.32, r * 0.26, '#6a6a62'); eyes(c, r * 0.32, -r * 0.88, 2.4, gl, 1.4);
+  } else { // Vorath the Void Titan: a giant of night with a crown of crystal and one great eye
+    line(c, -r * 0.3, r * 0.1, -r * 0.35 + step * 3, r * 0.72, '#0c141a', 6); line(c, r * 0.3, r * 0.1, r * 0.35 - step * 3, r * 0.72, '#0c141a', 6);
+    poly(c, [-r * 0.6, -r * 0.6, r * 0.6, -r * 0.6, r * 0.45, r * 0.25, -r * 0.45, r * 0.25], '#14222a');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + tm * 0.6; circ(c, Math.cos(a) * r * 0.45, -r * 0.2 + Math.sin(a) * r * 0.25, 1.4, gl); }
+    line(c, -r * 0.55, -r * 0.5, -r * 0.95, r * 0.1, '#14222a', 5); line(c, r * 0.55, -r * 0.5, r * 0.95, r * 0.05, '#14222a', 5);
+    circ(c, 0, -r * 0.82, r * 0.32, '#0c141a'); for (let i = -2; i <= 2; i++) poly(c, [i * r * 0.14 - 2, -r * 1.0, i * r * 0.14, -r * (1.35 + (i === 0 ? 0.2 : 0)), i * r * 0.14 + 2, -r * 1.0], gl, '#ffffff', 0.4);
+    glow(c, r * 0.06, -r * 0.82, 10, gl, 0.9); circ(c, r * 0.06, -r * 0.82, 3, '#ffffff');
+  }
+}
+function mechUnit(c, u, r, gl, step, tm) {
+  const t = u.type, steel = '#8a96a4', dark = '#4a5460';
+  if (t === 'a') { // Laser Trooper: a boxy robot soldier
+    line(c, -2.5, r * 0.35, -2.5 + step, r * 0.8, dark, 2.4); line(c, 2.5, r * 0.35, 2.5 - step, r * 0.8, dark, 2.4);
+    rrf(c, -r * 0.5, -r * 0.45, r, r * 0.85, 2, steel); c.fillStyle = gl; c.fillRect(-r * 0.3, -r * 0.2, r * 0.6, 2);
+    rrf(c, -r * 0.35, -r * 1.05, r * 0.7, r * 0.55, 2, '#9aa6b4'); c.fillStyle = '#1a2a3a'; c.fillRect(-r * 0.28, -r * 0.88, r * 0.56, r * 0.18); glow(c, r * 0.15, -r * 0.8, 5, gl, 0.8);
+    c.save(); c.translate(r * 0.45, -r * 0.1); rrf(c, -2, -2, 12, 4, 1, dark); circ(c, 10, 0, 1.6, gl); if (u.cd > US(u).cd * 0.7) glow(c, 11, 0, 8, gl, 0.9); c.restore();
+  } else if (t === 'b') { // Spider Walker: a steel ball on six clicking legs
+    for (let i = 0; i < 6; i++) { const a = -0.4 + (i % 3) * 0.4, sd = i < 3 ? 1 : -1, k = Math.sin((u.anim || 0) * 0.5 + i) * 2; line(c, sd * r * 0.3, 0, sd * r * (0.9 + 0.1 * (i % 3)), r * (0.1 + a * 0.6) + k, dark, 1.6); line(c, sd * r * (0.9 + 0.1 * (i % 3)), r * (0.1 + a * 0.6) + k, sd * r * 1.0, r * 0.7, dark, 1.2); }
+    ell(c, 0, -r * 0.1, r * 0.6, r * 0.5, steel); ell(c, -r * 0.15, -r * 0.3, r * 0.25, r * 0.15, '#b8c4d0'); eyes(c, r * 0.35, -r * 0.1, 2, '#ff4040', 1.3);
+  } else if (t === 'c') { // Siege Walker: two long legs and a plasma cannon
+    line(c, -r * 0.3, 0, -r * 0.55 + step * 3, r * 0.75, dark, 3); line(c, r * 0.3, 0, r * 0.55 - step * 3, r * 0.75, dark, 3);
+    rrf(c, -r * 0.7, -r * 0.7, r * 1.4, r * 0.75, 4, steel); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-r * 0.7, -r * 0.2, r * 1.4, r * 0.25);
+    rrf(c, r * 0.2, -r * 0.62, r * 1.0, 7, 2, dark); glow(c, r * 1.2, -r * 0.55, u.cd > US(u).cd * 0.8 ? 14 : 6, gl, 0.9);
+    c.fillStyle = gl; c.fillRect(-r * 0.5, -r * 0.55, r * 0.35, 3);
+  } else { // the Overmind: a colossus with a crown of red eyes
+    line(c, -r * 0.4, r * 0.0, -r * 0.6 + step * 4, r * 0.75, dark, 7); line(c, r * 0.4, r * 0.0, r * 0.6 - step * 4, r * 0.75, dark, 7);
+    rrf(c, -r * 0.75, -r * 0.85, r * 1.5, r * 0.95, 6, steel); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-r * 0.75, -r * 0.3, r * 1.5, r * 0.4);
+    for (let i = 0; i < 5; i++) { const x = -r * 0.5 + i * r * 0.25; glow(c, x, -r * 0.62, 6, '#ff3a3a', 0.6 + 0.3 * Math.sin(tm * 4 + i)); circ(c, x, -r * 0.62, 2, '#ffb0b0'); }
+    rrf(c, r * 0.5, -r * 0.45, r * 0.9, 8, 3, dark); rrf(c, -r * 1.3, -r * 0.45, r * 0.6, 8, 3, dark); glow(c, r * 1.4, -r * 0.41, 10, gl, 0.8);
+    c.fillStyle = gl; c.fillRect(-r * 0.5, -r * 0.2, r, 3);
+  }
+}
+function shadowUnit(c, u, r, gl, step, tm, col) {
+  const t = u.type, body = '#1a1218', cloak = '#2a1420';
+  if (t === 'c') { drawMount(c, u, '#3a1a2a', tm, false); }
+  const by = t === 'c' ? -r * 0.55 : 0, big = t === 'lord' ? 1.3 : 1;
+  if (t !== 'c') { line(c, -2.5 * big, r * 0.35, -2.5 * big + step, r * 0.8, '#0a0608', 2.2 * big); line(c, 2.5 * big, r * 0.35, 2.5 * big - step, r * 0.8, '#0a0608', 2.2 * big); }
+  if (t === 'lord') { poly(c, [-r * 0.6, -r * 0.4, r * 0.6, -r * 0.4, r * 0.9, r * 0.8, -r * 0.9, r * 0.8], '#3a0a1a'); }
+  rrf(c, -r * 0.5, -r * 0.45 + by, r, r * 0.95, r * 0.3, body); c.fillStyle = gl; c.globalAlpha = 0.6; c.fillRect(-r * 0.5, by + r * 0.05, r, 1.6); c.globalAlpha = 1;
+  const hy = -r * 0.75 + by;
+  circ(c, 0, hy, r * 0.42, '#0c080a'); eyes(c, r * 0.12, hy, 1.6, '#ff4a6a', 1);
+  if (t === 'lord') { poly(c, [-5, hy - 3, -5, hy - 9, -2.5, hy - 5.5, 0, hy - 10, 2.5, hy - 5.5, 5, hy - 9, 5, hy - 3], '#2a2a30', '#ff4a6a', 0.8); glow(c, 0, hy - 7, 8, gl, 0.5); }
+  else if (t === 'a' || t === 'c') ell(c, 0, hy - 1.5, r * 0.44, r * 0.34, '#2a2a32');
+  else ell(c, 0, hy - 2, r * 0.5, r * 0.22, cloak);
+  c.save(); c.translate(r * 0.45, by - r * 0.1);
+  if (t === 'b') { line(c, -3, 2, 11, -6, '#1a0a10', 2.2); line(c, 4, -2, 13, -7.2, '#3a3a40', 1.4); if (u.cd > US(u).cd * 0.75) glow(c, 14, -7.5, 8, gl, 0.9); }
+  else { const sw = u.cd > 0 ? Math.sin(clamp(u.cd / US(u).cd, 0, 1) * Math.PI) * 1.1 : 0; c.rotate(-0.4 + sw); line(c, 0, 3, 0, t === 'lord' ? -18 : -13, '#3a2a34', 2.4); glow(c, 0, -8, 5, gl, 0.5); }
+  c.restore();
+  if (t === 'a') { c.save(); c.translate(-r * 0.55, by); circ(c, 0, 0, r * 0.45, '#2a1a22'); circ(c, 0, 0, r * 0.2, gl); c.restore(); }
+}
+function demonUnit(c, u, r, gl, step, tm) {
+  const t = u.type, skin = t === 'c' || t === 'lord' ? '#8a2014' : '#b8301a';
+  if (t === 'a') { // Imp: small, horned, bat-winged
+    poly(c, [-r * 0.2, -r * 0.4, -r * 1.0, -r * 0.9 + Math.sin(tm * 12) * 2, -r * 0.7, -r * 0.2], '#5a1a10'); poly(c, [r * 0.2, -r * 0.4, r * 1.0, -r * 0.9 + Math.sin(tm * 12 + 1) * 2, r * 0.7, -r * 0.2], '#5a1a10');
+    line(c, -2, r * 0.3, -2 + step, r * 0.75, '#4a1008', 1.8); line(c, 2, r * 0.3, 2 - step, r * 0.75, '#4a1008', 1.8);
+    ell(c, 0, 0, r * 0.45, r * 0.5, skin); circ(c, 0, -r * 0.65, r * 0.38, skin); poly(c, [-3, -r * 0.85, -5, -r * 1.3, -1.5, -r * 0.95], '#2a0a06'); poly(c, [3, -r * 0.85, 5, -r * 1.3, 1.5, -r * 0.95], '#2a0a06'); eyes(c, 1, -r * 0.68, 1.6, '#ffe040', 1);
+  } else if (t === 'b') { // Fire Caster: robed, hands full of flame
+    poly(c, [-r * 0.6, r * 0.75, -r * 0.35, -r * 0.4, r * 0.35, -r * 0.4, r * 0.6, r * 0.75], '#3a1410');
+    circ(c, 0, -r * 0.75, r * 0.4, skin); poly(c, [-r * 0.5, -r * 0.7, 0, -r * 1.45, r * 0.5, -r * 0.7], '#2a0a08'); eyes(c, 1, -r * 0.78, 1.5, '#ffd040', 1);
+    glow(c, r * 0.6, -r * 0.2, u.cd > US(u).cd * 0.7 ? 12 : 7, gl, 0.9); circ(c, r * 0.6, -r * 0.2, 2.4, '#fff0a0');
+  } else { // Pit Fiend and Malgrath: huge horned brutes
+    const big = t === 'lord' ? 1.15 : 1;
+    if (t === 'lord') { poly(c, [-r * 0.2, -r * 0.5, -r * 1.3, -r * 1.2 + Math.sin(tm * 3) * 3, -r * 1.1, -r * 0.1], '#4a0a06'); poly(c, [r * 0.2, -r * 0.5, r * 1.3, -r * 1.2 + Math.sin(tm * 3 + 1) * 3, r * 1.1, -r * 0.1], '#4a0a06'); }
+    line(c, -r * 0.3, r * 0.1, -r * 0.35 + step * 2, r * 0.72, '#4a1008', 5 * big); line(c, r * 0.3, r * 0.1, r * 0.35 - step * 2, r * 0.72, '#4a1008', 5 * big);
+    ell(c, 0, -r * 0.15, r * 0.75, r * 0.6, skin); ell(c, 0, 0, r * 0.45, r * 0.32, '#c85a2a');
+    circ(c, r * 0.15, -r * 0.78, r * 0.34, skin);
+    c.strokeStyle = '#2a1408'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(r * 0.0, -r * 0.95); c.quadraticCurveTo(-r * 0.4, -r * 1.3, -r * 0.2, -r * 1.5); c.moveTo(r * 0.3, -r * 0.95); c.quadraticCurveTo(r * 0.7, -r * 1.3, r * 0.5, -r * 1.5); c.stroke(); c.lineCap = 'butt';
+    eyes(c, r * 0.2, -r * 0.8, 2.2, '#ffe040', 1.3);
+    const sw = u.cd > 0 ? Math.sin(clamp(u.cd / US(u).cd, 0, 1) * Math.PI) * 1.1 : 0;
+    c.save(); c.translate(r * 0.7, -r * 0.2); c.rotate(-0.5 + sw);
+    if (t === 'lord') { line(c, 0, 4, 0, -r * 1.1, '#3a2a20', 3); poly(c, [-3, -r * 0.3, 0, -r * 1.3, 3, -r * 0.3], '#ff8a2a'); glow(c, 0, -r * 0.8, 14, gl, 0.7); }
+    else { line(c, 0, 4, 0, -r * 0.7, '#3a2a20', 3); ell(c, 0, -r * 0.75, 5, 4, '#4a3a30'); }
+    c.restore();
+  }
+}
+function drawRiftFlyer(c, u, tm) {
+  const r = u.r, rc = u.race, gl = CLANS[rc].glow, flap = Math.sin(tm * 8 + (u.id || 0));
+  if (rc === 'rvoid') { // Sky Ray
+    poly(c, [r * 0.9, 0, 0, -r * (0.9 + flap * 0.2), -r * 0.7, 0, 0, r * (0.9 + flap * 0.2)], '#1a2a34', gl, 1);
+    line(c, -r * 0.7, 0, -r * 1.5, Math.sin(tm * 4) * 3, '#1a2a34', 1.6); eyes(c, r * 0.5, 0, 2, gl, 1.2);
+  } else if (rc === 'rmech') { // Hover Drone
+    ell(c, 0, 0, r * 0.7, r * 0.35, '#8a96a4'); ell(c, 0, -2, r * 0.4, r * 0.18, '#b8c4d0');
+    for (const x of [-r * 0.85, r * 0.85]) { ell(c, x, -2, r * 0.38, 2, 'rgba(200,220,240,' + (0.4 + 0.3 * Math.abs(flap)) + ')'); line(c, x * 0.6, 0, x, -2, '#4a5460', 1.2); }
+    glow(c, r * 0.5, 1, 6, '#ff4040', 0.8); circ(c, r * 0.5, 1, 1.6, '#ff9090');
+  } else if (rc === 'rshadow') { // Wraith
+    c.globalAlpha = 0.85; poly(c, [-r * 0.5, -r * 0.3, r * 0.5, -r * 0.3, r * 0.7, r * 0.7, r * 0.3, r * 0.45 + flap * 2, 0, r * 0.8, -r * 0.3, r * 0.45 - flap * 2, -r * 0.7, r * 0.7], '#1a0e16'); c.globalAlpha = 1;
+    circ(c, 0, -r * 0.45, r * 0.38, '#0c080a'); eyes(c, r * 0.1, -r * 0.45, 1.8, '#ff4a6a', 1.1); glow(c, 0, 0, r, gl, 0.25);
+  } else { // Winged Fiend
+    poly(c, [-r * 0.1, -r * 0.1, -r * 1.2, -r * (0.6 + flap * 0.5), -r * 0.9, r * 0.2, -r * 0.5, r * 0.05], '#5a1a10'); poly(c, [r * 0.1, -r * 0.1, r * 1.2, -r * (0.6 + flap * 0.5), r * 0.9, r * 0.2, r * 0.5, r * 0.05], '#5a1a10');
+    ell(c, 0, 0, r * 0.35, r * 0.45, '#b8301a'); circ(c, 0, -r * 0.5, r * 0.28, '#b8301a'); eyes(c, 0.8, -r * 0.52, 1.5, '#ffe040', 1);
+  }
+}
+
+/* ---------- rift buildings ---------- */
+function portal(c, rx, ry, tm, gl, k) {
+  for (let i = 0; i < 5; i++) { const f = 1 - i * 0.17; c.globalAlpha = 0.25 + i * 0.12; ell(c, 0, 0, rx * f, ry * f, i % 2 ? shade(gl, -0.35) : gl); }
+  c.globalAlpha = 1;
+  c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; c.globalAlpha = 0.6;
+  for (let i = 0; i < 3; i++) { const a = tm * (1.2 + i * 0.4) * k + i * 2; c.beginPath(); c.ellipse(0, 0, rx * (0.35 + i * 0.18), ry * (0.35 + i * 0.18), 0, a, a + 2.2); c.stroke(); }
+  c.globalAlpha = 1;
+  ell(c, 0, 0, rx * 0.25, ry * 0.25, '#0a0410');
+}
+function drawRiftB(c, race, type, s, col, tm, b) {
+  const h = s / 2, C = CLANS[race], gl = C.glow;
+  if (type === 'rift' || type === 'mother' || type === 'breach') {
+    const big = type !== 'rift', rx = h * (big ? 0.92 : 0.8), ry = h * (big ? 0.75 : 0.66);
+    glow(c, 0, 0, h * 1.8, gl, 0.3 + 0.1 * Math.sin(tm * 2));
+    // cracked, poisoned ground and floating shards
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.3; line(c, Math.cos(a) * rx * 0.6, Math.sin(a) * ry * 0.6 + h * 0.2, Math.cos(a) * h * 1.05, Math.sin(a) * h * 0.8 + h * 0.2, shade(gl, -0.5), 2); }
+    c.save(); c.translate(0, -h * 0.1); portal(c, rx, ry, tm, type === 'breach' ? '#ffffff' : gl, type === 'mother' ? 1.6 : 1); c.restore();
+    if (type === 'breach') { c.save(); c.translate(0, -h * 0.1); ell(c, 0, 0, rx * 0.7, ry * 0.7, '#1a0a2a'); for (let i = 0; i < 14; i++) circ(c, Math.cos(i * 2.4) * rx * 0.5 * hash2(i, 1, 3), Math.sin(i * 2.4) * ry * 0.5 * hash2(i, 2, 3), 1.2, '#ffffff'); glow(c, 0, 0, rx * 0.5, gl, 0.6); c.restore(); }
+    for (let i = 0; i < (big ? 6 : 3); i++) { const a = tm * 0.8 + i / (big ? 6 : 3) * TAU, x = Math.cos(a) * rx * 1.1, y = Math.sin(a) * ry * 0.5 - h * 0.6 + Math.sin(tm * 2 + i) * 4; poly(c, [x, y - 6, x + 3, y, x, y + 6, x - 3, y], gl, '#ffffff', 0.5); }
+    if (type === 'mother' && G && G.rift && G.rift.lord === 1) { c.strokeStyle = '#ffb0ff'; c.lineWidth = 2; c.globalAlpha = 0.5 + 0.3 * Math.sin(tm * 5); c.beginPath(); c.ellipse(0, -h * 0.1, rx * 1.15, ry * 1.15, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+    if (type === 'mother' && Math.random() < 0.05) { const a = Math.random() * TAU; line(c, 0, -h * 0.1, Math.cos(a) * h, Math.sin(a) * h * 0.7, '#ffffff', 1.4); }
+    return;
+  }
+  if (type === 'heart') {
+    rrf(c, -h * 0.7, h * 0.2, h * 1.4, h * 0.55, 4, '#2a1a3a'); poly(c, [-h * 0.9, h * 0.75, -h * 0.6, h * 0.2, h * 0.6, h * 0.2, h * 0.9, h * 0.75], '#3a2a4a');
+    const p = 1 + 0.08 * Math.sin(tm * 4);
+    glow(c, 0, -h * 0.3, h * 1.5, gl, 0.45); circ(c, 0, -h * 0.3, h * 0.55 * p, shade(gl, -0.3)); circ(c, 0, -h * 0.3, h * 0.38 * p, gl); circ(c, -h * 0.12, -h * 0.42, h * 0.12, '#ffffff');
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + tm * 0.5; line(c, Math.cos(a) * h * 0.6, -h * 0.3 + Math.sin(a) * h * 0.3, Math.cos(a) * h * 0.9, h * 0.25, '#4a2a5a', 2.4); }
+    return;
+  }
+  if (type === 'spire') {
+    poly(c, [-h * 0.55, h * 0.8, -h * 0.2, -h * 1.2, h * 0.2, -h * 1.2, h * 0.55, h * 0.8], '#2a1a3a', shade(gl, -0.3), 1);
+    poly(c, [-h * 0.2, -h * 1.2, 0, -h * 1.7, h * 0.2, -h * 1.2], gl); glow(c, 0, -h * 1.35, 12, gl, 0.6 + 0.2 * Math.sin(tm * 3));
+    c.fillStyle = gl; c.globalAlpha = 0.6; for (let i = 0; i < 3; i++) c.fillRect(-2, -h * 0.8 + i * h * 0.5, 4, 3); c.globalAlpha = 1;
+    return;
+  }
+  if (type === 'gate') { // the Way Home: an old stone arch full of blue daylight
+    rrf(c, -h * 0.85, -h * 0.9, h * 0.35, h * 1.7, 3, '#7a7268'); rrf(c, h * 0.5, -h * 0.9, h * 0.35, h * 1.7, 3, '#7a7268'); rrf(c, -h * 0.9, -h * 1.05, h * 1.8, h * 0.3, 3, '#8a8278');
+    c.save(); c.translate(0, -h * 0.05); portal(c, h * 0.5, h * 0.75, tm, '#8ad0ff', -1); c.restore();
+    glow(c, 0, 0, h, '#a8e0ff', 0.35);
+  }
+}
+
+/* ---------- your new buildings ---------- */
+function drawFactory(c, s, S, col, tm, b) {
+  const h = s / 2;
+  rrf(c, -h + 4, -h + 10, s - 8, s - 14, 3, '#8a4a34'); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, -h + 10, h - 4, s - 14);
+  for (let i = 0; i < 4; i++) poly(c, [-h + 4 + i * (s - 8) / 4, -h + 10, -h + 4 + (i + 0.5) * (s - 8) / 4, -h + 2, -h + 4 + (i + 1) * (s - 8) / 4, -h + 10], '#5a5a60');
+  c.fillStyle = '#ffd890'; for (let i = 0; i < 3; i++) { c.globalAlpha = b && b.lit ? 0.9 : 0.35; c.fillRect(-h + 10 + i * 18, -h + 20, 9, 7); } c.globalAlpha = 1;
+  for (const x of [h - 16, h - 6]) { rrf(c, x - 3.5, -h - 14, 7, h + 4, 1, '#6a3a2a'); c.fillStyle = '#3a2a20'; c.fillRect(x - 4, -h - 16, 8, 3); }
+  if (b && b.lit && G && inView(b.x, b.y) && Math.random() < 0.25) G.parts.push({x: b.x + h - 11 + rnd(-4, 4), y: b.y - h - 18, vx: rnd(4, 14), vy: rnd(-24, -12), life: 2.2, max: 2.2, s: rnd(4, 8), c: 'rgba(70,64,60,0.5)'});
+  door(c, -6, h - 4, 12, 12, '#3a2a1a'); c.fillStyle = col; c.fillRect(-h + 8, h - 10, 8, 6);
+}
+function drawAirfield(c, s, S, col, tm, b) {
+  const h = s / 2;
+  rrf(c, -h + 2, -h + 4, s - 4, s - 8, 4, '#6a8a4a'); rrf(c, -h + 4, -4, s - 8, 12, 2, '#a89a78');
+  c.strokeStyle = '#f0f0e8'; c.lineWidth = 1.4; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(-h + 8, 2); c.lineTo(h - 8, 2); c.stroke(); c.setLineDash([]);
+  rrf(c, -h + 6, -h + 6, s * 0.48, h * 0.75, 6, '#8a8a7a'); c.fillStyle = '#2a2a24'; c.fillRect(-h + 12, -h + 14, s * 0.48 - 12, h * 0.4);
+  line(c, h - 10, -h + 6, h - 10, -h - 8, '#6a5a44', 1.6); poly(c, [h - 10, -h - 8, h + 2 + Math.sin(tm * 4) * 2, -h - 5, h - 10, -h - 2], '#ff8a2a');
+  c.fillStyle = col; c.fillRect(-h + 8, -h + 8, 8, 4);
+}
+
+/* ---------- the Far Side, the poisoned ground and new shots ---------- */
+// the ground of the Far Side is drawn once into the terrain chunks
+function farGround(c, x0, y0, x1, y1) {
+  if (!FARBOX) return;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!inFar(x, y)) continue;
+    const px = (x + 0.5) * T, py = (y + 0.5) * T, hh = hash2(x, y, 91);
+    c.globalAlpha = 0.55; circ(c, px, py, 24, TERR[y * MW + x] === 2 ? '#3a2a4a' : '#3a2450'); c.globalAlpha = 1;
+    if (hh < 0.08 && TERR[y * MW + x] !== 2) { poly(c, [px - 3, py + 4, px, py - 9, px + 3, py + 4], '#b88aff', '#ffffff', 0.4); }
+    else if (hh > 0.9) { c.strokeStyle = 'rgba(200,150,255,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px - 10, py); c.lineTo(px - 2, py + 3); c.lineTo(px + 8, py - 2); c.stroke(); }
+  }
+}
+// drawn under everything each frame: poisoned ground around the rifts
+function riftUnder(c, tm) {
+  const R = G.rift; if (!R || !R.blight) return;
+  const gl = CLANS[R.army].glow;
+  for (const [x, y] of R.blight) {
+    const px = (x + 0.5) * T, py = (y + 0.5) * T; if (!inView(px, py, 40) || !EXP[y * MW + x]) continue;
+    c.globalAlpha = 0.32; circ(c, px, py, 18, '#2a1430'); c.globalAlpha = 0.25 + 0.1 * Math.sin(tm * 2 + x); circ(c, px + (hash2(x, y, 7) - 0.5) * 12, py + (hash2(x, y, 8) - 0.5) * 12, 3, gl); c.globalAlpha = 1;
+  }
+}
+function drawRiftProj(c, p, a) {
+  if (p.kind === 'bullet') { line(c, p.x, p.y, p.x - Math.cos(a) * 9, p.y - Math.sin(a) * 9, '#ffe8a0', 1.4); return true; }
+  if (p.kind === 'shell') { const f = clamp(1 - dist(p.x, p.y, p.tx, p.ty) / (dist(p.sx, p.sy, p.tx, p.ty) || 1), 0, 1), hh = Math.sin(f * Math.PI) * 30; ell(c, p.x, p.y, 3, 1.5, 'rgba(0,0,0,.3)'); circ(c, p.x, p.y - hh, 3.4, '#2a2a2a'); glow(c, p.x, p.y - hh, 7, '#ffb040', 0.5); return true; }
+  if (p.kind === 'laser') { line(c, p.x, p.y, p.x - Math.cos(a) * 22, p.y - Math.sin(a) * 22, '#a0f0ff', 2.4); line(c, p.x, p.y, p.x - Math.cos(a) * 22, p.y - Math.sin(a) * 22, '#ffffff', 0.8); return true; }
+  if (p.kind === 'plasma') { glow(c, p.x, p.y, 14, '#5ac8ff', 0.9); circ(c, p.x, p.y, 4, '#e0f8ff'); return true; }
+  if (p.kind === 'crystal') { glow(c, p.x, p.y, 9, '#7affe8', 0.8); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); poly(c, [0, -4, 2, 0, 0, 4, -2, 0], '#d8fff8'); c.restore(); return true; }
+  if (p.kind === 'shadow') { glow(c, p.x, p.y, 10, '#ff6ab0', 0.7); circ(c, p.x, p.y, 3, '#1a0810'); return true; }
+  if (p.kind === 'hellfire') { glow(c, p.x, p.y, 14, '#ff6a10', 0.9); circ(c, p.x, p.y, 4, '#ffb040'); circ(c, p.x, p.y, 2, '#fff0b0'); if (Math.random() < 0.4) G.parts.push({x: p.x, y: p.y, vx: rnd(-12, 12), vy: rnd(-20, 4), life: 0.35, max: 0.35, s: rnd(2, 4), c: '#ff7a20', add: 1}); return true; }
+  return false;
+}
 /* ============================== RENDER ============================== */
 let CW = 0, CHh = 0, DPR = 1, TEAM = [];
 const inView = (x, y, m) => { m = m || 60; const hw = CW / 2 / cam.z, hh = CHh / 2 / cam.z; return x > cam.x - hw - m && x < cam.x + hw + m && y > cam.y - hh - m && y < cam.y + hh + m; };
@@ -5512,6 +6442,7 @@ function render() {
   for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) c.drawImage(chunk(x, y), x * CHP, y * CHP);
   for (const d of G.decals) { if (!inView(d.x, d.y, d.r)) continue; const a = Math.max(0, 1 - (G.time - d.t) / 90); if (a <= 0) continue; c.globalAlpha = a * 0.45; ell(c, d.x, d.y, d.r, d.r * 0.7, '#2a1a0c'); c.globalAlpha = 1; }
   if (G.wind) sailUnder(c, tm);
+  if (riftCh()) riftUnder(c, tm);
   const selSet = new Set(G.sel), sky = [];
   // flat things first: fish, carcasses
   const list = [];
@@ -5537,7 +6468,7 @@ function render() {
     c.restore();
   }
   // beasts in the air fly over everything
-  for (const e of sky) { c.save(); c.translate(e.x, e.y); drawUnit(c, e, TEAM[e.owner], tm); c.restore(); if (selSet.has(e.id)) selRing(c, e.x, e.y + e.r * 0.5, e.r + 6, '#ff6a5a'); }
+  for (const e of sky) { c.save(); c.translate(e.x, e.y); drawUnit(c, e, TEAM[e.owner], tm); c.restore(); if (selSet.has(e.id)) selRing(c, e.x, e.y + e.r * 0.5, e.r + 6, e.owner === 0 ? '#8fe07a' : '#ff6a5a'); }
   // projectiles
   for (const p of G.proj) {
     if (!inView(p.x, p.y)) continue;
@@ -5548,6 +6479,7 @@ function render() {
     else if (p.kind === 'orb') { glow(c, p.x, p.y, 10, '#c8a0ff', 0.9); circ(c, p.x, p.y, 3, '#fff'); }
     else if (p.kind === 'fire') { glow(c, p.x, p.y, 20, '#ff6a10', 0.9); circ(c, p.x, p.y, 7, '#ffb040'); circ(c, p.x, p.y, 3.5, '#fff0b0'); if (Math.random() < 0.6) G.parts.push({x: p.x, y: p.y, vx: rnd(-15, 15), vy: rnd(-25, 5), life: 0.4, max: 0.4, s: rnd(3, 6), c: '#ff7a20', add: 1}); }
     else if (p.kind === 'acid') { glow(c, p.x, p.y, 8, '#b8ff30', 0.7); circ(c, p.x, p.y, 2.6, '#d8ff70'); }
+    else if (drawRiftProj(c, p, a)) { /* modern and rift shots */ }
     else if (G.wind && (p.kind === 'ball' || p.kind === 'harpoon' || p.kind === 'firearrow' || p.kind === 'shot')) drawSeaProj(c, p, a);
     else if (p.kind === 'rock') { const f = clamp(1 - dist(p.x, p.y, p.tx, p.ty) / (dist(p.sx, p.sy, p.tx, p.ty) || 1), 0, 1), h = Math.sin(f * Math.PI) * 40; ell(c, p.x, p.y, 4, 2, 'rgba(0,0,0,.3)'); circ(c, p.x, p.y - h, 4.5, '#7a7268'); circ(c, p.x - 1.2, p.y - h - 1.2, 1.8, '#a8a098'); }
   }
@@ -5719,7 +6651,7 @@ function headHTML(imgSrc, name, sub, extra) {
 }
 function hpBar(f) { return '<div class="hpbar"><i style="width:' + Math.round(clamp(f, 0, 1) * 100) + '%"></i></div>'; }
 function meter(label, v, col, txt) { v = clamp(v, 0, 100); return '<div class="meter"><span>' + label + '</span><div class="mb"><i style="width:' + Math.round(v) + '%;background:' + (col || barCol(v)) + '"></i></div><b>' + (txt != null ? txt : Math.round(v)) + '</b></div>'; }
-const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop', xbowman: 'barracks', slayer: 'hq', botanist: 'school', zoologist: 'school', biologist: 'school', healer: 'library'};
+const TRAIN_AT = {worker: 'hq', king: 'hq', sword: 'barracks', archer: 'barracks', knight: 'stable', catapult: 'workshop', ram: 'workshop', stower: 'workshop', xbowman: 'barracks', slayer: 'hq', botanist: 'school', zoologist: 'school', biologist: 'school', healer: 'library', musket: 'barracks', rifle: 'barracks', mgun: 'barracks', cannon: 'workshop', arty: 'workshop', tank: 'factory', plane: 'airfield'};
 const nextVoteIn = () => { const left = (4 - sIdx()) % 4 || 4; return (left - 1) * SEASON_LEN + (SEASON_LEN - G.seasonT); };
 const rivalSettled = () => G.players.some(q => q.ai && (!q.alive || atPeace(0, q.id)));
 function fishStatus(r) {
@@ -5829,6 +6761,8 @@ function renderPanel() {
       grid += btn('env:' + q.id, C.short, {img: icon(q.race, 'b', 'hq'), cost: !G.found[q.id] ? 'Not found' : t.why ? 'Refuses' : t.price + '🪙', dis: !!t.why || p.res.gold < t.price});
     }
     grid += btn('back', 'Back', {g: '↩'});
+  } else if (G.page === 'rift' && riftCh()) {
+    [head, grid] = riftPage();
   } else if (G.page === 'dragon') {
     const d = dragonOf(), D = G.dr || {}, mh = d ? maxHP(d) : 1, nests = G.ents.filter(e => e.k === 'b' && !e.dead && e.type === 'nest').length, wait = G.time < (G.banT || 0);
     head = headHTML(icon('drake', 'u', 'dragon'), '🐉 Ignarok the Ash Dragon', d ? dragonText() : 'Slain!', (d ? hpBar(d.hp / mh) : '') +
@@ -5838,6 +6772,8 @@ function renderPanel() {
       btn('lookdr', 'Find Dragon', {g: '👁', dis: !d}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('back', 'Back', {g: '↩'});
   } else if (!sel.length && G.wind) {
     [head, grid] = sailMainPanel();
+  } else if (!sel.length && riftCh()) {
+    [head, grid] = riftMainPanel();
   } else if (!sel.length && chap() === 3) {
     const ws = G.ents.filter(e => e.k === 'u' && !e.dead && e.owner === 0 && US(e).worker), idle = ws.filter(w => w.o.t === 'idle').length;
     if (G.exile) {
@@ -5916,8 +6852,9 @@ function renderPanel() {
       if (st.trains || st.camp) grid += btn('rally', 'Rally', {g: '⚑'});
       if (st.camp) for (const k of Object.keys(HIRE)) { const H = HIRE[k], wait = G.time < (b.hireT || 0); grid += btn('hire:' + k, H.n, {img: icon('free', 'u', H.u), cost: wait ? 'in ' + Math.ceil(b.hireT - G.time) + 's' : costStr(H.cost), dis: wait || !afford(p, H.cost)}); }
       if (st.market && G.wind) grid += btn('sellfur', 'Sell Furs', {g: '🦊', cost: Math.floor(p.res.coal) + '🦊 → ' + Math.round(Math.floor(p.res.coal) * furPrice(0) * 0.8) + '🪙', dis: p.res.coal < 1});
-      if (b.type === 'hq') grid += G.wind ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('sea', 'The Sea', {g: '🌊', cls: 'eco'}) : chap() === 3 ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('dragon', 'Dragon', {g: '🐉'}) : chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
+      if (b.type === 'hq') grid += G.wind ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('sea', 'The Sea', {g: '🌊', cls: 'eco'}) : riftCh() ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('rift', 'The Rift', {g: '🌀'}) + btn('kingdom', 'Kingdom', {g: '👑'}) : chap() === 3 ? btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('dragon', 'Dragon', {g: '🐉'}) : chap() === 2 ? btn('build', 'Build', {g: '🏗'}) + btn('spy', 'Spies', {g: '🗡'}) + btn('kingdom', 'Morale', {g: '⚔'}) : btn('build', 'Build', {g: '🏗'}) + btn('envoy', 'Envoys', {g: '🕊'}) + btn('kingdom', 'Kingdom', {g: '👑'});
       if (b.type === 'furnace') grid += btn('furn', b.on ? 'Turn Off' : 'Light Fire', {g: b.on ? '🔥' : '❄', cls: b.on ? 'red' : 'grn', cost: b.on ? 'stop the smoke' : '1⚫ per 3s'});
+      if (st.lab && riftCh()) { const k = nextEra(0); grid += btn('warp', 'Time Warp', {g: '⏳', cost: k ? costStr(warpCost(k)) : 'Last age', dis: !k || !afford(p, warpCost(k)), cls: k ? 'hot' : ''}); }
       if (st.lab) for (const k of Object.keys(TECHS)) { if (!chOk(TECHS[k])) continue; const T0 = TECHS[k], has = hasTech(0, k), busy = b.tres && b.tres.k === k, rq = T0.req && !hasTech(0, T0.req); grid += btn('tr:' + k, T0.name, {g: T0.g, cost: has ? 'Discovered' : busy ? 'Researching' : rq ? 'After ' + TECHS[T0.req].name : costStr(T0.cost), dis: has || rq || !!b.tres || !afford(p, T0.cost), cls: has ? 'grn' : k === 'filters' || k === 'hatchery' || k === 'forestry' || k === 'crop' || k === 'wardens' ? 'eco' : ''}); }
       if (st.smith) for (const k of ['w', 'a']) { const lv = smithPlan(0, k), done = upLv(0, k) >= 3, c = smithCost(lv + 1), n = smithList(b).filter(r => r.k === k).length; grid += btn('sm:' + k, SMITH_UP[k].name + (done ? ' MAX' : lv >= 3 ? '' : ' ' + (lv + 1)), {g: SMITH_UP[k].g, cost: done ? 'Level 3' : lv >= 3 ? 'All queued' : costStr(c), dis: lv >= 3 || !afford(p, c), q: n ? '×' + n : ''}); }
       if (b.type !== 'hq' && !st.site) { const armed = G.sellArm && G.sellArm.id === b.id && G.time < G.sellArm.t; grid += btn('sell', armed ? 'Confirm' : 'Sell', {g: '💰', cls: 'red', cost: '+' + costStr(sellValue(b))}); }
@@ -5936,7 +6873,7 @@ function renderPanel() {
     const king = warCh() && us.find(u => u.type === 'king');
     grid = btn('move', 'Move', {g: '➤'}) + btn('amove', 'Attack', {g: '⚔'}) + (hasWorker && !G.exile ? btn('build', 'Build', {g: '🏗'}) + btn('hunt', 'Hunt', {g: '🏹'}) : hasWorker ? btn('hunt', 'Hunt', {g: '🏹'}) : btn('patrol', 'Patrol', {g: '⟲'})) +
       (king ? btn('cry', 'Rally Cry', {g: '📯', cost: G.time < (king.pcd || 0) ? Math.ceil(king.pcd - G.time) + 's' : 'heal & +30%', dis: G.time < (king.pcd || 0), cls: G.time < (king.pcd || 0) ? '' : 'hot'}) : '') +
-      (G.wind ? sailUnitBtns(us) : '') + (us.some(u => !u.nav && u.hp < maxHP(u) * 0.98) ? btn('heal', 'Heal', {g: '⛑', cost: us.filter(u => !u.nav && u.hp < maxHP(u) * 0.98).length + ' wounded', cls: 'eco'}) : '') + (us.some(u => US(u).spec === 'zoo') ? btn('exped', 'Expedition', {g: '🧭', cost: costStr(EXPED_COST) + ' · ' + EXPED_TIME + 's', dis: !afford(p, EXPED_COST), cls: 'eco'}) : '') + (us.some(u => !US(u).worker && !US(u).spec) ? btn('callarmy', 'Army', {g: '🛡', cost: 'call all ' + armyAll(us).length}) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
+      (G.wind ? sailUnitBtns(us) : '') + (riftCh() ? riftUnitBtns(us) : '') + (us.some(u => !u.nav && u.hp < maxHP(u) * 0.98) ? btn('heal', 'Heal', {g: '⛑', cost: us.filter(u => !u.nav && u.hp < maxHP(u) * 0.98).length + ' wounded', cls: 'eco'}) : '') + (us.some(u => US(u).spec === 'zoo') ? btn('exped', 'Expedition', {g: '🧭', cost: costStr(EXPED_COST) + ' · ' + EXPED_TIME + 's', dis: !afford(p, EXPED_COST), cls: 'eco'}) : '') + (us.some(u => !US(u).worker && !US(u).spec) ? btn('callarmy', 'Army', {g: '🛡', cost: 'call all ' + armyAll(us).length}) : '') + btn('hold', 'Hold', {g: '⛨'}) + btn('ret', 'Return', {g: G.wind ? '⚓' : '🏰'}) + btn('desel', 'Deselect', {g: '✕'});
   }
   const key = head + '|' + grid;
   if (key !== UIK) { UIK = key; $('pHead').innerHTML = head; $('pGrid').innerHTML = grid; }
@@ -5985,6 +6922,7 @@ function renderObj() {
   el.classList.toggle('hidden', !!G.set.tut);
   if (G.set.tut) return;
   if (G.wind) { sailRenderObj(el); return; }
+  if (riftCh()) { riftRenderObj(el); return; }
   if (chap() === 3) {
     const d = dragonOf(), orcs = G.players[G.orcId];
     let h = '<span class="lv">BIRTH OF THE DRAGON</span> · ' + (G.exile ? '⛺ in exile' : '🐉 ' + (d ? Math.ceil(d.hp / maxHP(d) * 100) + '%' : 'slain') + ' · 🕊 ' + Math.min(2, G.pact || 0) + '/2') + ' · 👑 ' + Math.round(G.approval) + '%';
@@ -6009,6 +6947,7 @@ function renderObj() {
 function checkEnd() {
   if (G.over || G.demo) return;
   if (G.wind) { sailCheckEnd(); return; }
+  if (riftCh()) { riftCheckEnd(); return; }
   if (warCh()) {
     if (G.exile) { if (!G.ents.some(e => e.k === 'u' && !e.dead && e.owner === 0)) gameOver(false, 'exile'); return; }
     if (chap() === 3) { if (!G.ents.some(e => e.k === 'b' && !e.dead && e.owner === 0 && e.type === 'hq')) { G.players[0].alive = false; gameOver(false, 'castle'); return; } if (G.dr && G.dr.dead) gameOver(true); return; }
@@ -6050,6 +6989,7 @@ function gameOver(win, why) {
   if (G.over) return;
   G.over = true; G.paused = false;
   if (G.wind) { sailGameOver(win, why); return; }
+  if (riftCh()) { riftGameOver(win, why); return; }
   $('oNext').classList.toggle('hidden', !(win && chap() < 3));
   $('oNext').textContent = chap() === 2 ? 'Chapter 3: Birth of the Dragon' : 'Chapter 2: The Dark Kings';
   if (win && chap() === 1) { try { localStorage.setItem('blw_ch2', '1'); } catch (e) {} }
@@ -6119,6 +7059,7 @@ function act(a) {
     case 'cat': G.bcat = arg; uiDirty(); break;
     case 'train': G.page = 'train'; uiDirty(); break;
     case 'eco': case 'kingdom': case 'envoy': case 'spy': case 'news': case 'dragon': G.sel = []; G.page = cmd; uiDirty(); break;
+    case 'rift': case 'riftban': case 'lookrift': case 'lookfar': case 'warp': case 'thru': case 'gohome': riftAct(cmd); break;
     case 'banners': { const why = callBanners(); if (why) toast(why, 'bad'); else toast('📯 Your allies march on the Dragon\'s lair! Send your army too.', 'good'); uiDirty(); break; }
     case 'lookdr': { const d = dragonOf(); if (d) { cam.x = d.x; cam.y = d.y - (d.alt || 0); } break; }
     case 'spyq': G.spyQ = +arg; G.page = 'spyq'; uiDirty(); break;
@@ -6320,7 +7261,7 @@ function pick(wx, wy) {
   for (const e of G.ents) {
     if (e.dead || e.k !== 'u') continue;
     if (e.owner !== 0 && !isVisible(e)) continue;
-    const d = dist(wx, wy, e.x, e.y - e.r * 0.4) - e.r; if (d < slop && d < bd) { bd = d; best = e; }
+    const d = dist(wx, wy, e.x, e.y - e.r * 0.4 - (e.alt > 20 ? e.alt : 0)) - e.r; if (d < slop && d < bd) { bd = d; best = e; }
   }
   if (best) return best;
   for (const e of G.ents) {
@@ -6661,7 +7602,7 @@ function encodeExp() { let s = ''; for (let i = 0; i < EXP.length; i += 8) { let
 function decodeExp(s) { EXP = new Uint8Array(MW * MH); for (let i = 0; i < s.length; i++) { const b = s.charCodeAt(i) - 256; for (let k = 0; k < 8; k++) if (b & (1 << k) && i * 8 + k < EXP.length) EXP[i * 8 + k] = 1; } }
 const SLOTS = ['blw_save', 'blw_slot1', 'blw_slot2', 'blw_slot3', 'blw_slot4', 'blw_slot5'];
 const slotName = k => k === 'blw_save' ? 'Autosave' : k === 'blw_file' ? 'Your save file' : 'Slot ' + k.slice(8);
-const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner', 'exped', 'expN'];
+const SAVE_KEYS = ['time', 'tutEndT', 'exileAt', 'drake', 'orcId', 'dr', 'q3', 'pact', 'banT', 'lairAt', 'slayerOK', 'tribute', 'guardT', 'broodT', 'fearT', 'nextId', 'stats', 'found', 'herds', 'peace', 'eco', 'season', 'seasonT', 'approval', 'mood', 'smoke', 'dwarfSmoke', 'coalBurnt', 'lostVotes', 'uprising', 'votes', 'reignDone', 'lessons', 'stw', 'forestTiles', 'hungerAcc', 'lastHunger', 'lossT', 'alertT', 'wild', 'bcat', 'neutral', 'boss', 'exile', 'founded', 'foundT', 'grace', 'news', 'alli', 'wlog', 'fires', 'intel', 'alliT', 'desT', 'wind', 'storms', 'sq', 'mawAt', 'krakenDead', 'furP', 'stormNext', 'serpT', 'deep', 'boostT', 'spice', 'con', 'conNext', 'lastSeason', 'capT', 'spiceWinner', 'exped', 'expN', 'rift'];
 function saveThumb() {
   try {
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), k = n / (MW * T);
@@ -6861,6 +7802,9 @@ function sfx(n, x, y) {
     case 'clang': tone('square', 1300, 900, 0.05, 0.025); noise(0.05, 0.08, 4000); break;
     case 'twang': tone('triangle', 900, 300, 0.07, 0.04); noise(0.04, 0.04, 5000, 0, 1); break;
     case 'bolt': tone('square', 500, 200, 0.06, 0.04); noise(0.05, 0.06, 2500); break;
+    case 'gun': noise(0.07, 0.22, 2400); tone('square', 180, 60, 0.05, 0.05); break;
+    case 'boom': noise(0.35, 0.28, 380); tone('sine', 90, 35, 0.3, 0.16); break;
+    case 'zap': tone('sawtooth', 1400, 300, 0.12, 0.04); tone('sine', 2200, 600, 0.1, 0.03); break;
     case 'magic': tone('sine', 600, 1400, 0.18, 0.05); tone('sine', 900, 1800, 0.2, 0.03, 0.04); break;
     case 'catapult': tone('sawtooth', 160, 60, 0.25, 0.06); noise(0.2, 0.1, 700); break;
     case 'collapse': noise(0.9, 0.35, 700); tone('sine', 80, 30, 0.7, 0.2); break;
@@ -7014,15 +7958,16 @@ const newPlayer = (id, race, res) => ({id, race, res: Object.assign({food: 0, wo
 // set up a fresh realm: map, clans, castles, herds and the ecological baselines
 function buildWorld(set, races, seed) {
   applyKit(null); COAST = null;
-  const war = set.ch >= 2, ch3 = set.ch === 3;
+  const war = set.ch >= 2, ch3 = set.ch === 3, rift = set.ch === RIFT_CH;
   const map = genMap(seed, MAPS[set.map], races.length, set.ch);
   EXP = null;
   initState(set, seed);
   rebuildBlock(); astarInit(); gridInit(); fogInit(); CHUNKS.clear();
-  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : ch3 ? {food: 420, wood: 480, stone: 220, coal: 30, gold: 300} : war ? {food: 380, wood: 450, stone: 200, coal: 30, gold: 260} : {food: 200, wood: 200, stone: 50, gold: 100}) : war ? {food: 500, wood: 500, stone: 200, gold: 400} : {food: 300, wood: 300, stone: 100, gold: 150})));
+  races.forEach((r, i) => G.players.push(newPlayer(i, r, r === 'human' ? (set.tut ? {food: 450, wood: 850, stone: 300, coal: 40, gold: 220} : rift ? {food: 400, wood: 450, stone: 200, coal: 80, gold: 300, know: 40} : ch3 ? {food: 420, wood: 480, stone: 220, coal: 30, gold: 300} : war ? {food: 380, wood: 450, stone: 200, coal: 30, gold: 260} : {food: 200, wood: 200, stone: 50, gold: 100}) : war ? {food: 500, wood: 500, stone: 200, gold: 400} : {food: 300, wood: 300, stone: 100, gold: 150})));
   G.wild = G.players.length; G.players.push(Object.assign(newPlayer(G.wild, 'wild', {}), {wild: 1}));
-  if (war) { G.neutral = G.players.length; G.players.push(Object.assign(newPlayer(G.neutral, 'free', {}), {wild: 1, free: 1})); if (!ch3) G.boss = 1 + (Math.random() * (races.length - 1) | 0); }
+  if (war) { G.neutral = G.players.length; G.players.push(Object.assign(newPlayer(G.neutral, 'free', {}), {wild: 1, free: 1})); if (!ch3 && !rift) G.boss = 1 + (Math.random() * (races.length - 1) | 0); }
   if (ch3) { G.drake = G.players.length; G.players.push(Object.assign(newPlayer(G.drake, 'drake', {}), {beast: 1})); G.orcId = races.indexOf('orc'); G.tribute = G.orcId > 0 ? 1 : 0; G.lairAt = map.lair; }
+  if (rift) riftPlayer(map);
   TEAM = G.players.map(p => CLANS[p.race].col);
   for (const r of map.res) mkRes(r);
   if (war) for (const st of map.sites) mkBuilding(G.neutral, st.type, st.tx, st.ty, true);
@@ -7042,7 +7987,7 @@ function buildWorld(set, races, seed) {
     for (let j = 0; j < h.n; j++) { const np = nearestPassable(h.tx + (j % 3) - 1, h.ty + ((j / 3) | 0) - 1, 4); if (np) { const u = mkUnit(G.wild, h.sp, (np[0] + 0.5) * T, (np[1] + 0.5) * T); u.herd = herd.id; } }
   });
   map.starts.forEach((st, i) => {
-    if (war && i === 0) { exiles(st); return; }
+    if (war && i === 0 && !rift) { exiles(st); return; }
     const hq = mkBuilding(i, 'hq', st.tx - 2, st.ty - 2, true), p = G.players[i];
     const a0 = Math.atan2(MH / 2 - st.ty, MW / 2 - st.tx);
     for (let k = 0; k < 4; k++) {
@@ -7061,6 +8006,7 @@ function buildWorld(set, races, seed) {
       }
     }
   });
+  if (rift) riftArena();
   // ecological baselines the State of the Land page compares against
   let trees = 0, fish = 0; for (const e of G.ents) if (e.k === 'r') { if (e.kind === 'tree') trees++; else if (e.kind === 'fish') fish += e.max; }
   G.eco.trees0 = G.eco.trees = trees; G.eco.fishK0 = G.eco.fishP = fish;
@@ -7092,10 +8038,11 @@ function newGame(set) {
   set = Object.assign({}, set);
   const foes = (set.foes && set.foes.length ? set.foes : ['dwarf', 'orc']).slice(0, 3);
   set.foes = foes;
-  if (set.ch >= 2) set.foes = RIVALS.slice();
+  if (set.ch >= 2) set.foes = set.ch === RIFT_CH ? RIVALS.slice().sort(() => Math.random() - 0.5).slice(0, 3) : RIVALS.slice();
   buildWorld(set, ['human'].concat(set.foes), (Math.random() * 1e9) | 0);
   startPlaying();
-  if (set.ch === 3) {
+  if (set.ch === RIFT_CH) riftIntro();
+  else if (set.ch === 3) {
     G.approval = 60;
     toast('The Dragon has burned your kingdom. Lead the survivors and found a new castle!', 'bad');
     setTimeout(() => { if (G && !G.demo && !G.over && G.exileAt) stewardSay('br_exile', BRIEF3.exile, G.exileAt.x, G.exileAt.y, 1e9); }, 1800);
@@ -7390,6 +8337,7 @@ function helpHTML() {
     '<h4>Victory</h4>Rule for <b>6 years</b>, win the final vote, and <b>defeat a rival clan or sign a peace treaty</b> with one (Envoys, paid in gold). If your castle falls, the game is lost.' +
     '<h4>Chapter 2: The Dark Kings</h4>Win Chapter 1 to unlock it. The four clans drive you into exile: tap <b>Found Castle</b> to raise a new stronghold, then <b>destroy every rival castle</b>. There are no votes in wartime, but low <b>morale</b> slows your workers, and very low morale makes soldiers desert. Envoys only provoke attacks, so use <b>Spies</b> to sow discord, sabotage or learn plans. Each clan has a <b>champion</b> with a special power, and one is the <b>Dark King</b>. Your King can use <b>Rally Cry</b>. Rival castles sit behind walls: build <b>Battering Rams</b> and <b>Siege Towers</b> (workshop needs a Blacksmith), and defend with <b>Gatehouses</b> and <b>Boiling Oil</b>. Stand soldiers beside Free Folk <b>villages</b> (gold), <b>watchtowers</b> and <b>sellsword camps</b> (mercenaries) to capture them. Fire from battle can burn forests.' +
     '<h4>Chapter 3: Birth of the Dragon</h4>Win Chapter 2 to unlock it. The Ash Dragon burns your kingdom and you begin in exile again. Win over the clans (at least <b>two</b>, all three is best): each wants gold and a favour (Envoys). When your army strikes the Dragon at its volcano a <b>war horn</b> sounds and every ally marches in from its own side (<b>Call the Banners</b> brings them early). The Dragon can only be brought below half its health while <b>all your allies fight it together</b>: alone it flees at 50% to heal at the Orc fortress, the Orcs attack you, and it flies home when healed. It can only die at its volcano, on the ground. While it flies, only archers, crossbowmen, towers and <b>Ballista Towers</b> can hit it. <b>Lizard nests</b> hatch raiders and spread if left alone. The <b>Orcs</b> serve the Dragon: they never make peace, and while they stand the Dragon heals in its lair. Hold <b>Sir Aldric\'s hut</b> to win the Dragonslayer. <b>Wells</b> put out fires. The yearly vote is back.' +
+    '<h4>Part III: The Rift Wars</h4>Always open. Gunpowder and steam reach the Crowned Houses. You start in the <b>Age of Powder</b> (Musketeers at the Barracks, Field Cannon at the Siege Workshop). At the <b>Research Lab</b> research the <b>Age of Rifles</b> (Riflemen, Machine Gunners, Artillery, the Steam Factory) and the <b>Age of Steel</b> (Steam Tanks, and Biplanes at the Airfield), or use <b>Time Warp</b> to leap there at once for more knowledge and gold; every warp makes the rift come sooner. Factories turn coal into gold but fill the air with smoke. After a few minutes a <b>rift</b> opens over the old Dragon mountain and one of four armies pours through: the Many-Worlds Horde, the Iron Legion of Tomorrow, the Shadow Host or the Demon Legion. <b>Small rifts</b> open across the land and poison it: destroy them to close them. Once the rift is open every clan will sign a cheap treaty (Envoys). The <b>Mother Rift</b> has a storm shield that only breaks when all your allies (two if you can) attack it together: strike it and a war horn calls them, or open <b>The Rift</b> and <b>Call the Banners</b>. At half strength the <b>Rift Lord</b> comes out; kill it and the rift becomes <b>the Breach</b>. Select troops and tap <b>Through the Breach</b> to reach the Far Side, then destroy the <b>Rift Heart</b> to win. <b>Return Home</b> brings them back.' +
     '<h4>Part II: The Age of Sail</h4>Always open. Choose one of five sea clans, each its own way to play: <b>Merchants</b> trade furs and goods at free ports, <b>Fisherfolk</b> fish and hunt whales, <b>Vikings</b> raid coasts for loot, <b>Pirates</b> plunder ships and board them, and <b>Sea Elves</b> sail magical ships that dive, heal and call storms. Build a <b>Shipyard</b> on the shore; research new ships at the <b>Navigators\' Academy</b> (sea-lore 🧭). Only boats fish and salvage at sea. Ships sail fastest <b>with the wind</b> (compass, bottom right). To reach another island, select a Settler ship beside your shore, tap <b>Take Aboard</b>, sail over and tap <b>Land Crew</b>, then build a <b>Colony</b>. Troops travel the same way: every clan\'s tier-2 warship carries 4 soldiers (Fisherfolk: the Whaler), and Viking ships carry 6 to 12. If your Harbour falls, a worker can build a new one on any shore (Build → Economy, 300🪵 100🪨) while you have none. Storms drift with the wind, sea serpents hunt in the deep, wrecks hold gold, and the <b>Kraken</b> waits in the whirlpool at the heart of the sea. Hunters bring game to a Trapper\'s Lodge for food and <b>furs</b> 🦊, which trade ships sell. Chapter 1, <b>The Edge of the Map</b>, has a story and goals; <b>Open Seas</b> is free play.' +
     '<h4>Age of Sail Chapter 2: The Spice Winds</h4>Unlocks when you win Chapter 1. A race for the Spice Isles: anchor warships beside a <b>Spice Garden</b> (or land soldiers next to it) and hold the ground to claim it. Each garden earns spice glory every second; the <b>Cinnabar Crown</b> at the heart of the sea earns double. The first clan to reach the glory target wins. Ride the bright <b>currents</b> for speed. Build a <b>Sea Fort</b> to hold a garden, and research <b>Bombard Guns</b> to knock down your rivals\' gardens from the sea. Your <b>Captain</b> sails a unique flagship (built at the Shipyard, one at a time) with a special power. Free ports post <b>convoy contracts</b>: select a trade ship and tap Contract, then escort it past the pirates. Every autumn the <b>monsoon</b> brings storms, and from the second year the <b>Storm Leviathan</b>: kill it for 200 glory and rich wreckage.' +
     '<h4>Clan codex</h4>' + ['human'].concat(RIVALS).map(rows).join('');
@@ -7403,15 +8351,15 @@ function buildSetup() {
   const open = L => chOpen(L.ch);
   $('lvlRow').innerHTML = LEVELS_INFO.map(L => '<div class="lvl' + (L.ch === (SETUP.ch || 1) ? ' on' : '') + (open(L) ? '' : ' lock') + '" data-l="' + L.ch + '"><div class="ln">' + (open(L) ? '' : '🔒 ') + L.n + '</div><div class="ld">' + (L.ch >= 2 && !open(L) ? (L.ch === 22 ? 'Win Age of Sail Chapter 1 to unlock' : 'Win Chapter ' + (L.ch - 1) + ' to unlock') : L.d) + '</div></div>').join('');
   const sea = SETUP.ch >= 20, C = CLANS.human, war = SETUP.ch >= 2 && !sea, ch3 = SETUP.ch === 3;
-  $('clanBox').innerHTML = sea ? sailClanBox(SETUP.ch) : ch3 ? '<div class="ch"><img src="' + icon('drake', 'u', 'dragon') + '"><div><div class="ct" style="color:#ff9a4a">Chapter 3: Birth of the Dragon</div><div class="cs">The dragon wakes</div></div></div>' +
+  $('clanBox').innerHTML = sea ? sailClanBox(SETUP.ch) : SETUP.ch === RIFT_CH ? riftClanBox() : ch3 ? '<div class="ch"><img src="' + icon('drake', 'u', 'dragon') + '"><div><div class="ct" style="color:#ff9a4a">Chapter 3: Birth of the Dragon</div><div class="cs">The dragon wakes</div></div></div>' +
     [['Story', 'An egg hatched in the volcano and the Ash Dragon burned your kingdom. Lead the survivors into exile and found a new castle in the Dragonlands.'], ['Goal', 'Win over two clans with envoys and favours, then call the banners and slay the Dragon in its lair. The Orcs serve the Dragon and never make peace.'], ['New', 'The Dragon and its fire raids, lizard nests that spread, ballista towers, crossbowmen, wells, fire-proof techs and Sir Aldric the Dragonslayer. The yearly vote and the land matter again.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') : war ? '<div class="ch"><img src="' + icon('orc', 'u', 'hero') + '"><div><div class="ct" style="color:#ff8a6a">Chapter 2: The Dark Kings</div><div class="cs">The war years</div></div></div>' +
     [['Story', 'The four clans burned your castle. Lead the survivors into exile and found a new stronghold in the Ashen Marches.'], ['Goal', 'Destroy every rival castle. There is no peace in this land, and no votes in wartime: keep up morale instead.'], ['New', 'Champions and a Dark King, rams and siege towers, gatehouses and boiling oil, spies, sellswords, Free Folk villages to capture, and clans that betray each other.']].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('') :
     '<div class="ch"><img src="' + icon('human', 'u', 'king') + '"><div><div class="ct" style="color:' + C.col + '">You rule: ' + C.short + '</div><div class="cs">' + C.name + '</div></div></div>' +
     [['Legend', C.myth], ['Economy', C.econ], ['Battle', C.mil], ['Challenge', C.weak]].map(x => '<div class="crow"><span>' + x[0] + '</span><i>' + x[1] + '</i></div>').join('');
-  $('foeLbl').textContent = sea ? 'Rival clans: the other four sea clans' : ch3 ? 'Clans: all four (the Orcs serve the Dragon)' : war ? 'Rival clans: all four Dark Kings' : 'Rival clans';
+  $('foeLbl').textContent = sea ? 'Rival clans: the other four sea clans' : SETUP.ch === RIFT_CH ? 'Clans: three of the four, chosen at random' : ch3 ? 'Clans: all four (the Orcs serve the Dragon)' : war ? 'Rival clans: all four Dark Kings' : 'Rival clans';
   $('foeRow').classList.toggle('lockd', war || sea);
   $('foeRow').classList.toggle('hidden', sea);
-  $('mStart').textContent = sea ? 'Set Sail' : ch3 ? 'Into the Dragonlands' : war ? 'Into Exile' : 'Claim the Throne';
+  $('mStart').textContent = sea ? 'Set Sail' : SETUP.ch === RIFT_CH ? 'Begin the Rift Wars' : ch3 ? 'Into the Dragonlands' : war ? 'Into Exile' : 'Claim the Throne';
   $('foeRow').innerHTML = RIVALS.map(r => '<button class="foe' + (SETUP.foes.includes(r) ? ' on' : '') + '" data-f="' + r + '"><img src="' + icon(r, 'u', 'u1') + '">' + CLANS[r].short + '</button>').join('');
   document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(SETUP[s.dataset.k]) === b.dataset.v)));
 }
@@ -7443,7 +8391,7 @@ function askSound(cb) {
 $('mNew').addEventListener('click', () => { audioUnlock(); $('mMain').classList.add('hidden'); $('mSetup').classList.remove('hidden'); buildSetup(); });
 $('mBack').addEventListener('click', () => { $('mSetup').classList.add('hidden'); $('mMain').classList.remove('hidden'); });
 $('clanBox').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; SETUP.sclan = b.dataset.sc; sfx('click'); buildSetup(); });
-$('mStart').addEventListener('click', () => { audioUnlock(); lsSet('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch >= 20) { newSailGame(SETUP); sfx('fanfare'); return; } if (SETUP.ch === 3 && ch3Unlocked()) { startChapter3(SETUP); return; } if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
+$('mStart').addEventListener('click', () => { audioUnlock(); lsSet('blw_setup', JSON.stringify(SETUP)); askSound(() => { if (SETUP.ch >= 20) { newSailGame(SETUP); sfx('fanfare'); return; } if (SETUP.ch === RIFT_CH) { G = null; newGame(SETUP); sfx('fanfare'); return; } if (SETUP.ch === 3 && ch3Unlocked()) { startChapter3(SETUP); return; } if (SETUP.ch === 2 && ch2Unlocked()) { startChapter2(SETUP); return; } G = null; newGame(Object.assign({}, SETUP, {ch: 1})); sfx('fanfare'); }); });
 $('mTut').addEventListener('click', () => { audioUnlock(); askSound(() => { G = null; startTutorial(); sfx('fanfare'); }); });
 $('mContinue').addEventListener('click', () => { audioUnlock(); loadGame(latestSlot()); });
 $('mLoad').addEventListener('click', () => { audioUnlock(); openSlots('load'); });
@@ -7462,7 +8410,7 @@ function renderSlots() {
     const m = slotMeta(k), arm = SLOTUI.arm === k, del = SLOTUI.del === k;
     h += '<div class="slot' + (m ? '' : ' empty') + (arm ? ' arm' : '') + (!m && !save ? ' dis' : '') + '" data-s="' + k + '">' +
       (m && m.thumb ? '<img src="' + m.thumb + '">' : '<div class="st">' + (m ? '👑' : save ? '+' : '–') + '</div>') +
-      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === 22 ? 'Spice Winds · ' : m.ch >= 20 ? 'Age of Sail · ' : m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
+      '<div class="si"><div class="sn">' + slotName(k) + (m ? ' · ' + (m.tut ? 'Tutorial' : (m.ch === RIFT_CH ? 'Rift Wars · ' : m.ch === 22 ? 'Spice Winds · ' : m.ch >= 20 ? 'Age of Sail · ' : m.ch >= 2 ? 'Ch.' + m.ch + ' · ' : '') + 'Year ' + m.year + ', ' + SEASONS[m.season || 0].n) : ' · Empty') + '</div>' +
       (m ? '<div class="sd">' + (m.diff || '') + ' · ' + (m.map || '') + ' · approval ' + m.approval + '% · ' + fmtTime(m.time || 0) + ' played</div><div class="sd">' + fmtWhen(m.at) + '</div>' : '<div class="sd">' + (save ? 'Tap to save here' : 'No game saved') + '</div>') +
       (arm ? '<div class="sw">Tap again to overwrite</div>' : '') + '</div>' +
       (m && !save ? '<button class="sx ex" data-exp="' + k + '" title="Save to a file">⬇</button>' : '') + (m ? '<button class="sx' + (del ? ' arm' : '') + '" data-del="' + k + '">' + (del ? 'DELETE' : '✕') + '</button>' : '') + '</div>';
@@ -7528,7 +8476,7 @@ $('sBack').addEventListener('click', () => { $('slots').classList.add('hidden');
 function refreshMenuSaves() {
   const any = hasSave(); $('mContinue').classList.toggle('hidden', !any); $('mLoad').classList.remove('hidden'); // Load is always there: it can open a save file
   // say where Continue will take you
-  const m = any ? slotMeta(latestSlot()) : null, ch = m && m.ch, nm = !m ? '' : m.tut ? 'Tutorial' : ch === 22 ? 'The Spice Winds' : ch === 21 ? 'Age of Sail' : ch === 20 ? 'Open Seas' : ch === 3 ? 'Birth of the Dragon' : ch === 2 ? 'The Dark Kings' : 'Age of Kings';
+  const m = any ? slotMeta(latestSlot()) : null, ch = m && m.ch, nm = !m ? '' : m.tut ? 'Tutorial' : ch === RIFT_CH ? 'The Rift Wars' : ch === 22 ? 'The Spice Winds' : ch === 21 ? 'Age of Sail' : ch === 20 ? 'Open Seas' : ch === 3 ? 'Birth of the Dragon' : ch === 2 ? 'The Dark Kings' : 'Age of Kings';
   $('mContinue').innerHTML = m ? 'Continue<span style="display:block;font-size:11px;letter-spacing:1px;opacity:.8">' + nm + ' · Year ' + m.year + ', ' + SEASONS[m.season || 0].n + '</span>' : 'Continue Reign';
 }
 $('pResume').addEventListener('click', () => { $('pause').classList.add('hidden'); if (G && !G.lessonPause && !G.voteOpen) G.paused = false; });
